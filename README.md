@@ -44,7 +44,7 @@ QITF **never sells, deletes, moves, or automatically discards items**. When unce
 - **TomTom** — **optional**, for additional closest-turn-in hints; normal quest tooltips and turn-in locations work without it
 
 1. Install [QITF through CurseForge](https://www.curseforge.com/wow/addons/quest-item-tracker-forever), or download a ZIP from [GitHub Releases](https://github.com/JamieeLee/QuestItemTracker/releases).
-2. For a manual ZIP install, place the **`QuestItemTracker`** folder in `World of Warcraft/Interface/AddOns`. Install **`QuestieDB`** alongside it.
+2. For a manual ZIP install, extract the **`QuestItemTracker`** folder to `World of Warcraft\_forever_\Interface\AddOns\QuestItemTracker`. Install the standalone **`QuestieDB`** folder alongside it in the same `AddOns` directory.
 3. Enable both QITF and QuestieDB in WoW's AddOns menu, then log in.
 4. Hover a quest-related item. QITF synchronizes character quest history and builds its quest-item index automatically.
 

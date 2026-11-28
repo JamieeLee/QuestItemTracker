@@ -11,8 +11,9 @@ TomTom is OPTIONAL and can add read-only closest-turn-in hints.
 Normal quest information, turn-in locations, and pinning work without it.
 
 INSTALLATION
-1. Install through CurseForge or extract the QuestItemTracker folder into
-   World of Warcraft/Interface/AddOns from a GitHub release ZIP.
+1. Install through CurseForge or extract the QuestItemTracker folder
+   from a GitHub release ZIP into:
+   World of Warcraft\_forever_\Interface\AddOns\QuestItemTracker
 2. Install QuestieDB alongside QITF when installing manually.
 3. Enable both addons in WoW's AddOns menu and log in. No setup or
    manual quest-history import is normally required.
