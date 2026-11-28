@@ -22,7 +22,7 @@ _G.C_AddOns = {
   end,
   GetAddOnMetadata=function(addon,key)
   assert(addon=='QuestItemTracker','version metadata must target the internal addon name')
-  if key=='Version' then return '0.8-beta.3' end
+  if key=='Version' then return '0.8-beta.4' end
 end}
 _G.DEFAULT_CHAT_FRAME = {AddMessage=function(_, message) print('CHAT: '..message) end}
 _G.SlashCmdList = {}
@@ -423,7 +423,7 @@ local seenTitle, versionLabel, panelVersionCount = false, nil, 0
 for _, f in ipairs(frames) do
   if f.kind=='FontString' and f.parent==panel then
     if f.text=='Quest Item Tracker Forever' then seenTitle=true end
-    if f.text=='v0.8-beta.3' then versionLabel=f; panelVersionCount=panelVersionCount+1 end
+    if f.text=='v0.8-beta.4' then versionLabel=f; panelVersionCount=panelVersionCount+1 end
   end
 end
 assert(seenTitle, 'settings title changed unexpectedly')
@@ -576,6 +576,34 @@ assert(withNavigation:find('Quartermaster 2',1,true)
   'nearest hint must retain the closest NPC and city when the line wraps')
 assert(not withNavigation:find('Turn in:',1,true),
   'nearest hint must not expand the busy tooltip')
+
+-- Adding a closest hint (and its wrapped city) must not move the clickable
+-- target away from the '(5 quests)' row. Reproduce the live mis-targeting.
+local navQuestLine, navCityLine
+for index, line in ipairs(GameTooltip.lines) do
+  if line:find('A Donation of Wool',1,true)
+    and line:find('(5 quests)',1,true) then
+    navQuestLine=index
+  elseif line:find('Orgrimmar',1,true) then
+    navCityLine=index
+  end
+end
+assert(navQuestLine and navCityLine and navCityLine>navQuestLine,
+  'test must contain a five-quest row followed by a wrapped location')
+cursorX,cursorY=300,593-(navQuestLine-1)*16
+GameTooltip.scripts.OnUpdate(GameTooltip,0.2)
+assert(bubble.shown,
+  'hovering the five-quest label must open all destination details even with a closest hint')
+local navBubble=table.concat(bubble.qitLines,' ')
+for i=1,5 do
+  assert(navBubble:find('Quartermaster '..i,1,true),
+    'hovering five-quest label lost destination '..i)
+end
+cursorY=593-(navCityLine-1)*16
+GameTooltip.scripts.OnUpdate(GameTooltip,0.2)
+assert(not bubble.shown,
+  'wrapped city line must not be the clickable quest target')
+cursorX,cursorY=100,500
 _G.TomTom.GetCurrentPlayerPosition=nil
 assert(tooltip(4894):find('Closest (continent):',1,true),
   'nearest hint must not depend on unused TomTom position method')
@@ -822,8 +850,10 @@ local clean=tooltip(4894)
 assert(clean:find("Chen's Empty Keg",1,true),'quest name not shown')
 -- This fixture contains future and repeatable quests, not an active quest.
 -- A concise KEEP is correct; active-quest NEEDED is covered separately.
-assert(clean:find('|cffffcc66KEEP|r',1,true),
-  'future and repeatable quests must show one concise KEEP recommendation')
+assert(clean:find('|cff71cbd0KEEP|r',1,true),
+  'future and repeatable quests must show one distinct teal KEEP recommendation')
+assert(not clean:find('|cffffcc66KEEP|r',1,true),
+  'KEEP must not use the quest-name-like gold action color')
 assert(not clean:find('KEEP —',1,true),
   'future quest rows already explain the item-level KEEP decision')
 assert(clean:find('Grey Forager',1,true),'grey quest name must remain visible')

@@ -374,7 +374,7 @@ local function GetQuestStatus(questID, matchesEntry, activeMap)
     local starterOnly = IsQuestStarterOnly(matchesEntry)
     if active and starterOnly then
         if IsRepeatableQuest(active) or IsQuestRepeatableByID(questID) then
-            return "REPEATABLE — KEEP FOR NEXT TIME", "|cffffcc66"
+            return "REPEATABLE — KEEP FOR NEXT TIME", "|cff71cbd0"
         end
         return "QUEST STARTED · STARTER ITEM", "|cff66ccff"
     end
@@ -454,10 +454,10 @@ local function AssessItemRetention(matches, activeMap)
         return "NEEDED — a current quest uses this item", "|cff33dd77", "needed"
     end
     if repeatableUse then
-        return "KEEP — a repeatable quest can use this item", "|cffffcc66", "keep"
+        return "KEEP — a repeatable quest can use this item", "|cff71cbd0", "keep"
     end
     if futureUse then
-        return "KEEP — another quest can use this item", "|cffffcc66", "keep"
+        return "KEEP — another quest can use this item", "|cff71cbd0", "keep"
     end
     if uncertainUse then
         return "REVIEW — referenced by a quest event; item need is unconfirmed", "|cffffcc66", "review"

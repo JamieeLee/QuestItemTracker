@@ -26,7 +26,7 @@ WHAT QITF RECOGNIZES
 
 TOOLTIP PRESENTATION
 - Quest names use the game's level-based difficulty colors.
-- One concise NEEDED or KEEP decision appears above the associated quests,
+- One concise NEEDED or teal KEEP decision appears above associated quests,
   without repeating ordinary active-quest status on each quest row.
   SAFE TO DELETE and uncertain decisions retain their data limitations.
   These are suggestions, not item-management actions.
@@ -40,8 +40,9 @@ TOOLTIP PRESENTATION
 V0.7 TURN-IN INFORMATION
 - For quest items with one or two matching quests, show known QuestieDB
   quest-finisher NPC/object names and zones beneath the quest.
-- With three or more matching quests, hover a quest row to see known turn-ins
-  in an unobtrusive side bubble, rather than filling the main item tooltip.
+- With three or more matching quests, hover the quest title row (including
+  grouped "5 quests" text) to see known turn-ins in a side bubble without
+  filling the main item tooltip.
 - Holding Shift while hovering a quest item opens a separate Pinned panel
   beside the original tooltip. Its quest rows remain interactive as you move
   the cursor away from the item; releasing Shift closes the panel.

@@ -300,6 +300,10 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
             nameLine = nameLine .. "  |cff95a9b8(" .. #row.ids .. " quests)|r"
         end
         AddCapturedLine(nameLine)
+        -- Capture the actual quest row before optional closest-location lines
+        -- are appended. Native and pinned hover targets must agree.
+        local questLine = SafeCall(tooltip.NumLines, tooltip)
+        local questCaptureLine = #capture.lines
         if grouped == "faction" and #row.ids >= 2 then
             local nearest = ClosestFactionTurnIn(row)
             if nearest then
@@ -308,10 +312,9 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
         end
         if row.turnIns and #row.turnIns > 0 then
             if crowded then
-                local line = SafeCall(tooltip.NumLines, tooltip)
-                if line then
+                if questLine then
                     hoverRows[#hoverRows + 1] = {
-                        line = line, captureLine = #capture.lines,
+                        line = questLine, captureLine = questCaptureLine,
                         title = row.name, destinations = row.turnIns,
                     }
                 end

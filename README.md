@@ -62,7 +62,7 @@ Click the book icon near the minimap (drag it to reposition) or enter **`/qit op
 | Show turn-in NPC and zone | On |
 | Show turn-in coordinates | Off |
 
-Similar quest rows are grouped on the default tooltip. Hold **Shift** over a relevant item to pin the information and hover quest rows for detailed turn-in locations. Preferences are saved across logins.
+Similar quest rows are grouped on the default tooltip. Hover a grouped quest title (such as **5 quests**) for its turn-in locations; hold **Shift** over an item to pin its information and explore those rows independently. Preferences are saved across logins.
 
 ## Optional commands
 

@@ -4,6 +4,12 @@ All notable changes to **Quest Item Tracker Forever (QIT)** are recorded **in th
 
 **Maintenance rule:** On every new release, add a section to **this existing `CHANGELOG.md`**. Do not create `CHANGELOG-vX.md`, `RELEASE_NOTES-vX.md`, `vX.md`, or per-version Markdown files. Keep `README.md` focused on what the addon does and how to use it. Every merged addon-code or `.toc` update must advance the `QuestItemTracker/QuestItemTracker.toc` version and add its notes to this same changelog. Pure documentation/build workflow PRs do not require a version bump. A versioned merge into `main` automatically publishes the tested ZIP and notes to GitHub and CurseForge after CI passes (using the configured CurseForge credentials).
 
+## [0.8-beta.4] - 2026-11-27
+
+- **Readable KEEP guidance:** Use muted teal for KEEP recommendations and explicit keep-for-next-time status to distinguish item decisions from golden quest names and third-party tooltip text.
+- **Correct grouped turn-in hover:** Anchor native and Shift-pinned hover targets to the grouped quest title row (including "(5 quests)"), not an optional closest-location/city line inserted afterward.
+- **Regression coverage:** Exercise the real failure case with a wrapped "Closest (continent)" destination below five grouped quests; confirm hovering the quest name reveals every finisher while hovering the city does not. Preserve existing quest matching, navigation, and tooltip behavior.
+
 ## [0.8-beta.3] - 2026-11-27
 
 - **Simplified quest-item decisions:** Display one concise **NEEDED** or **KEEP** recommendation, then the associated quests, instead of repeating "a current quest uses this item" and "NEEDED NOW".
