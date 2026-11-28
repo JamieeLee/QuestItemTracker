@@ -4,27 +4,32 @@ local function vec(x,y)return {x=x,y=y,GetXY=function(self)return self.x*1000,se
 local instanceOverride
 _G.CreateVector2D=vec
 _G.C_Map={
- GetAreaInfo=function(area)return area==1637 and 'Orgrimmar' or nil end,
+ GetAreaInfo=function(area)
+  return ({[1637]='Orgrimmar',[1519]='Stormwind City'})[area]
+ end,
  GetBestMapForUnit=function(unit)assert(unit=='player');return 1454 end,
  GetPlayerMapPosition=function(id,unit)assert(id==1454 and unit=='player');return vec(.4,.4)end,
  GetWorldPosFromMapPos=function(id,p)
+  if id==1453 then return 2,p end
   if id~=1454 then return nil end
   local inst=(instanceOverride and p.x<.3) and 2 or 1
   return inst,p
  end,
  SetUserWaypoint=failWaypoint,ClearUserWaypoint=failWaypoint,
 }
-local names={[201]='Quartermaster One',[202]='Quartermaster Two',[299]='Unmapped NPC'}
-local locations={[201]={[1637]={{20,20}}},[202]={[1637]={{50,50}}}}
+local names={[201]='Quartermaster One',[202]='Quartermaster Two',
+ [203]='Eastern Kingdoms Quartermaster',[299]='Unmapped NPC'}
+local locations={[201]={[1637]={{20,20}}},[202]={[1637]={{50,50}}},
+ [203]={[1519]={{40,40}}}}
 _G.NpcDB={name=function(id)return names[id]end,
  zoneID=function()return 1637 end,
  spawns=function(id)return locations[id]end}
 _G.ObjectDB={name=function()return nil end,spawns=function()return nil end}
-local finishers={[1001]={{201}},[1002]={{202}}}
+local finishers={[1001]={{201}},[1002]={{202}},[1003]={{203}}}
 _G.QuestDB={finishedBy=function(id)return finishers[id]end}
 _G.LibQuestieDB={Support={Get=function(name)
  assert(name=='ZoneDB')
- return {private={areaIdToUiMapId='return {[1637]=1454}'}}
+ return {private={areaIdToUiMapId='return {[1637]=1454,[1519]=1453}'}}
 end}}
 local ns={state={},api={
  SafeCall=function(fn,...)
@@ -44,8 +49,16 @@ assert(normal and normal[1]=='Quartermaster One — Orgrimmar',
  'NPC/zone display must not depend on TomTom')
 _G.TomTom={AddWaypoint=failWaypoint,ClearWaypoint=failWaypoint,
  SetCrazyArrow=failWaypoint,ResetWaypointOptions=failWaypoint}
+local originalTomTom=_G.TomTom
+-- Both navigation addons may use shared read-only map APIs concurrently.
+_G.RXPGuides={TomTom={AddWaypoint=failWaypoint,SetCrazyArrow=failWaypoint}}
+local originalRXP=_G.RXPGuides.TomTom
 assert(nearest(row)=='Quartermaster Two — Orgrimmar',
  'C_Map must rank comparable positions without legacy TomTom methods')
+assert(nearest({ids={1001,1002,1003}})=='Quartermaster Two — Orgrimmar',
+ 'a valid turn-in on another continent must not hide the local closest')
+assert(_G.TomTom==originalTomTom and _G.RXPGuides.TomTom==originalRXP,
+ 'QITF must not replace TomTom or RestedXP TomTom references')
 local withCoords=ns.api.QuestTurnInDetails(1001,true)
 assert(withCoords and withCoords[1]:find('(20.0, 20.0)',1,true),
  'opted-in coordinates should display as expected')
@@ -53,7 +66,12 @@ finishers[1001]={{201,299}}
 assert(nearest(row)==nil,'an unlocated finisher must suppress closest')
 finishers[1001]={{201}}
 instanceOverride=true
-assert(nearest(row)==nil,'mixed world instances cannot be compared')
+assert(nearest(row)=='Quartermaster Two — Orgrimmar',
+ 'valid out-of-continent candidates must be ignored, not veto local results')
+local originalSecond=locations[202]
+locations[202]={[1637]={{10,10}}}
+assert(nearest(row)==nil,'all finishers on other continents means no local hint')
+locations[202]=originalSecond
 instanceOverride=nil
 locations[201]={[9999]={{20,20}}}
 assert(nearest(row)==nil,'unmapped locations cannot produce a ranking')
@@ -71,6 +89,8 @@ _G.LibStub=function(name,optional)
 end
 assert(nearest(row)=='Quartermaster Two — Orgrimmar',
  'HBD must use QuestieDB finisher world positions')
+assert(nearest({ids={1001,1002,1003}})=='Quartermaster Two — Orgrimmar',
+ 'HBD and RestedXP coexist with cross-continent finishers')
 _G.TomTom=nil
 assert(nearest(row)==nil,'TomTom is opt-in even when HBD is present')
 print('READ-ONLY TURN-IN NAVIGATION TESTS PASSED')

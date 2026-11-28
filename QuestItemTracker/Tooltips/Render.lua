@@ -296,7 +296,7 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
         if grouped == "faction" and #row.ids >= 2 then
             local nearest = ClosestFactionTurnIn(row)
             if nearest then
-                AddLocationDetailLine(AddCapturedLine, indent, "Closest", nearest)
+                AddLocationDetailLine(AddCapturedLine, indent, "Closest (continent)", nearest)
             end
         end
         if row.turnIns and #row.turnIns > 0 then

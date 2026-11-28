@@ -4,6 +4,13 @@ All notable changes to **Quest Item Tracker Forever (QIT)** are recorded **in th
 
 **Maintenance rule:** On every new release, add a section to **this existing `CHANGELOG.md`**. Do not create `CHANGELOG-vX.md`, `RELEASE_NOTES-vX.md`, `vX.md`, or per-version Markdown files. Keep `README.md` focused on what the addon does and how to use it. Every merged addon-code or `.toc` update must advance the `QuestItemTracker/QuestItemTracker.toc` version and add its notes to this same changelog. Pure documentation/build workflow PRs do not require a version bump. A versioned merge into `main` automatically publishes the tested ZIP and notes to GitHub and CurseForge after CI passes (using the configured CurseForge credentials).
 
+## [0.8-beta.2] - 2026-11-27
+
+- **Current-continent turn-in hint:** Only rank verified quest finishers on the player's current continent; completely resolved destinations on other continents no longer suppress useful local guidance.
+- **Conservative incomplete-data handling:** Missing or invalid spawn coordinates still suppress a potentially misleading nearest hint. The tooltip explicitly labels the result **Closest (continent)**.
+- **Navigation coexistence:** QITF uses read-only QuestieDB and HereBeDragons/C_Map data; no TomTom or RestedXP waypoint state is read, created, overwritten, or removed.
+- **Regression tests:** Cover cross-continent faction turn-ins, no-local-finisher results, unknown coordinates, and simultaneous navigation-addon presence.
+
 ## [0.8-beta.1] - 2026-11-27
 
 - **Quest quantity accuracy:** Per-quest Have/Need progress now counts carried items only; banked stacks never count as carried quest progress.

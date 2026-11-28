@@ -22,7 +22,7 @@ _G.C_AddOns = {
   end,
   GetAddOnMetadata=function(addon,key)
   assert(addon=='QuestItemTracker','version metadata must target the internal addon name')
-  if key=='Version' then return '0.8-beta.1' end
+  if key=='Version' then return '0.8-beta.2' end
 end}
 _G.DEFAULT_CHAT_FRAME = {AddMessage=function(_, message) print('CHAT: '..message) end}
 _G.SlashCmdList = {}
@@ -423,7 +423,7 @@ local seenTitle, versionLabel, panelVersionCount = false, nil, 0
 for _, f in ipairs(frames) do
   if f.kind=='FontString' and f.parent==panel then
     if f.text=='Quest Item Tracker Forever' then seenTitle=true end
-    if f.text=='v0.8-beta.1' then versionLabel=f; panelVersionCount=panelVersionCount+1 end
+    if f.text=='v0.8-beta.2' then versionLabel=f; panelVersionCount=panelVersionCount+1 end
   end
 end
 assert(seenTitle, 'settings title changed unexpectedly')
@@ -527,7 +527,7 @@ local busy=tooltip(4894)
 assert(not busy:find('Turn in:',1,true),
   'crowded item must not add inline turn-in lines')
 assert(busy:find('(5 quests)',1,true),'five faction quests should stay collapsed')
-assert(not busy:find('Closest:',1,true),
+assert(not busy:find('Closest (continent):',1,true),
   'no installed navigation addon must mean no nearest turn-in hint')
 local donationLine
 for index, line in ipairs(GameTooltip.lines) do
@@ -569,14 +569,14 @@ _G.TomTom={
   SetCrazyArrow=function() error('QIT must never change navigation') end,
 }
 local withNavigation=tooltip(4894)
-assert(withNavigation:find('Closest:',1,true),
+assert(withNavigation:find('Closest (continent):',1,true),
   'TomTom with usable world coordinates should show a nearest hint')
 assert(withNavigation:find('Quartermaster 2 — Orgrimmar',1,true),
   'nearest hint should choose the actually nearest known NPC and city')
 assert(not withNavigation:find('Turn in:',1,true),
   'nearest hint must not expand the busy tooltip')
 _G.TomTom.GetCurrentPlayerPosition=nil
-assert(tooltip(4894):find('Closest:',1,true),
+assert(tooltip(4894):find('Closest (continent):',1,true),
   'nearest hint must not depend on unused TomTom position method')
 local originalFinishers=QuestDB.finishedBy
 local originalNpcName=NpcDB.name
@@ -588,7 +588,7 @@ NpcDB.name=function(id)
   if id==3999 then return 'Unmapped Quartermaster' end
   return originalNpcName(id)
 end
-assert(not tooltip(4894):find('Closest:',1,true),
+assert(not tooltip(4894):find('Closest (continent):',1,true),
   'unknown candidate must suppress closest claim')
 QuestDB.finishedBy=originalFinishers
 NpcDB.name=originalNpcName
@@ -597,11 +597,11 @@ hbd.GetWorldCoordinatesFromZone=function(_,x,y,map)
   if map==1454 and x<0.3 then return x*1000,y*1000,2 end
   return originalWorldCoords(hbd,x,y,map)
 end
-assert(not tooltip(4894):find('Closest:',1,true),
-  'mixed world instances must suppress nearest')
+assert(tooltip(4894):find('Closest (continent):',1,true),
+  'valid foreign-continent candidates must not suppress local nearest')
 hbd.GetWorldCoordinatesFromZone=originalWorldCoords
 _G.TomTom=nil
-assert(not tooltip(4894):find('Closest:',1,true),
+assert(not tooltip(4894):find('Closest (continent):',1,true),
   'removing the navigation provider should remove the nearest hint')
 _G.LibStub=nil
 

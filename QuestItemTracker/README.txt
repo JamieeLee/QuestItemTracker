@@ -45,9 +45,11 @@ V0.7 TURN-IN INFORMATION
   the cursor away from the item; releasing Shift closes the panel.
 - Long NPC / zone names wrap onto readable lines.
 - Show turn-in NPC and zone is ON by default. Show coordinates is OFF.
-- With TomTom installed, QITF may show a read-only closest turn-in hint
-  when every known finisher can be compared using HereBeDragons or C_Map
-  world coordinates on the same world instance. No waypoints are modified.
+- With TomTom installed, QITF may show a read-only "Closest (continent)"
+  hint, comparing known QuestieDB finisher positions on the player's
+  continent using HereBeDragons or C_Map. Locations on other continents
+  are ignored; incomplete location data suppresses the hint.
+  QITF never creates or changes TomTom or RestedXP waypoints.
 - Missing QuestieDB finisher data is omitted instead of guessed.
 
 V0.7 IDENTIFIERS AND UI COMPATIBILITY

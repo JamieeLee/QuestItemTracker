@@ -155,9 +155,10 @@ local function ClosestFactionTurnIn(row)
         and FiniteNumber(instance) and type(toWorld) == "function") then return nil end
 
     local best, bestSquared
-    -- Rank only when every possible finisher is comparable in the same
-    -- instance. Missing locations or incompatible maps suppress the hint,
-    -- but normal NPC/zone and tooltip information remain available.
+    -- "Closest" is restricted to the player's current world continent.
+    -- Fully resolved destinations on other continents do not compete.
+    -- An unresolvable destination may be local, so suppress the hint
+    -- rather than guessing or silently overlooking a closer turn-in.
     for _, questID in ipairs(row.ids) do
         local finishers = SafeCall(QuestDB and QuestDB.finishedBy, questID)
         if type(finishers) ~= "table" then return nil end
@@ -175,7 +176,7 @@ local function ClosestFactionTurnIn(row)
                     local spawns = SafeCall(provider.spawns, id)
                     if type(name) ~= "string" or name == ""
                         or type(spawns) ~= "table" then return nil end
-                    local hasComparableSpawn = false
+                    local hasResolvedSpawn = false
                     for rawArea, points in pairs(spawns) do
                         local area = tonumber(rawArea)
                         local zoneName = area and TurnInZoneName(area)
@@ -193,22 +194,26 @@ local function ClosestFactionTurnIn(row)
                             end
                             local wx, wy, placeInstance = toWorld(uiMapID, x, y)
                             if not (FiniteNumber(wx) and FiniteNumber(wy)
-                                and placeInstance == instance) then return nil end
-                            hasComparableSpawn = true
-                            local squared = (wx - px)^2 + (wy - py)^2
-                            if not bestSquared or squared < bestSquared then
-                                bestSquared = squared
-                                best = name .. " — " .. zoneName
+                                and FiniteNumber(placeInstance)) then return nil end
+                            hasResolvedSpawn = true
+                            if placeInstance == instance then
+                                local squared = (wx - px)^2 + (wy - py)^2
+                                if not bestSquared or squared < bestSquared then
+                                    bestSquared = squared
+                                    best = name .. " — " .. zoneName
+                                end
                             end
                         end
                         if pointCount == 0 then return nil end
                     end
-                    if not hasComparableSpawn then return nil end
+                    if not hasResolvedSpawn then return nil end
                 end
             end
         end
         if not questHasFinisher then return nil end
     end
+    -- Nil when no local-continent finisher is known, or geometry is incomplete.
+    -- A non-nil result is the closest verified finisher on this continent.
     return best
 end
 
