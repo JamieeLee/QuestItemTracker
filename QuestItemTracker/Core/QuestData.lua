@@ -72,7 +72,10 @@ local function VisitQuestItemRelations(questID, add)
         if type(items) == "table" then
             for _, row in ipairs(items) do
                 if type(row) == "table" then
-                    add(row[1], questID, "database objective", tonumber(row[3]))
+                    -- QuestieDB item objective slot [3] is an ICON, not a
+                    -- required quantity. Only live objective.numRequired can
+                    -- substantiate an exact Have/Need target.
+                    add(row[1], questID, "database objective")
                 end
             end
         end
@@ -81,7 +84,7 @@ local function VisitQuestItemRelations(questID, add)
             for _, row in ipairs(spells) do
                 if type(row) == "table" then
                     -- Spell objective: { spellId, description, requiredItemId }.
-                    add(row[3], questID, "database spell item", 1)
+                    add(row[3], questID, "database spell item")
                 end
             end
         end
@@ -90,11 +93,11 @@ local function VisitQuestItemRelations(questID, add)
     local required = SafeCall(QuestDB and QuestDB.requiredSourceItems, questID)
     if type(required) == "table" then
         for _, itemID in ipairs(required) do
-            add(itemID, questID, "database source item", 1)
+            add(itemID, questID, "database source item")
         end
     end
     add(SafeCall(QuestDB and QuestDB.sourceItemId, questID),
-        questID, "database provided item", 1)
+        questID, "database provided item")
 
     local starters = SafeCall(QuestDB and QuestDB.startedBy, questID)
     local starterItems = type(starters) == "table" and starters[3] or nil

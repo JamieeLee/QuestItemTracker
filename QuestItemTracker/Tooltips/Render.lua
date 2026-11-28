@@ -116,6 +116,7 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
     ClearTurnInHover(tooltip)
 
     local bags, bank, bankVisible, bankCached, bankCheckedAt = CountItemInventory(itemID)
+    local carrying = bags ~= nil and tostring(bags) or "unknown"
     local ids, names = {}, {}
     for questID in pairs(matches) do
         ids[#ids + 1] = questID
@@ -156,19 +157,21 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
     -- contribute to quest progress; a closed bank is not an empty bank.
     if SettingEnabled("showInventoryBreakdown") then
         if bankVisible then
-            AddCapturedLine("Carrying " .. bags .. "  (Bank: " .. bank
-                .. " | Owned: " .. (bags + bank) .. ")", 0.75, 0.9, 0.75)
+            local total = bags and (" | Owned: " .. (bags + bank)) or ""
+            AddCapturedLine("Carrying " .. carrying .. "  (Bank: " .. bank
+                .. total .. ")", 0.75, 0.9, 0.75)
         elseif bankCached then
-            AddCapturedLine("Carrying " .. bags .. "  (Bank: " .. bank
-                .. " cached | Est. owned: " .. (bags + bank) .. ")", 0.75, 0.9, 0.75)
+            local total = bags and (" | Est. owned: " .. (bags + bank)) or ""
+            AddCapturedLine("Carrying " .. carrying .. "  (Bank: " .. bank
+                .. " cached" .. total .. ")", 0.75, 0.9, 0.75)
             AddCapturedLine("Bank last checked: " .. FormatBankLastChecked(bankCheckedAt),
                 0.65, 0.68, 0.7)
         else
-            AddCapturedLine("Carrying " .. bags .. "  (Bank: not checked)",
+            AddCapturedLine("Carrying " .. carrying .. "  (Bank: not checked)",
                 0.75, 0.9, 0.75)
         end
     else
-        AddCapturedLine("Carrying " .. bags, 0.75, 0.9, 0.75)
+        AddCapturedLine("Carrying " .. carrying, 0.75, 0.9, 0.75)
     end
 
     local recommendation, recommendationColor, retentionKind = AssessItemRetention(matches, activeMap)
@@ -386,7 +389,7 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
 
         local entry = row.entry
         if entry.required and entry.required > 0 and not IsInformationalOnly(entry) then
-            AddCapturedLine(indent .. "Have " .. bags .. " / Need " .. entry.required, 0.75, 0.9, 0.75)
+            AddCapturedLine(indent .. "Have " .. carrying .. " / Need " .. entry.required, 0.75, 0.9, 0.75)
         elseif entry.detail then
             AddCapturedLine(indent .. entry.detail, 0.7, 0.7, 0.7, true)
         end

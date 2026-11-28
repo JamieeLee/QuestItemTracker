@@ -177,17 +177,44 @@ end
 
 local function CountItemInContainer(itemID, bagID)
     if not C_Container or type(C_Container.GetContainerNumSlots) ~= "function"
-        or type(C_Container.GetContainerItemID) ~= "function" then
-        return 0
+        or type(C_Container.GetContainerItemID) ~= "function"
+        or type(C_Container.GetContainerItemInfo) ~= "function" then
+        return nil
     end
+    local slots = SafeCall(C_Container.GetContainerNumSlots, bagID)
+    if type(slots) ~= "number" or slots < 0
+        or slots ~= math.floor(slots) then return nil end
     local total = 0
-    local slots = SafeCall(C_Container.GetContainerNumSlots, bagID) or 0
     for slot = 1, slots do
         local slotItemID = SafeCall(C_Container.GetContainerItemID, bagID, slot)
         if tonumber(slotItemID) == tonumber(itemID) then
             local info = SafeCall(C_Container.GetContainerItemInfo, bagID, slot)
-            total = total + (info and tonumber(info.stackCount) or 1)
+            local count = type(info) == "table" and tonumber(info.stackCount) or nil
+            -- Missing stack metadata is never evidence of a single item.
+            if type(count) ~= "number" or count < 1
+                or count ~= math.floor(count) then return nil end
+            total = total + count
         end
+    end
+    return total
+end
+
+local function CountCarriedItems(itemID)
+    local total = 0
+    for bag = 0, (NUM_BAG_SLOTS or 4) do
+        local amount = CountItemInContainer(itemID, bag)
+        if amount == nil then
+            -- The native item count is a trustworthy backup when a bag slot
+            -- has not supplied its stack metadata. Never include the bank.
+            local native = SafeCall(C_Item and C_Item.GetItemCount, itemID, false)
+            if native == nil then native = SafeCall(GetItemCount, itemID, false) end
+            if type(native) == "number" and native >= 0
+                and native == math.floor(native) then
+                return native
+            end
+            return nil
+        end
+        total = total + amount
     end
     return total
 end
@@ -264,11 +291,7 @@ end
 -- Return carried count, bank count, bank-is-live, bank-is-cached, checkedAt.
 -- A cached bank never contributes to carried quantities or quest objectives.
 local function CountItemInventory(itemID)
-    local bags, bank = 0, 0
-    if not C_Container then return bags, bank, false, false, nil end
-    for bag = 0, (NUM_BAG_SLOTS or 4) do
-        bags = bags + CountItemInContainer(itemID, bag)
-    end
+    local bags, bank = CountCarriedItems(itemID), 0
     if IsBankOpen() then
         local snapshot = FreshBankSnapshot()
         if snapshot then return bags, snapshot[tonumber(itemID)] or 0, true, false, nil end

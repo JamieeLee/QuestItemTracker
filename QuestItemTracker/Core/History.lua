@@ -160,8 +160,14 @@ local function GetActiveQuestMap()
         local info = SafeCall(C_QuestLog.GetInfo, index)
         if type(info) ~= "table" then
             reliable = false
-        elseif not info.isHeader and tonumber(info.questID) then
+        elseif not info.isHeader then
             local id = tonumber(info.questID)
+            -- A non-header without a valid ID is a partial/malformed log
+            -- entry, not evidence that a saved active quest disappeared.
+            if not id or id <= 0 or id == math.huge
+                or id ~= math.floor(id) then
+                reliable = false
+            else
             local entry = {
                 questID = id,
                 title = info.title or QuestTitle(id),
@@ -181,6 +187,7 @@ local function GetActiveQuestMap()
                 end
             end
             result[id] = entry
+            end
         end
     end
     return result, reliable
