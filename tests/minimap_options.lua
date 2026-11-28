@@ -970,8 +970,8 @@ assert(clean:find('Carrying 3  (Bank: 2 | Owned: 5)',1,true),
   'open bank must show banked stacks separately from carried quest progress')
 bankWindowOpen=false
 local bankClosed=tooltip(4894)
-assert(bankClosed:find('Carrying 3  (Bank: not checked)',1,true),
-  'closed bank must be marked not checked')
+assert(bankClosed:find('Carrying 3  (Bank: 2 cached | Est. owned: 5)',1,true),
+  'closed bank must preserve last verified quantities and label them cached')
 assert(not bankClosed:find('Bank: 0',1,true),
   'closed bank must not be presented as empty')
 assert(bankClosed:find('Have 3 / Need 5',1,true),
