@@ -188,7 +188,7 @@ local function CreateOptionsPanel()
     if not UIParent or type(CreateFrame) ~= "function" then return nil end
 
     local panel = CreateFrame("Frame", "QITOptionsPanel", UIParent)
-    panel:SetSize(360, 460)
+    panel:SetSize(360, 510)
     RestoreOptionsPanelPosition(panel)
     panel:SetFrameStrata("DIALOG")
     panel:EnableMouse(true)
@@ -290,7 +290,7 @@ local function CreateOptionsPanel()
     close:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -5, -5)
     close:SetScript("OnClick", function() panel:Hide() end)
 
-    -- Quiet bronze rules separate the three existing settings groups.
+    -- Three matching bronze rules separate four equal settings sections.
     -- Five tiny color-texture strips form a gold diamond at each center.
     -- No new media or client-specific texture rotation is required.
     local function CreateSectionDivider(topInset)
@@ -308,7 +308,8 @@ local function CreateOptionsPanel()
         end
     end
     CreateSectionDivider(138)
-    CreateSectionDivider(266)
+    CreateSectionDivider(221)
+    CreateSectionDivider(312)
 
     local entries = {
         {
@@ -318,22 +319,23 @@ local function CreateOptionsPanel()
                 .. "IDs, use that UI's settings instead.",
         },
         {
-            key = "showQuestLevels", label = "Show quest levels", y = -170,
+            key = "showQuestLevels", label = "Show quest levels", y = -181,
             help = "Show each quest's level next to its name.",
         },
         {
-            key = "showTurnInDetails", label = "Show turn-in locations", y = -308,
+            key = "showTurnInDetails", label = "Show turn-in locations", y = -357,
             help = "Show known quest-finisher NPCs and zones from QuestieDB. No waypoints are created.",
         },
         {
-            key = "showTurnInCoordinates", label = "Show coordinates", y = -348,
+            key = "showTurnInCoordinates", label = "Show coordinates", y = -395,
             help = "Include known coordinates with turn-in locations. Requires Show turn-in locations; off by default.",
         },
     }
     local headings = {
         { title = "IDENTIFIERS", y = -83 },
-        { title = "TOOLTIP DISPLAY", y = -148 },
-        { title = "TURN-IN INFORMATION", y = -285 },
+        { title = "TOOLTIP DISPLAY", y = -158 },
+        { title = "INVENTORY DISPLAY", y = -241 },
+        { title = "TURN-IN INFORMATION", y = -332 },
     }
     for _, heading in ipairs(headings) do
         local label = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -343,11 +345,9 @@ local function CreateOptionsPanel()
             label:SetTextColor(0.82, 0.65, 0.38, 1)
         end
     end
-    -- One account-wide preference with three explicit choices.
-    -- Native buttons work on Forever without a dropdown or extra saved toggles.
-    local inventoryHeading = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    inventoryHeading:SetPoint("TOPLEFT", panel, "TOPLEFT", 26, -205)
-    inventoryHeading:SetText("Inventory display")
+    -- Inventory Display is a full section with the same heading style and
+    -- divider as every other group; the three buttons remain one preference.
+    -- Native buttons avoid client-dependent dropdown APIs.
 
     local inventoryModes = {
         {key="all", label="Bags + Bank", x=23, width=115,
@@ -377,7 +377,7 @@ local function CreateOptionsPanel()
     for _, mode in ipairs(inventoryModes) do
         local control = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
         control:SetSize(mode.width, 24)
-        control:SetPoint("TOPLEFT", panel, "TOPLEFT", mode.x, -222)
+        control:SetPoint("TOPLEFT", panel, "TOPLEFT", mode.x, -266)
         control.inventoryDisplayMode = mode.key
         control:SetScript("OnClick", function()
             S.DB.settings.inventoryDisplay = mode.key

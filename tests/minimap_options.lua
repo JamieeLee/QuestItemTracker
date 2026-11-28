@@ -342,7 +342,7 @@ button.scripts.OnClick(button,'LeftButton')
 local panel
 for _, f in ipairs(frames) do if f.name=='QITOptionsPanel' then panel=f end end
 assert(panel and panel:IsShown(),'minimap button did not open settings')
-assert(panel.w==360 and panel.h==460,'settings panel should keep the approved width and comfortable height')
+assert(panel.w==360 and panel.h==510,'settings panel should keep the approved width and comfortable height')
 local savedLabel
 for _,f in ipairs(frames) do
   if f.kind=='FontString' and f.parent==panel and f.text=='Changes save automatically' then
@@ -369,8 +369,8 @@ for _,f in ipairs(panelTextures) do
 end
 assert(hasWarmTrim and hasCharcoal and hasQuietBand and hasGoldStripe,
   'default settings frame needs warm gold trim, charcoal base, and quiet title accent')
--- The approved visual pass adds exactly two quiet bronze rules with a
--- five-strip diamond at the center of each. Check geometry and spacing, not
+-- Approved layout uses four equally styled section headings and three
+-- centered bronze rules with five gold diamond strips each. Check geometry, not
 -- just whether CreateTexture succeeded; the native WoW client has no CSS.
 local rails,diamonds={},{}
 for _,f in ipairs(frames) do
@@ -384,9 +384,9 @@ for _,f in ipairs(frames) do
     end
   end
 end
-assert(#rails==4 and #diamonds==10,
-  'section polish must use only two dividers with two rails and one diamond each')
-for _,top in ipairs({138,266}) do
+assert(#rails==6 and #diamonds==15,
+  'four sections must have exactly three matching dividers')
+for _,top in ipairs({138,221,312}) do
   for _,startX in ipairs({25,190}) do
     local found=false
     for _,rail in ipairs(rails) do
@@ -415,13 +415,29 @@ for _,top in ipairs({138,266}) do
     assert(found,'divider diamond strip missing at y='..expectedY)
   end
 end
-local turnInHeading
+-- Inventory Display must be a first-class heading, not plain body text or
+-- a secondary subheading with an extra rule beside its label.
+local headingY={
+  ["IDENTIFIERS"]=-83,
+  ["TOOLTIP DISPLAY"]=-158,
+  ["INVENTORY DISPLAY"]=-241,
+  ["TURN-IN INFORMATION"]=-332,
+}
+local count=0
 for _,f in ipairs(frames) do
-  if f.kind=='FontString' and f.parent==panel
-      and f.text=='TURN-IN INFORMATION' then turnInHeading=f end
+  if f.kind=='FontString' and f.parent==panel and headingY[f.text] then
+    count=count+1
+    assert(f.points[1][1]=='TOPLEFT' and f.points[1][4]==25
+      and f.points[1][5]==headingY[f.text],
+      'section heading is not aligned with the other sections: '..f.text)
+    local color=f.textColor
+    assert(color and math.abs(color[1]-0.82)<0.01
+      and math.abs(color[2]-0.65)<0.01
+      and math.abs(color[3]-0.38)<0.01,
+      'section heading must use the shared aged-gold color: '..f.text)
+  end
 end
-assert(turnInHeading and turnInHeading.points[1][5]==-285,
-  'turn-in heading must sit below the second divider')
+assert(count==4,'all four sections must have the same header formatting')
 local nativeClose=false
 for _,f in ipairs(frames) do
   if f.kind=='Button' and f.parent==panel and f.scripts.OnClick and
@@ -589,9 +605,11 @@ assert(not checks[1]:GetChecked(),'IDs must be hidden by default')
 assert(checks[2]:GetChecked(),'quest levels must be on by default')
 assert(checks[3]:GetChecked(),'turn-in details must be on by default')
 assert(not checks[4]:GetChecked(),'coordinates must be off by default')
-assert(checks[3].points[1][5]==-308 and checks[4].points[1][5]==-348,
-  'turn-in controls need adequate padding below the divider')
-assert(panel.h-43-(348+25)>=40,
+assert(checks[2].points[1][5]==-181,
+  'quest level checkbox must fit beneath Tooltip Display heading')
+assert(checks[3].points[1][5]==-357 and checks[4].points[1][5]==-395,
+  'turn-in controls must have consistent padding beneath their heading')
+assert(panel.h-43-(395+25)>=40,
   'last checkbox must clear the footer controls by at least 40px')
 local inventoryButtons={}
 for _, f in ipairs(frames) do
@@ -601,6 +619,12 @@ for _, f in ipairs(frames) do
 end
 assert(inventoryButtons.all and inventoryButtons.bags and inventoryButtons.off,
   'all three inventory display choices must be present')
+for _,control in pairs(inventoryButtons) do
+  assert(control.points[1][5]==-266,
+    'inventory choices must sit below the full Inventory Display header')
+end
+assert(266+24+15<312,
+  'inventory buttons must clear the third divider')
 assert(inventoryButtons.all.text:find('ffffd17b',1,true),
   'Bags + Bank must be selected by default')
 
