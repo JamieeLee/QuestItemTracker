@@ -15,11 +15,21 @@ case "$mode" in
     echo "Syntax checked $count addon modules and all Lua tests"
     ;;
   tests)
-    for test in tests/*.lua; do
-      case "$test" in
-        tests/load_addon.lua) continue ;; # Helper, not a standalone test.
-      esac
-      lua5.3 "$test"
+    passes="${QIT_TEST_PASSES:-1}"
+    if ! [[ "$passes" =~ ^[1-9][0-9]?$ ]]; then
+      echo "QIT_TEST_PASSES must be 1-99" >&2
+      exit 2
+    fi
+    for ((pass=1; pass<=passes; pass++)); do
+      # Each pass gets a reproducible but distinct randomized fixture seed.
+      export QIT_STRESS_SEED=$((20261128 + pass - 1))
+      echo "=== Complete regression pass $pass/$passes (stress seed $QIT_STRESS_SEED) ==="
+      for test in tests/*.lua; do
+        case "$test" in
+          tests/load_addon.lua) continue ;; # Helper, not a standalone test.
+        esac
+        lua5.3 "$test"
+      done
     done
     ;;
   *)

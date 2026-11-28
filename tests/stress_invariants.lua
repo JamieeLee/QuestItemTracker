@@ -1,7 +1,8 @@
 -- Deterministic randomized stress tests: preserve truthfulness under changing
 -- inventory/bank snapshots and partial quest-log data.
--- Reproduce a failing round with seed 20261128 and its printed case number.
-math.randomseed(20261128)
+-- Reproduce a failing round with printed seed and case number.
+local seed = tonumber(os.getenv("QIT_STRESS_SEED")) or 20261128
+math.randomseed(seed)
 local ids = {111, 222, 333, 444}
 local function safe(fn, ...)
     if type(fn) ~= "function" then return nil end
@@ -170,4 +171,4 @@ for iteration=1,420 do
     historyCases=historyCases+1
 end
 print("STRESS PASS: "..countCases.." inventory/bank checks, "
-    ..historyCases.." quest-history scenarios (fixed seed 20261128)")
+    ..historyCases.." quest-history scenarios (seed "..seed..")")
