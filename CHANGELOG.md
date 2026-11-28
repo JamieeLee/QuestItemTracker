@@ -4,6 +4,12 @@ All notable changes to **Quest Item Tracker Forever (QIT)** are recorded **in th
 
 **Maintenance rule:** On every new release, add a section to **this existing `CHANGELOG.md`**. Do not create `CHANGELOG-vX.md`, `RELEASE_NOTES-vX.md`, `vX.md`, or per-version Markdown files. Keep `README.md` focused on what the addon does and how to use it. Every merged addon-code or `.toc` update must advance the `QuestItemTracker/QuestItemTracker.toc` version and add its notes to this same changelog. Pure documentation/build workflow PRs do not require a version bump. A versioned merge into `main` automatically publishes the tested ZIP and notes to GitHub and CurseForge after CI passes (using the configured CurseForge credentials).
 
+## [0.8-beta.5] - 2026-11-27
+
+- **Single status light, richer hover:** Keep the existing green/red QuestieDB readiness indicator. Its hover now distinguishes required QuestieDB from optional TomTom, without adding lights, settings, or permanent labels.
+- **Optional navigation diagnostics:** Report TomTom as available, disabled, not installed, not loaded, or not active based on addon metadata and the API QITF actually uses. Explain that missing optional navigation does not affect normal turn-in locations and that closest hints require comparable known coordinates.
+- **Regression tests:** Exercise optional-addon states and ensure the light remains green when QuestieDB is working; preserve red/error behavior when QuestieDB is unavailable.
+
 ## [0.8-beta.4] - 2026-11-27
 
 - **Readable KEEP guidance:** Use muted teal for KEEP recommendations and explicit keep-for-next-time status to distinguish item decisions from golden quest names and third-party tooltip text.

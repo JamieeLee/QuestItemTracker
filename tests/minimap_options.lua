@@ -1,28 +1,32 @@
 -- Standalone simulated WoW Forever client for the QIT minimap settings UI.
 _G.QuestItemTrackerDB = nil
 local questieInstalled, questieEnabled, questieLoaded = true, true, true
+local tomTomInstalled, tomTomEnabled, tomTomLoaded = false, false, false
 _G.C_AddOns = {
   DoesAddOnExist=function(name)
-    assert(name=='QuestieDB')
-    return questieInstalled
+    assert(name=='QuestieDB' or name=='TomTom')
+    return name=='QuestieDB' and questieInstalled or tomTomInstalled
   end,
   GetAddOnEnableState=function(name)
-    assert(name=='QuestieDB')
-    return questieEnabled and 2 or 0
+    assert(name=='QuestieDB' or name=='TomTom')
+    local enabled=name=='QuestieDB' and questieEnabled or tomTomEnabled
+    return enabled and 2 or 0
   end,
   IsAddOnLoaded=function(name)
-    assert(name=='QuestieDB')
-    return questieLoaded
+    assert(name=='QuestieDB' or name=='TomTom')
+    return name=='QuestieDB' and questieLoaded or tomTomLoaded
   end,
   GetAddOnInfo=function(name)
-    assert(name=='QuestieDB')
-    local reason=not questieInstalled and 'MISSING'
-      or (not questieEnabled and 'DISABLED' or nil)
-    return name,'QuestieDB','',questieEnabled,reason,'INSECURE'
+    assert(name=='QuestieDB' or name=='TomTom')
+    local installed=name=='QuestieDB' and questieInstalled or tomTomInstalled
+    local enabled=name=='QuestieDB' and questieEnabled or tomTomEnabled
+    local reason=not installed and 'MISSING'
+      or (not enabled and 'DISABLED' or nil)
+    return installed and name or nil,name,'',enabled,reason,'INSECURE'
   end,
   GetAddOnMetadata=function(addon,key)
   assert(addon=='QuestItemTracker','version metadata must target the internal addon name')
-  if key=='Version' then return '0.8-beta.4' end
+  if key=='Version' then return '0.8-beta.5' end
 end}
 _G.DEFAULT_CHAT_FRAME = {AddMessage=function(_, message) print('CHAT: '..message) end}
 _G.SlashCmdList = {}
@@ -370,7 +374,28 @@ local function testStatusHover(title,needle)
   statusLight.scripts.OnLeave(statusLight)
   assert(not GameTooltip.shown,'dependency help must close on mouse leave')
 end
-testStatusHover('Quest Item Tracker Forever is ready','QuestieDB: Installed and enabled')
+testStatusHover('Quest Item Tracker Forever is ready','QuestieDB (required): Ready')
+testStatusHover('Quest Item Tracker Forever is ready','TomTom (optional): Not installed')
+testStatusHover('Quest Item Tracker Forever is ready','normal quest turn-ins still work')
+
+-- Optional addon states belong under the same hover; none change the dot.
+tomTomInstalled,tomTomEnabled,tomTomLoaded=true,false,false
+testStatusHover('Quest Item Tracker Forever is ready','TomTom (optional): Disabled')
+testStatusHover('Quest Item Tracker Forever is ready','Enable TomTom in AddOns')
+assert(statusLight.dot.vertexColor[2]>0.8,
+  'disabled optional TomTom must never turn the QITF ready dot red')
+tomTomEnabled=true
+testStatusHover('Quest Item Tracker Forever is ready','TomTom (optional): Not loaded')
+tomTomLoaded=true
+testStatusHover('Quest Item Tracker Forever is ready','TomTom (optional): Not active')
+_G.TomTom={}
+testStatusHover('Quest Item Tracker Forever is ready','TomTom (optional): Available')
+testStatusHover('Quest Item Tracker Forever is ready','where known turn-in positions can be compared')
+assert(statusLight.dot.vertexColor[2]>0.8,
+  'available optional TomTom must not alter the required QuestieDB state')
+_G.TomTom=nil
+tomTomInstalled,tomTomEnabled,tomTomLoaded=false,false,false
+testStatusHover('Quest Item Tracker Forever is ready','TomTom (optional): Not installed')
 
 local previousLib,previousQuestDB=LibQuestieDB,QuestDB
 
@@ -403,7 +428,7 @@ testStatusHover('Quest Item Tracker Forever needs attention','compatible version
 LibQuestieDB,QuestDB=previousLib,previousQuestDB
 main.scripts.OnEvent(main,'ADDON_LOADED','QuestieDB')
 assert(statusLight.dot.vertexColor[2]>0.8,'light did not turn green when QuestieDB loaded')
-testStatusHover('Quest Item Tracker Forever is ready','QuestieDB: Installed and enabled')
+testStatusHover('Quest Item Tracker Forever is ready','QuestieDB (required): Ready')
 
 local toc=assert(io.open('QuestItemTracker/QuestItemTracker.toc','r'))
 local tocText=toc:read('*a'); toc:close()
@@ -423,7 +448,7 @@ local seenTitle, versionLabel, panelVersionCount = false, nil, 0
 for _, f in ipairs(frames) do
   if f.kind=='FontString' and f.parent==panel then
     if f.text=='Quest Item Tracker Forever' then seenTitle=true end
-    if f.text=='v0.8-beta.4' then versionLabel=f; panelVersionCount=panelVersionCount+1 end
+    if f.text=='v0.8-beta.5' then versionLabel=f; panelVersionCount=panelVersionCount+1 end
   end
 end
 assert(seenTitle, 'settings title changed unexpectedly')

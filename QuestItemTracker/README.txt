@@ -76,7 +76,9 @@ Click the draggable minimap button, or type /qit options.
 - Show turn-in NPC and zone (ON by default).
 - Show turn-in coordinates (OFF by default).
 Settings save automatically. The settings window remembers its position.
-A green/red light indicates whether QuestieDB is ready; hover for details.
+The single green/red status light reports required QuestieDB readiness.
+Hover it to see QuestieDB and optional TomTom availability; a disabled or
+missing TomTom does not mark QITF as broken or hide normal turn-in details.
 
 OPTIONAL DIAGNOSTIC COMMANDS
 /qit db          Database/index diagnostics

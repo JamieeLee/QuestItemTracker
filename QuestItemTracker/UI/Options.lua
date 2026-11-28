@@ -109,6 +109,45 @@ local function QuestieDBStatus()
             .. "then reload WoW. " .. tostring(detail or "")
 end
 
+-- This is informational only. TomTom enables optional read-only nearest
+-- hints; unavailable navigation must never turn the required QuestieDB light
+-- red or interfere with normal quest-finisher information.
+local function TomTomStatus()
+    if type(TomTom) == "table" then
+        return "Available",
+            "Closest hints appear where known turn-in positions can be compared.", true
+    end
+
+    local exists = SafeCall(C_AddOns and C_AddOns.DoesAddOnExist, "TomTom")
+    local getInfo = (C_AddOns and C_AddOns.GetAddOnInfo) or GetAddOnInfo
+    local infoName, reason
+    if type(getInfo) == "function" then
+        local ok, name, _, _, _, infoReason = pcall(getInfo, "TomTom")
+        if ok then infoName, reason = name, infoReason end
+    end
+    if exists == false or reason == "MISSING"
+        or (exists == nil and type(getInfo) == "function" and not infoName) then
+        return "Not installed", "Optional; normal quest turn-ins still work.", false
+    end
+
+    local state = SafeCall(C_AddOns and C_AddOns.GetAddOnEnableState, "TomTom")
+    if state == nil then state = SafeCall(GetAddOnEnableState, "TomTom") end
+    if reason == "DISABLED" or state == 0 or state == false then
+        return "Disabled", "Enable TomTom in AddOns and reload for closest hints.", false
+    end
+
+    local loaded = SafeCall(C_AddOns and C_AddOns.IsAddOnLoaded, "TomTom")
+    if loaded == nil then loaded = SafeCall(IsAddOnLoaded, "TomTom") end
+    if loaded == true then
+        -- The addon may report loaded before its public API is available.
+        return "Not active", "TomTom's navigation API is unavailable; try reloading.", false
+    end
+    if exists == true or infoName or loaded == false then
+        return "Not loaded", "Check that TomTom is enabled, then reload WoW.", false
+    end
+    return "Not detected", "Optional; normal quest turn-ins still work.", false
+end
+
 local function UpdateQuestieDBStatusLight()
     if not questieDBStatusLight then return end
     local dot = questieDBStatusLight.dot
@@ -187,8 +226,8 @@ local function CreateOptionsPanel()
         subTitle:SetTextColor(0.79, 0.75, 0.67, 1)
     end
 
-    -- Only a small green/red dot, not another label or block in the menu.
-    -- Hovering it explains whether QuestieDB is working and what to fix.
+    -- One light reports required QuestieDB readiness. Optional TomTom
+    -- information stays in its hover, never as a second indicator.
     local statusLight = CreateFrame("Button", "QITQuestieDBStatus", panel)
     statusLight:SetSize(20, 20)
     statusLight:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -19, -52)
@@ -204,9 +243,19 @@ local function CreateOptionsPanel()
             or type(GameTooltip.SetText) ~= "function"
             or type(GameTooltip.AddLine) ~= "function" then return end
         local ready, title, explanation = QuestieDBStatus()
+        local tomTomState, tomTomHelp, tomTomReady = TomTomStatus()
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(title, ready and 0.28 or 1, ready and 0.9 or 0.3, ready and 0.4 or 0.3)
-        GameTooltip:AddLine(explanation, 0.95, 0.95, 0.95, true)
+        GameTooltip:AddLine("QuestieDB (required): " .. (ready and "Ready" or "Needs attention"),
+            ready and 0.45 or 1, ready and 0.92 or 0.45, ready and 0.55 or 0.4, true)
+        if not ready then
+            GameTooltip:AddLine(explanation, 0.85, 0.85, 0.85, true)
+        end
+        GameTooltip:AddLine("TomTom (optional): " .. tomTomState,
+            tomTomReady and 0.52 or 0.74,
+            tomTomReady and 0.86 or 0.74,
+            tomTomReady and 0.85 or 0.74, true)
+        GameTooltip:AddLine(tomTomHelp, 0.76, 0.76, 0.76, true)
         GameTooltip:Show()
     end)
     statusLight:SetScript("OnLeave", function(self)

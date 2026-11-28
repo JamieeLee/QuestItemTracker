@@ -17,7 +17,7 @@ QITF uses the standalone **QuestieDB** data addon for quest information. **You d
 - **Automatic quest history:** Tracks active and completed quests separately for each character without manual database imports.
 - **Quiet on ordinary items:** Does not fill tooltips with unrelated information.
 - **Minimap settings:** Open preferences with the movable minimap button or `/qit options`. Hover over settings for explanations; changes save automatically. The settings window remembers where you moved it.
-- **QuestieDB status:** A small green/red light in settings shows whether the separate database addon is ready; hover over red for help.
+- **Dependency status:** A single green/red light in settings shows whether required QuestieDB is ready. Hover for QuestieDB details and optional TomTom availability; missing TomTom never marks QITF as broken.
 
 ## How the tooltip works
 
