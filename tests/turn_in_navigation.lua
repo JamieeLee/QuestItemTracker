@@ -83,8 +83,8 @@ _G.LibStub=function(name,optional)
  if name~='HereBeDragons-2.0' then return nil end
  return {GetPlayerWorldPosition=function()return 400,400,1 end,
   GetWorldCoordinatesFromZone=function(_,x,y,map)
-   assert(map==1454)
-   return x*1000,y*1000,1
+   if map==1454 then return x*1000,y*1000,1 end
+   if map==1453 then return x*1000,y*1000,2 end
   end}
 end
 assert(nearest(row)=='Quartermaster Two — Orgrimmar',
