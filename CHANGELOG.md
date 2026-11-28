@@ -6,17 +6,15 @@ All notable changes to **Quest Item Tracker Forever (QIT)** are recorded **in th
 
 ## [0.8.2-beta.1] - 2026-11-28
 
-- **Real QuestieDB integration:** Load a pinned real Forever QuestieDB source database using its own offline client emulator, build QITF's complete item index, verify every item-to-quest association against the corrected data and exercise ALL quest-associated real item relationships across simulated quest states, and verify both Horde and Alliance faction masks using real Forever records. Runs in CI alongside the existing 3-pass mocks and mutation tests.
-
-- **QuestieDB schema accuracy:** The third item-objective field is an icon ID, not a quantity. Stop treating icons or source/spell items as proof of needed counts; show Have/Need only when a real active quest objective gives a verified required quantity.
-- **Quest history safety:** Non-header quest-log entries with invalid or missing IDs make the log unreliable, avoiding false reconciliation and deletion advice.
-- **Carried quantities:** Missing or invalid bag stack metadata no longer silently becomes a stack of one. Mark carrying unavailable; omit combined estimates and show unknown quest progress until item data recovers. Preserve verified bank values separately.
-- **Turn-in detail access:** Even one quest with multiple finishers now exposes omitted locations in the existing hover and Shift-pinned details while keeping the normal tooltip compact.
-- **Active objective formats:** Recognize either "Item: 3/8" or "3/8 Item" while requiring an exact item name, never a substring of a similarly named reagent.
-- **Hardening:** Reject nonsensical or infinite container slot counts and failed per-slot bag/bank API calls rather than treating them as empty slots; preserve the last verified bank snapshot.
-- **Visual symmetry:** Give the secondary turn-in detail bubble a thin 1px aged-gold rim matching the 2px Shift-pinned panel, without changing hover, positioning, or available information.
-- **Tests:** Exercise real-looking QuestieDB icon IDs, malformed live objectives and quest rows, temporary metadata failures, bank recovery, single-quest multi-destination details, and full existing mock/regression suites; verify border color/weight and repeat randomized runs with mutation canaries.
-- **Development only:** This is an unreleased beta. Do not merge or publish without separate approval.
+- **Quest-item accuracy:** Correct QuestieDB objective parsing so icon IDs cannot be mistaken for required item quantities. Show numerical Have/Need progress only when the live quest log provides a valid requirement.
+- **Quest-history protection:** Preserve active quest history when the quest log contains missing or malformed entries. Suppress SAFE TO DELETE advice until current quest status can be verified.
+- **Inventory and bank reliability:** Display unavailable quantities instead of assuming missing stack data represents one item. Reject invalid container sizes and failed slot reads; retain verified bank snapshots and avoid combined totals when carried counts are incomplete.
+- **Objective compatibility:** Recognize both "Item: 3/8" and "3/8 Item" objective formats using exact item-name matching.
+- **Turn-in details:** Make all known destinations accessible for quests with multiple finishers, including single-quest items with additional turn-in locations.
+- **Panel styling:** Add a subtle 1px aged-gold outline to the secondary turn-in details panel to complement the 2px Shift-pinned panel border.
+- **Regression coverage:** Add malformed quest-log, invalid stack, bank recovery, multiple-destination, and tooltip-hover tests. Run the full mock suite across three repeatable stress seeds and use seven mutation checks to confirm regressions are detected.
+- **QuestieDB integration tests:** Validate the complete item index against the corrected Forever database (6,087 quests, 4,040 quest-associated items, and 6,126 item-to-quest links). Exercise real quest relationships across simulated player states and both faction eligibility rules.
+- **Development build:** Validation and stability update; not yet released.
 
 ## [0.8.1] - 2026-11-28
 
