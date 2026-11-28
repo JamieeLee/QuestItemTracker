@@ -33,8 +33,25 @@ contents[0][1].count=1
 carried,bank,known=count(4894)
 assert(carried==1 and bank==2 and known==true,
  'carried count must update independently from the bank')
+-- A missing stackCount is unknown, never silently one item.
+contents[0][1].count=7
+local fullInfo=C_Container.GetContainerItemInfo
+C_Container.GetContainerItemInfo=function(b,slot)
+ if b==0 and slot==1 then return nil end
+ return fullInfo(b,slot)
+end
+carried,bank=count(4894)
+assert(carried==nil,'incomplete stack metadata must not guess a carried quantity')
+-- Prefer the client-provided inventory total when available, excluding bank.
+_G.C_Item={GetItemCount=function(id,includeBank)
+ assert(id==4894 and includeBank==false,'fallback must exclude bank')
+ return 7
+end}
+carried,bank=count(4894)
+assert(carried==7,'native item-count fallback must recover a verified carried total')
+_G.C_Item=nil
 _G.C_Container=nil
 carried,bank,known=count(4894)
-assert(carried==0 and bank==0 and known==false,
- 'missing container API must not report readable bank contents')
+assert(carried==nil and known==false,
+ 'missing container API must not pretend an unknown carried count is zero')
 print('INVENTORY QUANTITIES TESTS PASSED')

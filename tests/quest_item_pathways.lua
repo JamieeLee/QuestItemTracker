@@ -16,7 +16,8 @@ local data = {
  [701] = {name='Item-start via item row'},
  [702] = {name='Spell tool',objectives={[6]={{9220,'Use item',15003}}}},
  [703] = {name='Required quest source',requiredSourceItems={15004}},
- [704] = {name='Collect from enemies',objectives={[3]={{15005,'Claw',5}}}},
+ -- QuestieDB objectives[3][i][3] is the ICON, never the quest count.
+ [704] = {name='Collect from enemies',objectives={[3]={{15005,'Claw',132650}}}},
  [705] = {name='Tool from questgiver',sourceItemId=15006},
  [706] = {name='Event item reference',extraObjectives={{{},3,'A waypoint',0,{{'item',15007}}}}},
  [707] = {name='Rewards an ordinary item'},
@@ -90,6 +91,7 @@ _G.C_QuestLog={
  end,
  GetQuestObjectives=function(id)
   if id==710 then return {{type='item',text='Quest Claw: 1/4',numFulfilled=1,numRequired=4}} end
+  if id==704 then return {{type='item',text='Item15005: 2/5',numFulfilled=2,numRequired=5}} end
   return {}
  end,
  GetAllCompletedQuestIDs=function()return {713,715,717} end,
@@ -209,17 +211,20 @@ check(15001,{'Item-start via quest row','STARTS QUEST','KEEP'},nil,'Quest starte
 check(15002,{'Item-start via item row','STARTS QUEST','KEEP'},nil,'ItemDB.startQuest')
 check(15003,{'Spell tool','NEEDED'},nil,'Spell-objective item')
 check(15004,{'Required quest source','NEEDED'}, {'START ITEM NO LONGER NEEDED'},'Required source active')
-check(15005,{'Collect from enemies','NEEDED','Need 5'},nil,'Item objective')
-check(15006,{'Tool from questgiver','NEEDED'},nil,'Provided quest tool')
+check(15005,{'Collect from enemies','NEEDED','Have 2 / Need 5'},
+ {'Need 132650'},'Actual active objective count overrides QuestieDB icon')
+check(15006,{'Tool from questgiver','NEEDED'}, {'Have 2 / Need 1'},'Provided quest tool has no verified quantity')
 check(15007,{'Event item reference','REVIEW'}, {'NEEDED','SAFE TO DELETE'},'Event reference')
 check(15010,{'Live native bag quest','NEEDED'},nil,'Native bag quest relation')
 check(15011,{'Live objective text quest','NEEDED'},nil,'Active objective text fallback')
 check(15012,{'Accepted starter item','QUEST STARTED'}, {'SAFE TO DELETE','NEEDED —'},'Already accepted starter')
 check(15013,{'Starter also needed later','NEEDED'}, {'START ITEM NO LONGER NEEDED'},'Starter plus objective')
 check(15014,{'Completed item starter','SAFE TO DELETE'},nil,'Completed starter')
-check(15015,{'Future reuse','Completed former use','KEEP'}, {'SAFE TO DELETE'},'Shared completed/future item')
+check(15015,{'Future reuse','Completed former use','KEEP'},
+ {'SAFE TO DELETE','Have 2 / Need 2'},'Future quest icon must not invent a quantity')
 check(15018,{'Direct item-start only','STARTS QUEST','KEEP'},nil,'Unpaired item starter')
-check(15020,{'Repeatable completed item','KEEP'}, {'SAFE TO DELETE'},'Database repeatable flag')
+check(15020,{'Repeatable completed item','KEEP'},
+ {'SAFE TO DELETE','Have 2 / Need 2'},'Repeatable icon must not invent a quantity')
 check(15022,{'Live native bag quest','Future quest same native item','NEEDED'},nil,'Native quest plus future DB relation after scan')
 check(15848,{'Ghost-o-plasm Round Up','NEEDED'},nil,'Ghost Magnets')
 check(271745,{'Reward from: Open the Maw','QUEST REWARD','FUTURE USE UNKNOWN'},

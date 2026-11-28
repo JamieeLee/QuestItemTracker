@@ -43,7 +43,7 @@ LibQuestieDB={RequireContract=function() return true end,
     Enum={factionRaceMasks={Alliance=2,Horde=1}}}
 QuestDB={
     GetAllIds=function() return {1001,1003} end,
-    objectives=function(id) if id==1001 then return {[3]={{777,'',3}}} end;return {} end,
+    objectives=function(id) if id==1001 then return {[3]={{777,'',132650}}} end;return {} end,
     name=function(id) return qnames[id] end,
     questLevel=function() return 32 end,
     requiredRaces=function() return 0 end,
@@ -114,7 +114,8 @@ assert(joined:find('Custom Bag Quest',1,true)<repeatHeading,
     'false frequency must not place an ordinary active quest under repeatables')
 assert(joined:find('Iron Claw Quest',1,true)>repeatHeading,
     'active repeatable must remain grouped under REPEATABLE QUESTS')
-assert(joined:find('Have 1 / Need 3',1,true),'item required count corrupted')
+assert(not joined:find('Have 1 / Need',1,true),
+    'QuestieDB icon must not be reported as a required item quantity')
 assert(not joined:find('Have 1 / Need 4',1,true),'different item substring falsely matched')
 assert(not joined:find('Iron Claw Fragment: 1/4',1,true),'different objective detail incorrectly inherited')
 

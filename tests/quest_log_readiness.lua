@@ -13,12 +13,18 @@ C_QuestLog={
   if state=='missing' then error('Quest log not ready') end
   if state=='badcount' then return 'NaN' end
   if state=='overflow' then return math.huge end
-  if state=='partial' then return 2 end
+  if state=='partial' or state=='missingID' or state=='invalidID'
+    or state=='headerValid' then return 2 end
   if state=='empty' then return 0 end
   return 1
  end,
  GetInfo=function(i)
   if state=='partial' and i==2 then return nil end
+  if state=='missingID' and i==1 then return {isHeader=false,title='Loading quest'} end
+  if state=='invalidID' and i==1 then return {isHeader=false,questID=math.huge} end
+  if state=='headerValid' and i==1 then return {isHeader=true,title='Zone header'} end
+  if (state=='missingID' or state=='invalidID' or state=='headerValid') and i==2
+    then return {questID=200,title='Also active',isHeader=false} end
   if state=='valid' then return {questID=200,title='Also active',isHeader=false} end
   if state=='partial' and i==1 then return {questID=100,title='Keep active',isHeader=false} end
  end,
@@ -33,7 +39,7 @@ local function check(expected,ctx)
  assert(q[100].status==expected[1],ctx..' record100 became '..q[100].status)
  assert(q[200].status==expected[2],ctx..' record200 became '..q[200].status)
 end
-for _,mode in ipairs({'missing','badcount','overflow','partial'}) do
+for _,mode in ipairs({'missing','badcount','overflow','partial','missingID','invalidID'}) do
  state=mode; a.SyncQuestHistory(true)
  check({'active','active'},mode..' snapshot must not reconcile')
 end
@@ -43,6 +49,8 @@ completedIDs={200}
 state='missing';a.SyncQuestHistory(true)
 check({'active','active'},'completed IDs must not override unreadable active state')
 completedIDs={}
+state='headerValid';a.SyncQuestHistory(true)
+check({'abandoned','active'},'valid section header must not invalidate complete log')
 state='valid';a.SyncQuestHistory(true)
 check({'abandoned','active'},'valid quest log reconciles disappeared quest')
 state='empty';a.SyncQuestHistory(true)

@@ -603,6 +603,43 @@ for _, line in ipairs(GameTooltip.lines) do
 end
 assert(sawNpcLine and sawZoneLine,'long turn-in wrapping lines missing')
 
+-- A single quest can have more than two distinct finishers. The compact
+-- "other locations" label must really open all of them, without Shift.
+local originalSmallFinishers=QuestDB.finishedBy
+QuestDB.finishedBy=function(id)
+  if id==821 then return {{2001,3001,3002}} end
+  return originalSmallFinishers(id)
+end
+local shortMulti=tooltip(43000)
+assert(shortMulti:find('(+2 other locations)',1,true),
+  'single quest with multiple finishers must remain compact')
+local smallQuestLine,smallLocationLine
+for index,line in ipairs(GameTooltip.lines) do
+  if line:find("Chen's Empty Keg",1,true) then smallQuestLine=index end
+  if line:find('other locations',1,true) then smallLocationLine=index end
+end
+assert(smallQuestLine and smallLocationLine,'multiple finisher tooltip lines missing')
+local function ShowShortBubble(line)
+  cursorX,cursorY=300,593-(line-1)*16
+  GameTooltip.scripts.OnUpdate(GameTooltip,0.2)
+  local found
+  for _,f in ipairs(frames) do
+    if f.name=='QITTurnInHoverBubble' then found=f end
+  end
+  assert(found and found.shown,'omitted locations must be accessible by hover')
+  local details=table.concat(found.qitLines,' ')
+  for _,name in ipairs({'Brewmaster Test','Quartermaster 1','Quartermaster 2'}) do
+    assert(details:find(name,1,true),'hover omitted '..name)
+  end
+  return found
+end
+local shortBubble=ShowShortBubble(smallQuestLine)
+ShowShortBubble(smallLocationLine)
+cursorX,cursorY=100,500
+GameTooltip.scripts.OnUpdate(GameTooltip,0.2)
+assert(not shortBubble.shown,'leaving compact details must close the bubble')
+QuestDB.finishedBy=originalSmallFinishers
+
 -- Three or more quest associations: destinations live in a side bubble,
 -- not stacked on the item tooltip. The five donation quests stay grouped.
 local busy=tooltip(4894)

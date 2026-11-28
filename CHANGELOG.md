@@ -4,6 +4,15 @@ All notable changes to **Quest Item Tracker Forever (QIT)** are recorded **in th
 
 **Maintenance rule:** On every new release, add a section to **this existing `CHANGELOG.md`**. Do not create `CHANGELOG-vX.md`, `RELEASE_NOTES-vX.md`, `vX.md`, or per-version Markdown files. Keep `README.md` focused on what the addon does and how to use it. Every merged addon-code or `.toc` update must advance the `QuestItemTracker/QuestItemTracker.toc` version and add its notes to this same changelog. Pure documentation/build workflow PRs do not require a version bump. A versioned merge into `main` automatically publishes the tested ZIP and notes to GitHub and CurseForge after CI passes (using the configured CurseForge credentials).
 
+## [0.8.2-beta.1] - 2026-11-28
+
+- **Correct QuestieDB quantities:** Item-objective slot 3 is an icon reference, not the required item count. Derive Have/Need only from verified live objective quantities; no invented requirement for future quests, source items, or spell tools.
+- **Partial quest-log protection:** Missing or invalid IDs in non-header quest-log entries now mark the snapshot unreliable, protecting saved active status and deletion advice.
+- **Complete turn-in details:** Keep short tooltips compact, but make omitted destinations available by hovering the quest title or abbreviated location. Preserve the existing Shift-pinned interaction.
+- **Trustworthy carried counts:** Never assume an unreadable stack contains one item. Fall back to the client's bag-only item count when supported, otherwise show the amount as unknown without inventing an owned total.
+- **Regression tests:** Cover actual QuestieDB objective tuple semantics, live counts, malformed quest-log entries, single-quest multiple-finishers, and unavailable bag metadata.
+- **Development only:** No stable merge or CurseForge upload; v0.8.1 remains released.
+
 ## [0.8.1] - 2026-11-28
 
 - **Stable release:** Promote the tested v0.8.1-beta refinement with no additional gameplay features.
