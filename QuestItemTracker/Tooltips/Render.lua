@@ -27,7 +27,8 @@ local RecordItem = assert(api.RecordItem, "QIT load order: RecordItem")
 local AssessItemRetention = assert(api.AssessItemRetention, "QIT load order: AssessItemRetention")
 local GetTooltipItem = assert(api.GetTooltipItem, "QIT load order: GetTooltipItem")
 local SettingEnabled = assert(api.SettingEnabled, "QIT load order: SettingEnabled")
-local QuestMatchesPlayerFaction = assert(api.QuestMatchesPlayerFaction, "QIT load order: QuestMatchesPlayerFaction")
+local InventoryDisplayMode = assert(api.InventoryDisplayMode, "QIT load order: InventoryDisplayMode")
+local QuestMatchesPlayerEligibility = assert(api.QuestMatchesPlayerEligibility, "QIT load order: QuestMatchesPlayerEligibility")
 local QuestTurnInDetails = assert(api.QuestTurnInDetails, "QIT load order: QuestTurnInDetails")
 local ClosestFactionTurnIn = assert(api.ClosestFactionTurnIn, "QIT load order: ClosestFactionTurnIn")
 local ClearTurnInHover = assert(api.ClearTurnInHover, "QIT load order: ClearTurnInHover")
@@ -105,7 +106,7 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
     -- Filter before displaying quests AND before the retention recommendation.
     -- An Alliance-only quest must not make a Horde player keep a useless item.
     for questID in pairs(matches) do
-        if not QuestMatchesPlayerFaction(questID, activeMap) then
+        if not QuestMatchesPlayerEligibility(questID, activeMap) then
             matches[questID] = nil
         end
     end
@@ -115,7 +116,8 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
     end
     ClearTurnInHover(tooltip)
 
-    local bags, bank, bankVisible, bankCached, bankCheckedAt = CountItemInventory(itemID)
+    local bags, bank, bankVisible, bankCached, bankCheckedAt, carryingReliable = CountItemInventory(itemID)
+    local carryingText = carryingReliable and tostring(bags) or "unavailable"
     local ids, names = {}, {}
     for questID in pairs(matches) do
         ids[#ids + 1] = questID
@@ -154,22 +156,26 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
     end
     -- The pinned panel reuses this compact summary. Only carried items
     -- contribute to quest progress; a closed bank is not an empty bank.
-    if SettingEnabled("showInventoryBreakdown") then
+    if InventoryDisplayMode() == "all" then
         if bankVisible then
-            AddCapturedLine("Carrying " .. bags .. "  (Bank: " .. bank
-                .. " | Owned: " .. (bags + bank) .. ")", 0.75, 0.9, 0.75)
+            local owned = carryingReliable and (" | Owned: " .. (bags + bank)) or ""
+            AddCapturedLine("Carrying " .. carryingText .. "  (Bank: " .. bank
+                .. owned .. ")", 0.75, 0.9, 0.75)
         elseif bankCached then
-            AddCapturedLine("Carrying " .. bags .. "  (Bank: " .. bank
-                .. " cached | Est. owned: " .. (bags + bank) .. ")", 0.75, 0.9, 0.75)
+            local estimate = carryingReliable and (" | Est. owned: " .. (bags + bank)) or ""
+            AddCapturedLine("Carrying " .. carryingText .. "  (Bank: " .. bank
+                .. " cached" .. estimate .. ")", 0.75, 0.9, 0.75)
             AddCapturedLine("Bank last checked: " .. FormatBankLastChecked(bankCheckedAt),
                 0.65, 0.68, 0.7)
         else
-            AddCapturedLine("Carrying " .. bags .. "  (Bank: not checked)",
+            AddCapturedLine("Carrying " .. carryingText .. "  (Bank: not checked)",
                 0.75, 0.9, 0.75)
         end
-    else
-        AddCapturedLine("Carrying " .. bags, 0.75, 0.9, 0.75)
+    elseif InventoryDisplayMode() == "bags" then
+        AddCapturedLine("Carrying " .. carryingText, 0.75, 0.9, 0.75)
     end
+    -- Hide counts changes presentation only. Scans, quest progress and
+    -- KEEP/DELETE logic are identical for all three choices.
 
     local recommendation, recommendationColor, retentionKind = AssessItemRetention(matches, activeMap)
     -- Before the index completes OR while the live quest log is unreadable,
@@ -318,14 +324,15 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
             end
         end
         if row.turnIns and #row.turnIns > 0 then
-            if crowded then
-                if questLine then
-                    hoverRows[#hoverRows + 1] = {
-                        line = questLine, captureLine = questCaptureLine,
-                        title = row.name, destinations = row.turnIns,
-                    }
-                end
-            else
+            -- A single quest may still have three or more valid finishers.
+            -- Keep a compact inline summary and reveal the full list on hover.
+            if (crowded or #row.turnIns > 2) and questLine then
+                hoverRows[#hoverRows + 1] = {
+                    line = questLine, captureLine = questCaptureLine,
+                    title = row.name, destinations = row.turnIns,
+                }
+            end
+            if not crowded then
                 local place = row.turnIns[1]
                 if #row.turnIns == 2 then
                     place = place .. " / " .. row.turnIns[2]
@@ -386,7 +393,8 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
 
         local entry = row.entry
         if entry.required and entry.required > 0 and not IsInformationalOnly(entry) then
-            AddCapturedLine(indent .. "Have " .. bags .. " / Need " .. entry.required, 0.75, 0.9, 0.75)
+            AddCapturedLine(indent .. "Have " .. (carryingReliable and bags or "?")
+                .. " / Need " .. entry.required, 0.75, 0.9, 0.75)
         elseif entry.detail then
             AddCapturedLine(indent .. entry.detail, 0.7, 0.7, 0.7, true)
         end
@@ -429,7 +437,7 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
     elseif activeCount == 0 and futureCount == 0 and completedCount > 0 then
         AddCapturedLine("No remaining known quest uses.", 0.65, 0.85, 1, true)
     end
-    if crowded and #hoverRows > 0 then S.turnInHoverRows[tooltip] = hoverRows end
+    if #hoverRows > 0 then S.turnInHoverRows[tooltip] = hoverRows end
     capture.hoverRows = hoverRows
     S.qitCaptures[tooltip] = capture
     -- The owner/client decides when to Show and reflow the tooltip.

@@ -31,6 +31,7 @@ local function ValidItemID(id)
 end
 
 local MAX_QUANTITY = 10000000
+local MAX_CONTAINER_SLOTS = 500 -- far beyond any genuine WoW bag/bank container
 local MAX_RECORDS = 2000
 local MAX_ENCODED_BYTES = 120000
 local BASE64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
@@ -178,18 +179,36 @@ end
 local function CountItemInContainer(itemID, bagID)
     if not C_Container or type(C_Container.GetContainerNumSlots) ~= "function"
         or type(C_Container.GetContainerItemID) ~= "function" then
-        return 0
+        return 0, false
+    end
+    local slots = SafeCall(C_Container.GetContainerNumSlots, bagID)
+    if type(slots) ~= "number" or slots < 0 or slots > MAX_CONTAINER_SLOTS
+        or slots ~= math.floor(slots) then
+        return 0, false
     end
     local total = 0
-    local slots = SafeCall(C_Container.GetContainerNumSlots, bagID) or 0
     for slot = 1, slots do
-        local slotItemID = SafeCall(C_Container.GetContainerItemID, bagID, slot)
-        if tonumber(slotItemID) == tonumber(itemID) then
-            local info = SafeCall(C_Container.GetContainerItemInfo, bagID, slot)
-            total = total + (info and tonumber(info.stackCount) or 1)
+        -- Distinguish an empty slot (nil) from an API error (pcall=false).
+        local ok, slotItemID = pcall(C_Container.GetContainerItemID, bagID, slot)
+        if not ok then return total, false end
+        if slotItemID ~= nil then
+            local id = tonumber(slotItemID)
+            if not ValidItemID(id) then return total, false end
+            if id == tonumber(itemID) then
+                local infoOk, info = pcall(C_Container.GetContainerItemInfo, bagID, slot)
+                local quantity = infoOk and type(info) == "table"
+                    and tonumber(info.stackCount) or nil
+                -- Missing stack metadata is not evidence for a stack of one.
+                if not quantity or quantity < 1 or quantity > MAX_QUANTITY
+                    or quantity ~= math.floor(quantity) then
+                    return total, false
+                end
+                total = total + quantity
+                if total > MAX_QUANTITY then return total, false end
+            end
         end
     end
-    return total
+    return total, true
 end
 
 local function ScanOpenBank()
@@ -201,19 +220,26 @@ local function ScanOpenBank()
     local mainSlots = SafeCall(C_Container.GetContainerNumSlots, main)
     -- A nil/empty main bank before the server finishes loading is not a valid
     -- empty-bank snapshot. Keep the last known result instead.
-    if type(mainSlots) ~= "number" or mainSlots < 1 then return nil end
+    if type(mainSlots) ~= "number" or mainSlots < 1
+        or mainSlots > MAX_CONTAINER_SLOTS or mainSlots ~= math.floor(mainSlots) then return nil end
     local counts = {}
     local function scan(bag, slots)
         if slots == nil then slots = SafeCall(C_Container.GetContainerNumSlots, bag) end
-        if type(slots) ~= "number" or slots < 0 then return false end
+        if type(slots) ~= "number" or slots < 0 or slots > MAX_CONTAINER_SLOTS
+            or slots ~= math.floor(slots) then return false end
         for slot = 1, slots do
-            local id = tonumber(SafeCall(C_Container.GetContainerItemID, bag, slot))
-            if id and ValidItemID(id) then
-                local info = SafeCall(C_Container.GetContainerItemInfo, bag, slot)
-                -- Missing item metadata is not proof of a single-item stack.
-                -- Refuse a partial scan rather than overwriting a verified cache.
-                local qty = type(info) == "table" and tonumber(info.stackCount) or nil
-                if type(qty) ~= "number" or qty ~= math.floor(qty) or qty < 1 then
+            local ok, rawID = pcall(C_Container.GetContainerItemID, bag, slot)
+            if not ok then return false end
+            if rawID ~= nil then
+                local id = tonumber(rawID)
+                if not ValidItemID(id) then return false end
+                local infoOk, info = pcall(C_Container.GetContainerItemInfo, bag, slot)
+                -- An API error or missing stack metadata means the snapshot
+                -- is incomplete; never persist it over verified bank counts.
+                local qty = infoOk and type(info) == "table"
+                    and tonumber(info.stackCount) or nil
+                if type(qty) ~= "number" or qty ~= math.floor(qty)
+                    or qty < 1 or qty > MAX_QUANTITY then
                     return false
                 end
                 counts[id] = (counts[id] or 0) + qty
@@ -261,23 +287,27 @@ local function FreshBankSnapshot()
     return S.bankLiveCounts
 end
 
--- Return carried count, bank count, bank-is-live, bank-is-cached, checkedAt.
--- A cached bank never contributes to carried quantities or quest objectives.
+-- Return carried count, bank count, bank-is-live, bank-is-cached, checkedAt,
+-- and whether the carried count was completely verified.
+-- A cached bank never contributes to carried quest progress.
 local function CountItemInventory(itemID)
     local bags, bank = 0, 0
-    if not C_Container then return bags, bank, false, false, nil end
+    if not C_Container then return bags, bank, false, false, nil, false end
+    local carryingReliable = true
     for bag = 0, (NUM_BAG_SLOTS or 4) do
-        bags = bags + CountItemInContainer(itemID, bag)
+        local count, reliable = CountItemInContainer(itemID, bag)
+        bags = bags + count
+        if not reliable then carryingReliable = false end
     end
     if IsBankOpen() then
         local snapshot = FreshBankSnapshot()
-        if snapshot then return bags, snapshot[tonumber(itemID)] or 0, true, false, nil end
+        if snapshot then return bags, snapshot[tonumber(itemID)] or 0, true, false, nil, carryingReliable end
         -- Bank not fully loaded yet: preserve the last verified snapshot.
         local old = S.bankCache
         if old and old.owner == BankOwner() then
-            return bags, old.counts[tonumber(itemID)] or 0, false, true, old.checkedAt
+            return bags, old.counts[tonumber(itemID)] or 0, false, true, old.checkedAt, carryingReliable
         end
-        return bags, bank, false, false, nil
+        return bags, bank, false, false, nil, carryingReliable
     end
     -- Even clients missing BANKFRAME_CLOSED can invalidate the former live
     -- view the first time a closed-bank tooltip is drawn.
@@ -285,9 +315,9 @@ local function CountItemInventory(itemID)
     local owner = BankOwner()
     local cached = S.bankCache
     if cached and cached.owner == owner then
-        return bags, cached.counts[tonumber(itemID)] or 0, false, true, cached.checkedAt
+        return bags, cached.counts[tonumber(itemID)] or 0, false, true, cached.checkedAt, carryingReliable
     end
-    return bags, bank, false, false, nil
+    return bags, bank, false, false, nil, carryingReliable
 end
 
 local function FormatBankLastChecked(timestamp)

@@ -48,15 +48,17 @@ local function NewPanel(name, width, interactive)
         Solid(texture, 0.04, 0.04, 0.04, 0.96)
     end
 
-    -- The interactive pin is a QITF panel, not a Blizzard tooltip. A light
-    -- aged-gold outline echoes the options panel without adding another
-    -- GameTooltip skin dependency. Textures never receive mouse input.
-    if interactive then
+    -- Both QITF panels use the same aged-gold outline. Keep the turn-in
+    -- details bubble thinner than the Shift-pinned parent panel, so the
+    -- subordinate box visually belongs to it without competing for focus.
+    -- These ARTWORK textures receive no mouse input or tooltip skin hooks.
+    do
+        local thickness = interactive and 2 or 1
         local function BorderEdge(startPoint, endPoint, x1, y1, x2, y2, horizontal)
             local edge = frame:CreateTexture(nil, "ARTWORK")
             edge:SetPoint(startPoint, frame, startPoint, x1, y1)
             edge:SetPoint(endPoint, frame, endPoint, x2, y2)
-            if horizontal then edge:SetHeight(2) else edge:SetWidth(2) end
+            if horizontal then edge:SetHeight(thickness) else edge:SetWidth(thickness) end
             Solid(edge, 0.63, 0.47, 0.26, 0.9)
         end
         BorderEdge("TOPLEFT", "TOPRIGHT", 2, -2, -2, -2, true)

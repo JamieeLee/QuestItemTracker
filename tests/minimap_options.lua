@@ -56,7 +56,7 @@ _G.GetQuestDifficultyColor=function(level)
   if level == 6 then return {r=0.55,g=0.55,b=0.55} end
   return {r=1,g=0.5,b=0}
 end
-_G.C_Item={GetItemName=function(id) return ({[4894]='Plainstrider Kidney',[6948]='Hearthstone',[43000]='Single Turn-in Item',[43001]='Long Turn-in Item'})[id] end}
+_G.C_Item={GetItemName=function(id) return ({[4894]='Plainstrider Kidney',[6948]='Hearthstone',[43000]='Single Turn-in Item',[43001]='Long Turn-in Item',[43002]='Multiple Destinations Item'})[id] end}
 _G.GetItemInfo=function(id) return C_Item.GetItemName(id) end
 _G.LibQuestieDB={
   RequireContract=function(v) return v==4 end,
@@ -66,11 +66,11 @@ _G.LibQuestieDB={
   end},
 }
 _G.QuestDB={
-  GetAllIds=function() return {821,822,700,701,901,902,1001,1002,1003,1004,1005} end,
+  GetAllIds=function() return {821,822,823,700,701,901,902,1001,1002,1003,1004,1005} end,
   name=function(id)
     return ({[700]="Grey Forager",[701]="Grey Farmer",[901]="Repeatable Hunt",
       [902]="Repeatable Offering",[821]="Chen's Empty Keg",
-      [822]="Long Turn-In",
+      [822]="Long Turn-In",[823]="Multi-destination Turn-In",
       [1001]="A Donation of Wool",[1002]="A Donation of Wool",
       [1003]="A Donation of Wool",[1004]="A Donation of Wool",
       [1005]="A Donation of Wool"})[id]
@@ -78,7 +78,8 @@ _G.QuestDB={
   questLevel=function(id) return (id>=1001 and id<=1005) and 60 or ((id==700 or id==701) and 6 or 15) end,
   specialFlags=function(id) return (id==901 or id==902) and 1 or 0 end,
   objectives=function(id)
-    local items={{4894,'Plainstrider Kidney',id==700 and 2 or 5}}
+    if id==823 then return {nil,nil,{{43002,'Multiple Destinations Item',0}}} end
+    local items={{4894,'Plainstrider Kidney',id==700 and 132111 or 132112}}
     if id==821 then items[#items+1]={43000,'Single Turn-in Item',1} end
     if id==822 then items[#items+1]={43001,'Long Turn-in Item',1} end
     return {nil,nil,items}
@@ -88,28 +89,35 @@ _G.QuestDB={
     if id>=1001 and id<=1005 then return {{3000+id-1000}} end
     if id==821 then return {{2001}} end
     if id==822 then return {{2002}} end
+    if id==823 then return {{2003,2004,2005}} end
   end,
 }
 _G.ItemDB={relatedQuests=function(id)
   if id==4894 then return {821,700,701,901,902,1001,1002,1003,1004,1005} end
   if id==43000 then return {821} end
   if id==43001 then return {822} end
+  if id==43002 then return {823} end
 end}
 _G.C_Map={GetAreaInfo=function(area) return ({[12]='Elwynn Forest',[17]='The Barrens',[1637]='Orgrimmar',[1519]='Stormwind City'})[area] end}
 _G.NpcDB={
   name=function(id)
     if id==2001 then return 'Brewmaster Test' end
     if id==2002 then return 'Brewmaster Drohn' end
+    if id==2003 then return 'First Courier' end
+    if id==2004 then return 'Second Courier' end
+    if id==2005 then return 'Third Courier' end
     if id>=3001 and id<=3005 then return 'Quartermaster '..(id-3000) end
   end,
   zoneID=function(id)
     if id==2001 then return 12 end
     if id==2002 then return 17 end
+    if id>=2003 and id<=2005 then return 12 end
     return 1637
   end,
   spawns=function(id)
     if id==2001 then return {[12]={{42.5,67.2}}} end
     if id==2002 then return {[17]={{40.0,60.0}}} end
+    if id>=2003 and id<=2005 then return {[12]={{40+id-2000,60.0}}} end
     if id>=3001 and id<=3005 then
       local n=id-3000
       return {[1637]={{10+15*n,10+15*n}}}
@@ -174,8 +182,8 @@ local function MockFrame(kind,name,parent)
   function f:SetMovable() end
   function f:RegisterForDrag() end
   function f:RegisterForClicks() end
-  function f:SetHeight() end
-  function f:SetWidth() end
+  function f:SetHeight(v) self.h=v end
+  function f:SetWidth(v) self.w=v end
   function f:SetAllPoints() end
   function f:SetTexture(texture) self.texture=texture end
   function f:SetVertexColor(r,g,b,a) self.vertexColor={r,g,b,a} end
@@ -334,7 +342,7 @@ button.scripts.OnClick(button,'LeftButton')
 local panel
 for _, f in ipairs(frames) do if f.name=='QITOptionsPanel' then panel=f end end
 assert(panel and panel:IsShown(),'minimap button did not open settings')
-assert(panel.w==360 and panel.h==420,'settings panel dimensions unexpectedly changed')
+assert(panel.w==360 and panel.h==510,'settings panel should keep the approved width and comfortable height')
 local savedLabel
 for _,f in ipairs(frames) do
   if f.kind=='FontString' and f.parent==panel and f.text=='Changes save automatically' then
@@ -361,6 +369,75 @@ for _,f in ipairs(panelTextures) do
 end
 assert(hasWarmTrim and hasCharcoal and hasQuietBand and hasGoldStripe,
   'default settings frame needs warm gold trim, charcoal base, and quiet title accent')
+-- Approved layout uses four equally styled section headings and three
+-- centered bronze rules with five gold diamond strips each. Check geometry, not
+-- just whether CreateTexture succeeded; the native WoW client has no CSS.
+local rails,diamonds={},{}
+for _,f in ipairs(frames) do
+  if f.kind=='Texture' and f.parent==panel and f.h==1 and f.points[1] then
+    local p=f.points[1]
+    if f.w==145 and p[1]=='TOPLEFT' and p[2]==panel and p[3]=='TOPLEFT' then
+      rails[#rails+1]={frame=f,x=p[4],y=p[5]}
+    elseif (f.w==2 or f.w==4 or f.w==6) and p[1]=='TOP'
+        and p[2]==panel and p[3]=='TOPLEFT' and p[4]==180 then
+      diamonds[#diamonds+1]={frame=f,y=p[5]}
+    end
+  end
+end
+assert(#rails==6 and #diamonds==15,
+  'four sections must have exactly three matching dividers')
+for _,top in ipairs({138,221,312}) do
+  for _,startX in ipairs({25,190}) do
+    local found=false
+    for _,rail in ipairs(rails) do
+      if rail.x==startX and rail.y==-top then
+        local color=rail.frame.color
+        assert(color and color[1]>color[2] and color[2]>color[3]
+          and color[4]<0.75,
+          'divider line must be subtle translucent bronze')
+        found=true
+      end
+    end
+    assert(found,'divider rail misplaced at y='..top..', x='..startX)
+  end
+  local widths={2,4,6,4,2}
+  for row,width in ipairs(widths) do
+    local expectedY=-(top-2+row-1)
+    local found=false
+    for _,part in ipairs(diamonds) do
+      if part.y==expectedY and part.frame.w==width then
+        local color=part.frame.color
+        assert(color and color[1]>color[2] and color[2]>color[3],
+          'ornament must use muted gold, not a neon accent')
+        found=true
+      end
+    end
+    assert(found,'divider diamond strip missing at y='..expectedY)
+  end
+end
+-- Inventory Display must be a first-class heading, not plain body text or
+-- a secondary subheading with an extra rule beside its label.
+local headingY={
+  ["IDENTIFIERS"]=-83,
+  ["TOOLTIP DISPLAY"]=-158,
+  ["INVENTORY DISPLAY"]=-241,
+  ["TURN-IN INFORMATION"]=-332,
+}
+local count=0
+for _,f in ipairs(frames) do
+  if f.kind=='FontString' and f.parent==panel and headingY[f.text] then
+    count=count+1
+    assert(f.points[1][1]=='TOPLEFT' and f.points[1][4]==25
+      and f.points[1][5]==headingY[f.text],
+      'section heading is not aligned with the other sections: '..f.text)
+    local color=f.textColor
+    assert(color and math.abs(color[1]-0.82)<0.01
+      and math.abs(color[2]-0.65)<0.01
+      and math.abs(color[3]-0.38)<0.01,
+      'section heading must use the shared aged-gold color: '..f.text)
+  end
+end
+assert(count==4,'all four sections must have the same header formatting')
 local nativeClose=false
 for _,f in ipairs(frames) do
   if f.kind=='Button' and f.parent==panel and f.scripts.OnClick and
@@ -518,24 +595,44 @@ end
 assert(matchedIcon,'minimap button must use the approved QITF FOREVER badge')
 local checks={}
 for _, f in ipairs(frames) do if f.kind=='CheckButton' then checks[#checks+1]=f end end
-assert(#checks==5,'expected five settings switches; faction filtering is automatic')
+assert(#checks==4,'expected four switches and one three-choice inventory setting')
 assert(QuestItemTrackerDB.settings.filterByFaction==nil, 'faction option must not be saved')
 for _, f in ipairs(frames) do
   assert(not (f.kind=='FontString' and f.parent==panel and f.text=='FACTION'),
     'unused FACTION settings heading should be removed')
 end
 assert(not checks[1]:GetChecked(),'IDs must be hidden by default')
-assert(checks[2]:GetChecked() and checks[3]:GetChecked(),
-  'levels and bag/bank counts should be enabled by default')
-assert(checks[4]:GetChecked(),'turn-in name and zone should be on by default')
-assert(not checks[5]:GetChecked(),'turn-in coordinates should be off by default')
+assert(checks[2]:GetChecked(),'quest levels must be on by default')
+assert(checks[3]:GetChecked(),'turn-in details must be on by default')
+assert(not checks[4]:GetChecked(),'coordinates must be off by default')
+assert(checks[2].points[1][5]==-181,
+  'quest level checkbox must fit beneath Tooltip Display heading')
+assert(checks[3].points[1][5]==-357 and checks[4].points[1][5]==-395,
+  'turn-in controls must have consistent padding beneath their heading')
+assert(panel.h-43-(395+25)>=40,
+  'last checkbox must clear the footer controls by at least 40px')
+local inventoryButtons={}
+for _, f in ipairs(frames) do
+  if f.parent==panel and f.inventoryDisplayMode then
+    inventoryButtons[f.inventoryDisplayMode]=f
+  end
+end
+assert(inventoryButtons.all and inventoryButtons.bags and inventoryButtons.off,
+  'all three inventory display choices must be present')
+for _,control in pairs(inventoryButtons) do
+  assert(control.points[1][5]==-266,
+    'inventory choices must sit below the full Inventory Display header')
+end
+assert(266+24+15<312,
+  'inventory buttons must clear the third divider')
+assert(inventoryButtons.all.text:find('ffffd17b',1,true),
+  'Bags + Bank must be selected by default')
 
 -- Every setting explains its purpose when hovered, without technical jargon.
 -- The expanded hit area lets players hover (and click) on the label as well.
 local expectedHelps={
   {'Show IDs','item and spell IDs'},
   {'Show quest levels','quest'},
-  {'Show bag and bank counts','carried and banked'},
   {'Show turn-in locations','quest-finisher'},
   {'Show coordinates','off by default'},
 }
@@ -574,14 +671,14 @@ assert(singleTurnIn:find('Brewmaster Test',1,true)
   'single quest must show complete finisher name and zone')
 assert(not singleTurnIn:find('(42.5, 67.2)',1,true),
   'turn-in coordinates should be off by default')
-checks[5]:SetChecked(true); checks[5].scripts.OnClick(checks[5])
+checks[4]:SetChecked(true); checks[4].scripts.OnClick(checks[4])
 assert(tooltip(43000):find('(42.5, 67.2)',1,true),
   'turn-in coordinates should appear when enabled')
-checks[5]:SetChecked(false); checks[5].scripts.OnClick(checks[5])
 checks[4]:SetChecked(false); checks[4].scripts.OnClick(checks[4])
+checks[3]:SetChecked(false); checks[3].scripts.OnClick(checks[3])
 assert(not tooltip(43000):find('Turn in:',1,true),
   'turn-in details toggle must hide name and zone')
-checks[4]:SetChecked(true); checks[4].scripts.OnClick(checks[4])
+checks[3]:SetChecked(true); checks[3].scripts.OnClick(checks[3])
 
 
 -- Long names must wrap at the NPC/zone boundary instead of ellipsizing
@@ -603,6 +700,31 @@ for _, line in ipairs(GameTooltip.lines) do
 end
 assert(sawNpcLine and sawZoneLine,'long turn-in wrapping lines missing')
 
+-- A SINGLE quest can also offer three turn-ins: keep the native inline summary
+-- while making all remaining destinations available on the quest-row hover.
+local multi=tooltip(43002)
+assert(multi:find('(+2 other locations)',1,true) and multi:find('Turn in:',1,true),
+  'single multi-finisher quest must show short inline detail')
+local multiRow
+for index,line in ipairs(GameTooltip.lines) do
+  if line:find('Multi-destination Turn-In',1,true) then multiRow=index;break end
+end
+assert(multiRow,'missing quest row for multiple finishers')
+cursorX,cursorY=300,593-(multiRow-1)*16
+GameTooltip.scripts.OnUpdate(GameTooltip,0.2)
+local multiBubble
+for _,f in ipairs(frames) do
+  if f.name=='QITTurnInHoverBubble' then multiBubble=f end
+end
+assert(multiBubble and multiBubble.shown,
+  'single quest omitted destinations must be inspectable')
+local multiText=table.concat(multiBubble.qitLines,' ')
+for _,name in ipairs({'First Courier','Second Courier','Third Courier'}) do
+  assert(multiText:find(name,1,true),'missing omitted turn-in: '..name)
+end
+cursorX,cursorY=100,500
+GameTooltip.scripts.OnUpdate(GameTooltip,0.2)
+assert(not multiBubble.shown,'multi-turn-in bubble must hide on leave')
 -- Three or more quest associations: destinations live in a side bubble,
 -- not stacked on the item tooltip. The five donation quests stay grouped.
 local busy=tooltip(4894)
@@ -751,6 +873,24 @@ assert(pinned.mouseEnabled==true,
   'pinned panel must accept mouse for quest-row hover')
 assert(bubble.mouseEnabled==false,
   'destination bubble must not steal hover from pinned quest rows')
+-- The subordinate Razorhide/turn-in detail bubble must echo the same aged
+-- gold tint, but with a thinner 1px rim, and the pinned parent stays 2px.
+local function validatePanelBorder(frame, thickness, label)
+  local count, horizontal, vertical=0,0,0
+  for _,f in ipairs(frames) do
+    if f.kind=='Texture' and f.parent==frame and f.color
+      and f.color[1]==0.63 and f.color[2]==0.47
+      and f.color[3]==0.26 and f.color[4]==0.9 then
+      count=count+1
+      if f.h==thickness then horizontal=horizontal+1 end
+      if f.w==thickness then vertical=vertical+1 end
+    end
+  end
+  assert(count==4 and horizontal==2 and vertical==2,
+    label..' must have four matching aged-gold border edges at '..thickness..'px')
+end
+validatePanelBorder(pinned,2,'Shift-pinned item panel')
+validatePanelBorder(bubble,1,'turn-in detail bubble')
 local pinPoint=pinned.points[#pinned.points]
 assert(pinPoint and pinPoint[2]==UIParent
     and (pinPoint[1]=='TOPLEFT' or pinPoint[1]=='TOPRIGHT'),
@@ -987,20 +1127,118 @@ assert(clean:find('|cff8c8c8cGrey Forager',1,true),
   'low-level quest name did not use WoW native difficulty color')
 assert(clean:find('|cffff8000Chen',1,true),
   'normal quest name did not use WoW native difficulty color')
-assert(clean:find('Have 3 / Need 5',1,true),
-  'banked items must not falsely complete a carried quest requirement')
+assert(not clean:find(' / Need ',1,true),
+  'QuestieDB icon field must not be misread as a required quantity')
 assert(clean:find('(Level 15)',1,true),'quest level should appear by default')
 assert(not clean:find('Quest ID:',1,true) and not clean:find('Item ID:',1,true),'IDs visible by default')
 assert(clean:find('Carrying 3  (Bank: 2 | Owned: 5)',1,true),
   'open bank must show banked stacks separately from carried quest progress')
+-- Temporarily unreadable carried data must not be converted into one item
+-- or combined with otherwise valid bank data to invent a total.
+local savedGetContainerInfo=C_Container.GetContainerItemInfo
+C_Container.GetContainerItemInfo=function(bag,slot)
+  if bag==0 then return nil end
+  return savedGetContainerInfo(bag,slot)
+end
+local unreadableOpen=tooltip(4894)
+assert(unreadableOpen:find('Carrying unavailable  (Bank: 2)',1,true),
+  'unreadable carried count should still show known live bank quantity')
+assert(not unreadableOpen:find('Owned:',1,true)
+   and not unreadableOpen:find('Est. owned:',1,true),
+  'unreadable carrying must not produce fabricated combined totals')
+bankWindowOpen=false
+local unreadableClosed=tooltip(4894)
+assert(unreadableClosed:find('Carrying unavailable  (Bank: 2 cached)',1,true),
+  'unreadable carrying should preserve existing cached bank value')
+assert(not unreadableClosed:find('Est. owned:',1,true),
+  'cached bank must not be combined with unreadable carried quantity')
+C_Container.GetContainerItemInfo=savedGetContainerInfo
+bankWindowOpen=true
+local recovered=tooltip(4894)
+assert(recovered:find('Carrying 3  (Bank: 2 | Owned: 5)',1,true),
+  'tooltip must recover exact totals once stack data returns')
 bankWindowOpen=false
 local bankClosed=tooltip(4894)
 assert(bankClosed:find('Carrying 3  (Bank: 2 cached | Est. owned: 5)',1,true),
   'closed bank must preserve last verified quantities and label them cached')
 assert(not bankClosed:find('Bank: 0',1,true),
   'closed bank must not be presented as empty')
-assert(bankClosed:find('Have 3 / Need 5',1,true),
-  'closed bank must not change carried progress')
+assert(not bankClosed:find(' / Need ',1,true),
+  'bank state must not fabricate unverified quest requirements')
+-- This must remain a display-only preference across live quest state,
+-- cached bank state, missing information, and character-scoped retention.
+local previousNum=C_QuestLog.GetNumQuestLogEntries
+local previousInfo=C_QuestLog.GetInfo
+local previousObjectives=C_QuestLog.GetQuestObjectives
+C_QuestLog.GetNumQuestLogEntries=function()return 1 end
+C_QuestLog.GetInfo=function()return {
+  questID=821,title="Chen's Empty Keg",level=15,isHeader=false,isComplete=false
+}end
+C_QuestLog.GetQuestObjectives=function(id)
+  if id==821 then return {{
+    type='item',text='Plainstrider Kidney: 3/8',numFulfilled=3,numRequired=8
+  }} end
+  return {}
+end
+local activeFull=tooltip(4894)
+assert(activeFull:find('Have 3 / Need 8',1,true),
+  'fixture must expose a verified live objective')
+assert(activeFull:find('NEEDED',1,true),
+  'fixture must be actively needed before changing display')
+local character=QuestItemTrackerDB.characters[QuestItemTrackerDB.activeCharacterKey]
+local bankRecord=character and character.bankSnapshot and character.bankSnapshot.payload
+assert(bankRecord, 'fixture must contain a verified bank snapshot')
+for _,mode in ipairs({'bags','off','all'}) do
+  inventoryButtons[mode].scripts.OnClick(inventoryButtons[mode])
+  local lines=tooltip(4894)
+  assert(lines:find('Have 3 / Need 8',1,true)
+    and lines:find('NEEDED',1,true),
+    'inventory mode '..mode..' changed quest progress or NEEDED advice')
+  assert(character.bankSnapshot.payload==bankRecord,
+    'inventory mode '..mode..' modified the saved bank cache')
+  if mode=='bags' then
+    assert(lines:find('Carrying 3',1,true)
+      and not lines:find('Bank:',1,true)
+      and not lines:find('Bank last checked:',1,true),
+      'Bags only must never leak cached bank details')
+  elseif mode=='off' then
+    assert(not lines:find('Carrying',1,true)
+      and not lines:find('Bank:',1,true)
+      and not lines:find('Bank last checked:',1,true),
+      'Hide counts leaked bag or bank summary')
+  else
+    assert(lines:find('Carrying 3  (Bank: 2 cached | Est. owned: 5)',1,true)
+      and lines:find('Bank last checked:',1,true),
+      'Bags + Bank did not restore cached bank details')
+  end
+end
+C_QuestLog.GetNumQuestLogEntries=previousNum
+C_QuestLog.GetInfo=previousInfo
+C_QuestLog.GetQuestObjectives=previousObjectives
+-- Old unchecked setting hid the breakdown but not carrying; preserve that.
+QuestItemTrackerDB.settings.inventoryDisplay=nil
+QuestItemTrackerDB.settings.showInventoryBreakdown=false
+panel:Hide();panel:Show()
+assert(inventoryButtons.bags.text:find('ffffd17b',1,true),
+  'old disabled inventory breakdown must select Bags only')
+local legacyLines=tooltip(4894)
+assert(legacyLines:find('Carrying 3',1,true)
+  and not legacyLines:find('Bank:',1,true),
+  'old disabled inventory display changed its carried-only behavior')
+inventoryButtons.all.scripts.OnClick(inventoryButtons.all)
+assert(QuestItemTrackerDB.settings.showInventoryBreakdown==nil
+  and QuestItemTrackerDB.settings.inventoryDisplay=='all',
+  'new choice must retire the legacy SavedVariables key')
+local beforeHide=tooltip(4894)
+inventoryButtons.off.scripts.OnClick(inventoryButtons.off)
+local afterHide=tooltip(4894)
+for _,message in ipairs({'KEEP','SAFE TO DELETE','NEEDED'}) do
+  assert((beforeHide:find(message,1,true)~=nil)==
+      (afterHide:find(message,1,true)~=nil),
+    'hiding inventory changed item retention decision: '..message)
+end
+-- Re-enable full presentation before the rest of the regression suite.
+inventoryButtons.all.scripts.OnClick(inventoryButtons.all)
 bankWindowOpen=true
 assert(tooltip(6948)=='','ordinary item must not have IDs when off')
 GameTooltip:ClearLines()
@@ -1047,16 +1285,15 @@ DEFAULT_CHAT_FRAME.AddMessage=originalChat
 assert(itemSafe and spellSafe,'native ID callback errors must never escape into the UI')
 assert(#tooltipErrors==1 and tooltipErrors[1]:find('Tooltip error',1,true),
   'native tooltip errors should be reported only once')
-for _,i in ipairs({2,3}) do
- checks[i]:SetChecked(false);checks[i].scripts.OnClick(checks[i])
-end
+checks[2]:SetChecked(false);checks[2].scripts.OnClick(checks[2])
+inventoryButtons.bags.scripts.OnClick(inventoryButtons.bags)
 local compact=tooltip(4894)
 assert(not compact:find('(Level 15)',1,true),'level-off setting failed')
-assert(not compact:find('Bags:',1,true),'breakdown-off setting failed')
-assert(compact:find('Have 3 / Need 5',1,true),
-  'compact quest progress must not count banked stacks')
+assert(not compact:find('Bank:',1,true),'Bags only must hide bank information')
+assert(not compact:find(' / Need ',1,true),
+  'compact quest mode must not invent numeric requirements')
 assert(compact:find('Carrying 3',1,true),
-  'compact inventory must retain carried quantity')
+  'Bags only must retain carried quantity')
 assert(QuestItemTrackerDB.settings.showIDs==true,'unified setting not persisted')
 button.scripts.OnClick(button,'LeftButton')
 assert(not panel:IsShown(),'minimap click did not close settings')
@@ -1078,7 +1315,10 @@ assert(table.concat(GameTooltip.lines,'\n')=='Arcane Shot',
   'reset must hide stock spell identifiers too')
 assert(restored:find('(Level 15)',1,true),'reset did not show quest levels')
 assert(restored:find('Carrying 3  (Bank: 2 | Owned: 5)',1,true),
-  'reset must restore current inventory breakdown')
+  'reset must restore Bags + Bank')
+assert(QuestItemTrackerDB.settings.inventoryDisplay=='all'
+  and QuestItemTrackerDB.settings.showInventoryBreakdown==nil,
+  'reset must select Bags + Bank and clear the retired setting')
 assert(not restored:find('FUTURE QUEST',1,true),'reset did not hide future labels')
 assert(restored:find('LOW-LEVEL QUESTS',1,true),'reset did not keep low-level group')
 -- Cursor drag follows the minimap rim live, and the direction persists.

@@ -8,6 +8,7 @@ local SafeCall = assert(api.SafeCall, "QIT load order: SafeCall")
 local AddonVersion = assert(api.AddonVersion, "QIT load order: AddonVersion")
 local QuestieDBReady = assert(api.QuestieDBReady, "QIT load order: QuestieDBReady")
 local SettingEnabled = assert(api.SettingEnabled, "QIT load order: SettingEnabled")
+local InventoryDisplayMode = assert(api.InventoryDisplayMode, "QIT load order: InventoryDisplayMode")
 local ExternalIDOwner = assert(api.ExternalIDOwner, "QIT load order: ExternalIDOwner")
 local ExternalReloadOwner = assert(api.ExternalReloadOwner, "QIT load order: ExternalReloadOwner")
 local DEFAULT_SETTINGS = assert(NS.defaults)
@@ -187,7 +188,7 @@ local function CreateOptionsPanel()
     if not UIParent or type(CreateFrame) ~= "function" then return nil end
 
     local panel = CreateFrame("Frame", "QITOptionsPanel", UIParent)
-    panel:SetSize(360, 420)
+    panel:SetSize(360, 510)
     RestoreOptionsPanelPosition(panel)
     panel:SetFrameStrata("DIALOG")
     panel:EnableMouse(true)
@@ -289,6 +290,27 @@ local function CreateOptionsPanel()
     close:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -5, -5)
     close:SetScript("OnClick", function() panel:Hide() end)
 
+    -- Three matching bronze rules separate four equal settings sections.
+    -- Five tiny color-texture strips form a gold diamond at each center.
+    -- No new media or client-specific texture rotation is required.
+    local function CreateSectionDivider(topInset)
+        for _, startX in ipairs({25, 190}) do
+            local rule = panel:CreateTexture(nil, "ARTWORK")
+            rule:SetSize(145, 1)
+            rule:SetPoint("TOPLEFT", panel, "TOPLEFT", startX, -topInset)
+            SetSolidColor(rule, 0.42, 0.30, 0.17, 0.65)
+        end
+        for row, width in ipairs({2, 4, 6, 4, 2}) do
+            local accent = panel:CreateTexture(nil, "ARTWORK")
+            accent:SetSize(width, 1)
+            accent:SetPoint("TOP", panel, "TOPLEFT", 180, -(topInset - 2 + row - 1))
+            SetSolidColor(accent, 0.72, 0.51, 0.23, 0.94)
+        end
+    end
+    CreateSectionDivider(138)
+    CreateSectionDivider(221)
+    CreateSectionDivider(312)
+
     local entries = {
         {
             key = "showIDs", label = "Show IDs", y = -103,
@@ -297,26 +319,23 @@ local function CreateOptionsPanel()
                 .. "IDs, use that UI's settings instead.",
         },
         {
-            key = "showQuestLevels", label = "Show quest levels", y = -170,
+            key = "showQuestLevels", label = "Show quest levels", y = -181,
             help = "Show each quest's level next to its name.",
         },
         {
-            key = "showInventoryBreakdown", label = "Show bag and bank counts", y = -206,
-            help = "Show carried and banked quantities separately. Bank counts are labeled cached when the bank is closed.",
-        },
-        {
-            key = "showTurnInDetails", label = "Show turn-in locations", y = -278,
+            key = "showTurnInDetails", label = "Show turn-in locations", y = -357,
             help = "Show known quest-finisher NPCs and zones from QuestieDB. No waypoints are created.",
         },
         {
-            key = "showTurnInCoordinates", label = "Show coordinates", y = -314,
+            key = "showTurnInCoordinates", label = "Show coordinates", y = -395,
             help = "Include known coordinates with turn-in locations. Requires Show turn-in locations; off by default.",
         },
     }
     local headings = {
         { title = "IDENTIFIERS", y = -83 },
-        { title = "TOOLTIP DISPLAY", y = -148 },
-        { title = "TURN-IN INFORMATION", y = -256 },
+        { title = "TOOLTIP DISPLAY", y = -158 },
+        { title = "INVENTORY DISPLAY", y = -241 },
+        { title = "TURN-IN INFORMATION", y = -332 },
     }
     for _, heading in ipairs(headings) do
         local label = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -326,6 +345,62 @@ local function CreateOptionsPanel()
             label:SetTextColor(0.82, 0.65, 0.38, 1)
         end
     end
+    -- Inventory Display is a full section with the same heading style and
+    -- divider as every other group; the three buttons remain one preference.
+    -- Native buttons avoid client-dependent dropdown APIs.
+
+    local inventoryModes = {
+        {key="all", label="Bags + Bank", x=23, width=115,
+            help="Show carried and banked quantities. Closed-bank counts are cached and may be stale."},
+        {key="bags", label="Bags only", x=145, width=86,
+            help="Show carried quantities only. Bank snapshots continue updating invisibly."},
+        {key="off", label="Hide counts", x=238, width=99,
+            help="Hide the inventory summary. Quest Have/Need progress and item advice remain visible."},
+    }
+    local function RefreshInventoryControls()
+        local selected = InventoryDisplayMode()
+        for _, mode in ipairs(inventoryModes) do
+            local control = mode.button
+            if control then
+                if selected == mode.key then
+                    if type(control.LockHighlight) == "function" then control:LockHighlight() end
+                else
+                    if type(control.UnlockHighlight) == "function" then control:UnlockHighlight() end
+                end
+                -- The selected choice stays gold even when the client's
+                -- button template does not support highlight locking.
+                control:SetText(selected == mode.key
+                    and ("|cffffd17b" .. mode.label .. "|r") or mode.label)
+            end
+        end
+    end
+    for _, mode in ipairs(inventoryModes) do
+        local control = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+        control:SetSize(mode.width, 24)
+        control:SetPoint("TOPLEFT", panel, "TOPLEFT", mode.x, -266)
+        control.inventoryDisplayMode = mode.key
+        control:SetScript("OnClick", function()
+            S.DB.settings.inventoryDisplay = mode.key
+            S.DB.settings.showInventoryBreakdown = nil -- retire old checkbox
+            RefreshInventoryControls()
+        end)
+        control:SetScript("OnEnter", function(self)
+            if not GameTooltip or type(GameTooltip.SetOwner) ~= "function"
+                or type(GameTooltip.SetText) ~= "function"
+                or type(GameTooltip.AddLine) ~= "function" then return end
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText("Inventory display: " .. mode.label, 0.92, 0.77, 0.49)
+            GameTooltip:AddLine(mode.help, 0.95, 0.95, 0.95, true)
+            GameTooltip:Show()
+        end)
+        control:SetScript("OnLeave", function(self)
+            if GameTooltip and type(GameTooltip.GetOwner) == "function"
+                and GameTooltip:GetOwner() == self then GameTooltip:Hide() end
+        end)
+        mode.button = control
+    end
+    RefreshInventoryControls()
+
     local checkboxes = {}
     local idControl
     local function RefreshIDControl()
@@ -401,12 +476,14 @@ local function CreateOptionsPanel()
     reset:SetText("Reset defaults")
     reset:SetScript("OnClick", function()
         for key, value in pairs(DEFAULT_SETTINGS) do S.DB.settings[key] = value end
+        S.DB.settings.showInventoryBreakdown = nil
         S.DB.settings.optionsPanelPosition = nil
         RestoreOptionsPanelPosition(panel)
         for _, row in ipairs(checkboxes) do
             row.frame:SetChecked(SettingEnabled(row.key))
         end
         RefreshIDControl()
+        RefreshInventoryControls()
     end)
 
     -- Keep reload beside Reset rather than routing through another UI's menu.
@@ -473,6 +550,7 @@ local function CreateOptionsPanel()
         end
         RefreshIDControl()
         RefreshReloadControl()
+        RefreshInventoryControls()
     end)
     panel:Hide()
     optionsPanel = panel

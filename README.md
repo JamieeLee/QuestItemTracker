@@ -1,88 +1,105 @@
 # Quest Item Tracker Forever (QITF)
 
-**Know what to keep.**
+**Know what to keep. Just hover and play.**
 
-Quest Item Tracker Forever is a lightweight addon for **World of Warcraft: Forever** that adds useful quest information directly to item tooltips. Hover an item in your bags to see which quests use it, how many you have, and whether you should keep it.
+Quest Item Tracker Forever is a lightweight addon for **World of Warcraft: Forever**. It adds quest-related information directly to item tooltips, showing which quests use an item, how many you carry, and whether a known quest use makes it worth keeping.
 
-QITF uses the standalone **QuestieDB** data addon for quest information. **You do not need to install full Questie.**
+QITF requires the standalone **[QuestieDB](https://www.curseforge.com/wow/addons/questiedb)** data addon. **Full Questie is not required.** QITF does not manage your inventory, track routes, or automate item decisions.
 
-## What it does
+## Features
 
-- **Quest-aware tooltips:** See associated quest names, levels, item requirements, and current quest status.
-- **Item guidance:** Show one concise **NEEDED** or **KEEP** decision above matching quests without redundant per-quest NEEDED labels. Where the available data permits, QITF can mark an item **SAFE TO DELETE**, explicitly limited to known quest uses.
-- **More than collection quests:** Recognizes quest starter items, items supplied by quest givers, required source items, spell-use items, and other verified item associations.
-- **Quest reward origins:** For select miscellaneous and quest-category rewards, shows which quest rewarded the item without treating the reward itself as a requirement.
-- **Faction-aware:** Automatically hides quests restricted to the opposing Horde/Alliance faction. Neutral quests and quests already in your log remain visible.
-- **Quest quantities:** Carried stacks drive quest Have/Need progress; bank stacks are reported separately when accessible.
-- **Automatic quest history:** Tracks active and completed quests separately for each character without manual database imports.
-- **Quiet on ordinary items:** Does not fill tooltips with unrelated information.
-- **Minimap settings:** Open preferences with the movable minimap button or `/qit options`. Hover over settings for explanations; changes save automatically. The settings window remembers where you moved it.
-- **Dependency status:** A single green/red light in settings shows whether required QuestieDB is ready. Hover for QuestieDB details and optional TomTom availability; missing TomTom never marks QITF as broken.
+- **Quest-aware tooltips:** See associated quests, quest levels, active or completed status, and item requirements when the game provides a verified quantity.
+- **Item recommendations:** Concise **NEEDED**, **KEEP**, **SAFE TO DELETE**, **REVIEW**, and **QUEST REWARD** information, limited to known quest uses.
+- **Broad quest-item detection:** Recognizes collection objectives, quest-starting items, quest-giver-supplied items, required source items, and spell-use items. Event references are distinguished from confirmed requirements.
+- **Character-aware results:** Automatically excludes quests restricted to another faction, race, or class. Unrestricted, unknown-restriction, and already-accepted quests remain visible.
+- **Automatic quest history:** Maintains character-specific active/completed quest records and repeatable-quest context without manual imports.
+- **Inventory display:** Choose **Bags + Bank** (default), **Bags only**, or **Hide counts**. Personal-bank snapshots continue to update in all modes; cached bank values include a last-checked time when visible.
+- **Turn-in locations:** Shows known NPC/object finishers and zones. Groups related faction turn-ins without losing their distinct destinations.
+- **Shift-pinned details:** Hold **Shift** while hovering a quest item to keep its information open in a separate interactive panel. Hover a quest row to inspect additional turn-in locations.
+- **Optional TomTom integration:** When TomTom is enabled and compatible position data is available, QITF can show a read-only **Closest (continent)** turn-in hint for grouped faction quests. It never changes navigation waypoints.
+- **Minimal settings:** Four checkboxes and a compact three-choice inventory selector, a movable minimap button, and a small required-dependency status light. Unrelated items are left alone. No slash commands are required for normal use.
 
-## How the tooltip works
-
-When QITF identifies a relevant item, it adds a section showing the associated quests and an item recommendation. The recommendation depends on your **current quest log**, **completed quest history**, **faction**, and **QuestieDB's known requirements**.
+## Understanding the recommendations
 
 | Label | Meaning |
 | --- | --- |
 | **NEEDED** | A currently active quest uses the item. |
-| **KEEP** | A known future or repeatable quest can use the item. |
-| **SAFE TO DELETE** | No remaining item requirement was found among the known covered quests, after indexing completes. |
-| **REVIEW** | A quest/event relationship exists, but a required item use could not be confirmed. |
-| **QUEST REWARD** | Shows where an item was obtained; this does not prove it must be kept or discarded. |
+| **KEEP** | A known future or repeatable quest can use it. |
+| **SAFE TO DELETE** | All known quests requiring the item are completed, with a fully built item index and a readable current quest log. |
+| **REVIEW** | A quest/event reference exists, but the item requirement is unconfirmed. |
+| **QUEST REWARD** | The item is associated with a quest reward; that alone does not mean it must be kept. |
 
-QITF **never deletes, sells, or moves your items**. Its guidance is based on the installed QuestieDB data and what the game client exposes, so custom or missing server data and non-quest item uses may not be covered. When unsure, keep the item.
+**SAFE TO DELETE is limited to known quest uses.** It does not guarantee that an item has no crafting, trading, collection, or server-specific purpose. If the quest index is still building or the quest log cannot be read reliably, QITF withholds deletion advice.
 
-## Requirements
+**Have/Need quantities** are displayed only when a valid live quest objective provides the required amount. QuestieDB item associations identify *which* quests use an item; they do not establish a numerical requirement by themselves.
 
-- **World of Warcraft: Forever** (interface `16001`)
-- **[QuestieDB](https://www.curseforge.com/wow/addons/questiedb)** — the standalone data addon, enabled alongside QITF
-- **No full Questie installation required**
+Carried counts also fail safely: if the game returns incomplete stack information, QITF displays **Carrying unavailable** and uses **?** for uncertain carried quest progress rather than guessing. Bank values remain separate and may still be shown when previously verified.
 
-## Installation
+QITF **never sells, deletes, moves, or automatically discards items**. When uncertain, keep the item.
 
-1. Install Quest Item Tracker Forever through CurseForge (which should also install QuestieDB), or download the ZIP from GitHub.
-2. Extract the **`QuestItemTracker`** folder to your WoW `Interface/AddOns` directory.
-3. If installing the ZIP manually, also install **`QuestieDB`** in the same directory.
-4. Verify both addons are enabled in WoW's AddOns screen.
-5. Log in and hover a quest item. QITF automatically synchronizes your quest history and builds its item index.
+## Requirements and installation
 
-**Updating from an older QITF version?** Replace the addon files, but keep your existing SavedVariables; QITF preserves and migrates older quest records.
+- **World of Warcraft: Forever** — interface `16001`
+- **[QuestieDB](https://www.curseforge.com/wow/addons/questiedb)** — required for quest data, but not the full Questie addon
+- **TomTom** — **optional**, for additional closest-turn-in hints; normal quest tooltips and turn-in locations work without it
+
+1. Install [QITF through CurseForge](https://www.curseforge.com/wow/addons/quest-item-tracker-forever), or download a ZIP from [GitHub Releases](https://github.com/JamieeLee/QuestItemTracker/releases).
+2. For a manual ZIP install, extract the **`QuestItemTracker`** folder to `World of Warcraft\_forever_\Interface\AddOns\QuestItemTracker`. Install the standalone **`QuestieDB`** folder alongside it in the same `AddOns` directory.
+3. Enable both QITF and QuestieDB in WoW's AddOns menu, then log in.
+4. Hover a quest-related item. QITF synchronizes character quest history and builds its quest-item index automatically.
+
+CurseForge can resolve the declared QuestieDB dependency. **To use the optional TomTom hints, install and enable TomTom too; no special QITF setup is needed.** If QITF's status indicator is red, hover it for the reason QuestieDB is unavailable. For updates, replace the addon files but retain your existing SavedVariables.
+
+## Tooltip and Shift-pinning
+
+QITF adds a compact section beneath the item's normal tooltip without replacing the game's item description. Quest names retain the game's difficulty colors; repeatable, seasonal, low-level, and faction turn-ins are grouped where useful.
+
+Known finishers are shown inline for smaller quest groups. For crowded groups, hover the quest name to see their turn-in locations in a separate details box. A single quest with several possible finishers can also expose the additional locations this way.
+
+While hovering an item, hold **Shift** to open its separate **Pinned** panel. The pinned quest rows remain interactive even when the original item tooltip disappears. Release Shift to close the panel. The pinned panel and its smaller turn-in details box have matching aged-gold outlines.
+
+## Optional TomTom integration
+
+QITF supports **TomTom as an optional companion addon**. With TomTom enabled, QITF may display a **Closest (continent): NPC — Zone** hint beneath grouped faction turn-in quests. It uses known QuestieDB finisher positions and compatible HereBeDragons or WoW `C_Map` world-position data to identify the nearest verified destination **on your current continent**.
+
+This is a **read-only hint**, not a TomTom arrow or waypoint. QITF does not create, move, replace, or delete TomTom or RestedXP waypoints. If coordinates are missing or cannot be compared reliably, the closest hint is omitted rather than guessed.
+
+**TomTom is not required.** Without it, you still get normal quest-item information, known turn-in NPCs and zones, Shift-pinning, and optional coordinates. The settings status light also reports whether TomTom is available; its absence does not change the required QuestieDB readiness status.
 
 ## Settings
 
-Click the book icon near the minimap (drag it to reposition) or enter **`/qit options`**.
+Click the movable book icon by the minimap to open QITF settings.
 
-| Setting | Default |
+| Option | Default |
 | --- | --- |
-| Show IDs (stock UI; recognized custom UI controls its own IDs) | Off |
+| Show IDs | Off |
 | Show quest levels | On |
-| Show bag and bank counts | On |
+| Inventory display | Bags + Bank (or Bags only, Hide counts) |
 | Show turn-in locations | On |
 | Show coordinates | Off |
 
-Opposing-faction quests are automatically filtered; there is no setting to manage. Similar quest rows are grouped on the default tooltip. Hover a grouped quest title (such as **5 quests**) for its turn-in locations; hold **Shift** over an item to pin its information and explore those rows independently. Preferences are saved across logins.
+Settings save automatically. The inventory choice only controls summary visibility: it never removes bank snapshots, changes KEEP/DELETE advice, or hides live quest objective **Have/Need** progress. Existing players who disabled the old bag/bank breakdown start in **Bags only**. The settings window remembers its position, and **Reset defaults** restores its standard options and placement.
 
-## Optional commands
+On stock WoW, **Show IDs** adds QITF-owned item, spell, and relevant quest IDs. When the supported EllesmereUI ID handler is detected, its own controls take precedence and QITF displays **Handled by UI**. QITF does not rewrite, hide, or resize another addon's tooltip text.
 
-- `/qit options` — open settings
-- `/qit db` — database, index, and tooltip diagnostic information
-- `/qit quests` — currently active quests
-- `/qit completed` — completed quest records
-- `/qit history` — recorded quest history
-- `/qit import` — manually refresh quest data (normally unnecessary)
+A **Reload UI** button is available on the stock UI. When the recognized EllesmereUI handler owns that control, QITF disables its duplicate and points to that UI; `/reload` remains available.
 
-## Known limitations
+The settings light reports **QuestieDB** readiness (green/red). Hover for dependency details and optional **TomTom** status. Missing TomTom does not prevent ordinary item tooltips or turn-in location listings. Faction, race, and class filtering are automatic and have no separate checkbox.
 
-- Personal bank counts are live only while it is open. When closed, the last verified counts may be shown as **cached** with a timestamp and may be stale. Remote/account storage is not included.
-- Imported older completed quests do not contain reconstructable original completion dates.
-- Some server-specific quest data may be unavailable or incomplete in QuestieDB.
-- **SAFE TO DELETE** is a database-based recommendation, not a guarantee of no other uses.
+## Limitations
 
-## Releases and project
+- QITF depends on the coverage and accuracy of the installed QuestieDB and the APIs exposed by your Forever client. Server-specific quests or unusual item uses may not be fully represented.
+- A personal bank is scanned while open. Its last verified snapshot may be shown as **cached** after closing, reloading, or relogging; cached counts can become stale. Remote and account-wide storage are not included.
+- If bag or quest data is temporarily incomplete, QITF displays reduced or unavailable information rather than inventing exact values.
+- Older completed quests imported from the client may not have recoverable completion dates.
+- Known locations and closest-location hints are informational; missing or incomparable coordinates are not guessed.
 
-- **[Changelog](CHANGELOG.md)** — the **one** maintained file for all version history and release changes
-- **[GitHub releases](https://github.com/JamieeLee/QuestItemTracker/releases)** — downloadable releases
-- **[Issues and suggestions](https://github.com/JamieeLee/QuestItemTracker/issues)** — report bugs or propose features
+## Project links
 
-Created and maintained by **JamieeLee**. Licensed under **GPL-3.0**.
+- [CurseForge — Quest Item Tracker Forever](https://www.curseforge.com/wow/addons/quest-item-tracker-forever)
+- [Changelog](CHANGELOG.md) — complete version history
+- [Optional commands](COMMANDS.md) — troubleshooting and advanced diagnostics; not needed for normal play
+- [GitHub releases](https://github.com/JamieeLee/QuestItemTracker/releases) — downloadable builds
+- [Issues](https://github.com/JamieeLee/QuestItemTracker/issues) — bug reports and suggestions
+
+Maintained by **JamieeLee**. Licensed under **GPL-3.0**.

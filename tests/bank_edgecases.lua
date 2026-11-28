@@ -48,6 +48,9 @@ a.MarkBankSnapshotDirty()
 carry,bank,live=a.CountItemInventory(123)
 ok(bank==46 and live,'bank event refreshes live totals')
 local saved=n.state.CHARACTER_DATA.bankSnapshot
+local originalBankIDs=C_Container.GetContainerItemID
+local originalBankInfo=C_Container.GetContainerItemInfo
+local originalBankSlots=C_Container.GetContainerNumSlots
 shown=false
 a.InvalidateBankLiveSnapshot()
 carry,bank,live,cached=a.CountItemInventory(123)
@@ -60,6 +63,38 @@ a.MarkBankSnapshotDirty()
 carry,bank,live,cached=a.CountItemInventory(123)
 ok(bank==46 and cached and not live,'partial invalid scan cannot advertise live')
 ok(n.state.CHARACTER_DATA.bankSnapshot==saved,'invalid scan preserves saved records')
+-- A failed per-slot API read must not erase a previously verified bank cache.
+C_Container.GetContainerItemInfo=originalBankInfo
+C_Container.GetContainerItemID=function(bag,slot)
+ if bag==-1 and slot==2 then error('bank server data not ready') end
+ return originalBankIDs(bag,slot)
+end
+a.MarkBankSnapshotDirty()
+carry,bank,live,cached=a.CountItemInventory(123)
+ok(bank==46 and cached and not live,'failed bank item-ID read must retain old cache')
+ok(n.state.CHARACTER_DATA.bankSnapshot==saved,'failed slot read overwrote bank cache')
+C_Container.GetContainerItemID=originalBankIDs
+for _,invalid in ipairs({math.huge,1000000000,-1,1.5}) do
+ C_Container.GetContainerNumSlots=function(bag)
+  if bag==-1 then return invalid end
+  return originalBankSlots(bag)
+ end
+ a.MarkBankSnapshotDirty()
+ carry,bank,live,cached=a.CountItemInventory(123)
+ ok(bank==46 and cached and not live,'invalid bank slot count trusted: '..tostring(invalid))
+ ok(n.state.CHARACTER_DATA.bankSnapshot==saved,'invalid bank size overwrote verified cache')
+end
+C_Container.GetContainerNumSlots=function(bag)
+ if bag==5 then return math.huge end
+ return originalBankSlots(bag)
+end
+a.MarkBankSnapshotDirty()
+carry,bank,live,cached=a.CountItemInventory(123)
+ok(bank==46 and cached and not live,'invalid secondary bank-bag size trusted')
+C_Container.GetContainerNumSlots=originalBankSlots
+a.MarkBankSnapshotDirty()
+carry,bank,live,cached=a.CountItemInventory(123)
+ok(bank==46 and live and not cached,'bank scan did not recover from API failures')
 shown=false
 -- Malformed cache payload, version, and character mismatch must reject.
 n.state.CHARACTER_DATA.bankSnapshot={format=1,payload='abc$',checksum='12345678'}

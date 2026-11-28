@@ -10,20 +10,26 @@ _G.GetRealmName=function() return 'Forever' end
 _G.GetBuildInfo=function() return '1.60','x','x',16001 end
 _G.GetQuestDifficultyColor=function() return {r=1,g=0.5,b=0} end
 local faction='Horde'
+local raceID=2
+local classFile,classID='WARRIOR',1
 _G.UnitFactionGroup=function() return faction end
+_G.UnitRace=function() return 'Race','Race',raceID end
+_G.UnitClass=function() return 'Class',classFile,classID end
 local ally=4294967373
 local horde=8589934770
-_G.LibQuestieDB={RequireContract=function(v) return v==4 end,Enum={factionRaceMasks={Alliance=ally,Horde=horde}}}
-local names={ [100]='Horde Finished',[200]='Alliance Future',[300]='Neutral Work',[6134]='Ghost-o-plasm Round Up',[400]='Alliance Skyborne',[500]='Horde Skyborne',[601]='Spell tool',[602]='Required source',[603]='Item starter',[604]='Event reference',[605]='Reward-only',[606]='Repeatable item'}
-local levels={ [100]=18,[200]=19,[300]=20,[6134]=39,[400]=60,[500]=60,[601]=30,[602]=30,[603]=30,[604]=30,[605]=30,[606]=30}
+_G.LibQuestieDB={RequireContract=function(v) return v==4 end,Enum={factionRaceMasks={Alliance=ally,Horde=horde},raceMaskById={[1]=1,[2]=2,[6]=32,[95]=4294967296,[96]=8589934592},classKeys={WARRIOR=1,MAGE=128}}}
+local names={ [100]='Horde Finished',[200]='Alliance Future',[300]='Neutral Work',[6134]='Ghost-o-plasm Round Up',[400]='Alliance Skyborne',[500]='Horde Skyborne',[601]='Spell tool',[602]='Required source',[603]='Item starter',[604]='Event reference',[605]='Reward-only',[606]='Repeatable item',[700]='Mage-only quest',[701]='Warrior-only quest'}
+local levels={ [100]=18,[200]=19,[300]=20,[6134]=39,[400]=60,[500]=60,[601]=30,[602]=30,[603]=30,[604]=30,[605]=30,[606]=30,[700]=25,[701]=25}
 local raceMasks={ [100]=horde,[200]=ally,[300]=0,[6134]=0,[400]=4294967296,[500]=8589934592}
 _G.QuestDB={
- GetAllIds=function()return {100,200,300,400,500,601,602,603,604,605,606,6134} end,
+ GetAllIds=function()return {100,200,300,400,500,601,602,603,604,605,606,6134,700,701} end,
  name=function(id)return names[id] end,
  questLevel=function(id)return levels[id] end,
  requiredRaces=function(id)return raceMasks[id] end,
+ requiredClasses=function(id)return id==700 and 128 or id==701 and 1 or 0 end,
  objectives=function(id)
   if id==100 or id==200 then return {nil,nil,{{9001,'Mixed item',3}}} end
+   if id==700 or id==701 then return {nil,nil,{{9300,'Class quest item',1}}} end
   if id==300 then return {nil,nil,{{9003,'Neutral item',2}}} end
   if id==400 or id==500 then return {nil,nil,{{9004,'Skyborne item',2}}} end
   if id==601 then return {[6]={{8,'Cast spell',9101}}} end
@@ -38,6 +44,7 @@ _G.QuestDB={
 }
 _G.ItemDB={relatedQuests=function(id)
  if id==9001 then return {100,200} end
+  if id==9300 then return {700,701} end
  if id==9003 then return {300} end
  if id==9004 then return {400,500} end
  if id==9101 then return {601} end
@@ -47,14 +54,14 @@ _G.ItemDB={relatedQuests=function(id)
  -- Item 15848 has no reverse relation: the active-quest fallback must work.
  return nil
  end, startQuest=function(id)return id==9104 and 603 or 0 end, questRewards=function(id)return id==9106 and {605} end}
-_G.C_Item={GetItemName=function(id)return ({[9001]='Mixed Item',[9003]='Neutral Item',[9004]='Skyborne Item',[15848]='Crate of Ghost Magnets',[6948]='Hearthstone',[9101]='Spell tool',[9102]='Required source',[9103]='Quest starter',[9104]='Item starter via itemDB',[9105]='Event item',[9106]='Reward-only',[9107]='Repeat item'})[id] end}
+_G.C_Item={GetItemName=function(id)return ({[9001]='Mixed Item',[9003]='Neutral Item',[9004]='Skyborne Item',[15848]='Crate of Ghost Magnets',[6948]='Hearthstone',[9101]='Spell tool',[9102]='Required source',[9103]='Quest starter',[9104]='Item starter via itemDB',[9105]='Event item',[9106]='Reward-only',[9107]='Repeat item',[9300]='Class quest item'})[id] end}
 _G.GetItemInfo=function(id)return C_Item.GetItemName(id) end
-local completed={[100]=true,[606]=true}
+local completed={[100]=true,[606]=true,[701]=true}
 _G.C_QuestLog={
  GetNumQuestLogEntries=function()return 2 end,
  GetInfo=function(i) if i==1 then return {questID=6134,isHeader=false,title=names[6134],level=39,isComplete=false} end if i==2 then return {questID=602,isHeader=false,title=names[602],level=30,isComplete=false} end end,
  GetQuestObjectives=function()return {} end,
- GetAllCompletedQuestIDs=function()return {100,606} end,
+ GetAllCompletedQuestIDs=function()return {100,606,701} end,
  IsQuestFlaggedCompleted=function(id)return completed[id] or false end,
  IsRepeatableQuest=function()return false end,
  IsQuestReplayable=function()return false end,
@@ -124,7 +131,7 @@ function GameTooltip:ClearLines()self.lines={} end
 _G.hooksecurefunc=function(obj,key,hook)
  local func=obj[key]; obj[key]=function(self,...)local ret=func(self,...); hook(self,...);return ret end
 end
-dofile('tests/load_addon.lua')()
+local ns=dofile('tests/load_addon.lua')()
 local main,button,panel
 for _,f in ipairs(frames) do if f.events.PLAYER_LOGIN then main=f end end
 assert(main,'main frame not found')
@@ -165,9 +172,25 @@ assert(not unreliable:find('SAFE TO DELETE',1,true),
 assert(unreliable:find('Quest log unavailable',1,true),
   'unavailable quest log should explain limited guidance')
 C_QuestLog.GetNumQuestLogEntries=originalQuestCount
+-- A table-shaped but incomplete non-header row is just as unreliable as
+-- a fully unavailable quest log for SAFE TO DELETE advice.
+local originalQuestInfo=C_QuestLog.GetInfo
+C_QuestLog.GetInfo=function(i)
+ if i==2 then return {title='Partially loaded',isHeader=false} end
+ return originalQuestInfo(i)
+end
+local malformed=tooltip(9001)
+assert(not malformed:find('SAFE TO DELETE',1,true)
+    and malformed:find('Quest log unavailable',1,true),
+  'malformed quest entry must suppress deletion advice: '..malformed)
+C_QuestLog.GetInfo=originalQuestInfo
 assert(tooltip(9003):find('Neutral Work',1,true),'unrestricted quest must show on both factions')
 local sky=tooltip(9004)
-assert(sky:find('Horde Skyborne',1,true) and not sky:find('Alliance Skyborne',1,true),'high-bit mask intersects incorrectly')
+assert(sky=='','Orc should not see same-faction Skyborne-only quests: '..sky)
+raceID=96
+sky=tooltip(9004)
+assert(sky:find('Horde Skyborne',1,true) and not sky:find('Alliance Skyborne',1,true),'Horde Skyborne high-bit race mask intersects incorrectly')
+raceID=2
 for _,f in ipairs(frames) do if f.name=='QITMinimapButton' then button=f end end
 assert(button and button.scripts.OnClick,'minimap missing')
 button.scripts.OnClick(button,'LeftButton')
@@ -175,7 +198,7 @@ for _,f in ipairs(frames) do if f.name=='QITOptionsPanel' then panel=f end end
 assert(panel and panel:IsShown(),'settings panel missing')
 local checks={}
 for _,f in ipairs(frames) do if f.kind=='CheckButton' then checks[#checks+1]=f end end
-assert(#checks==5,'faction filtering is automatic: expected 5 settings switches, got '..#checks)
+assert(#checks==4,'faction filtering is automatic: expected 4 switches plus inventory mode, got '..#checks)
 assert(QuestItemTrackerDB.settings.filterByFaction==nil,'old faction checkbox preference must be cleared during migration')
 -- A player upgrading from an older version might have disabled the old toggle.
 -- The legacy SavedVariables preference must not restore opposing-faction quests.
@@ -188,11 +211,32 @@ assert(legacyOff:find('SAFE TO DELETE',1,true),
     'opposing faction must not influence the retention recommendation')
 QuestItemTrackerDB.settings.filterByFaction=nil
 faction='Alliance'
+raceID=1
 local alliance=tooltip(9001)
 assert(alliance:find('Alliance Future',1,true) and not alliance:find('Horde Finished',1,true),'Alliance view did not filter Horde quest')
 assert(alliance:find('KEEP',1,true),'Alliance future item should be kept')
 local allianceSky=tooltip(9004)
-assert(allianceSky:find('Alliance Skyborne',1,true) and not allianceSky:find('Horde Skyborne',1,true),'Alliance Skyborne mask incorrect')
+assert(allianceSky=='','Human should not see Alliance Skyborne-only quest: '..allianceSky)
+raceID=95
+allianceSky=tooltip(9004)
+assert(allianceSky:find('Alliance Skyborne',1,true) and not allianceSky:find('Horde Skyborne',1,true),'Alliance Skyborne high-bit race mask incorrect')
+raceID=1
+local classQuests=tooltip(9300)
+assert(classQuests:find('Warrior-only quest',1,true) and not classQuests:find('Mage-only quest',1,true),
+  'Warrior should not see Mage-only quest: '..classQuests)
+assert(classQuests:find('SAFE TO DELETE',1,true),
+  'unfinished Mage-only quest falsely forced Warrior to KEEP: '..classQuests)
+classFile,classID='MAGE',8
+classQuests=tooltip(9300)
+assert(classQuests:find('Mage-only quest',1,true) and not classQuests:find('Warrior-only quest',1,true),
+  'Mage should not see Warrior-only quest: '..classQuests)
+assert(classQuests:find('KEEP',1,true) and not classQuests:find('SAFE TO DELETE',1,true),
+  'uncompleted Mage quest must keep the item: '..classQuests)
+assert(ns.api.QuestMatchesPlayerEligibility(701,{[701]={questID=701}}),
+  'accepted class-restricted quests must remain visible')
+assert(ns.api.QuestMatchesPlayerEligibility(500,{[500]={questID=500}}),
+  'accepted opposing-faction quests must remain visible')
+classFile,classID='WARRIOR',1
 -- Item-bearing quest paths that previously fell through QIT's lookup.
 assert(tooltip(9101):find('Spell tool',1,true),'spell-use item not indexed')
 local neededSource=tooltip(9102)
@@ -204,4 +248,4 @@ assert(event:find('Event reference',1,true) and event:find('REVIEW',1,true) and 
 assert(tooltip(9106)=='','reward-only item should not be decorated')
 local repeatable=tooltip(9107)
 assert(repeatable:find('KEEP',1,true) and not repeatable:find('SAFE TO DELETE',1,true),'QuestieDB repeatable flag was ignored')
-print('FACTION + PROVIDED-ITEM TESTS PASSED')
+print('CHARACTER ELIGIBILITY + PROVIDED-ITEM TESTS PASSED')
