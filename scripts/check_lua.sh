@@ -27,6 +27,7 @@ case "$mode" in
       for test in tests/*.lua; do
         case "$test" in
           tests/load_addon.lua) continue ;; # Helper, not a standalone test.
+        tests/real_questiedb.lua) continue ;; # Dedicated QuestieDB working-directory integration
         esac
         lua5.3 "$test"
       done
