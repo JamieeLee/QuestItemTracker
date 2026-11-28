@@ -4,6 +4,30 @@ All notable changes to **Quest Item Tracker Forever (QIT)** are recorded **in th
 
 **Maintenance rule:** On every new release, add a section to **this existing `CHANGELOG.md`**. Do not create `CHANGELOG-vX.md`, `RELEASE_NOTES-vX.md`, `vX.md`, or per-version Markdown files. Keep `README.md` focused on what the addon does and how to use it. Every merged addon-code or `.toc` update must advance the `QuestItemTracker/QuestItemTracker.toc` version and add its notes to this same changelog. Pure documentation/build workflow PRs do not require a version bump. A versioned merge into `main` automatically publishes the tested ZIP and notes to GitHub and CurseForge after CI passes (using the configured CurseForge credentials).
 
+## [0.8-beta.10] - 2026-11-27
+
+- **Reload UI option:** Add a Reload UI button beside Reset defaults. On the stock interface, it invokes WoW's native ReloadUI function; with the recognized EllesmereUI handler, QITF greys out the duplicate control and explains that /reload remains available.
+- **Regression coverage:** Verify enable/disable transitions and that the button cannot trigger a reload while delegated to the external UI. Preserve the validated beta.9 inventory and tooltip behavior.
+- **Release control:** Development beta only. No main merge, GitHub release, or CurseForge publication without explicit approval.
+
+## [0.8-beta.9] - 2026-11-27
+
+- **Final audit:** Avoid rescanning and re-encoding bank contents on every tooltip hover. Cache live counts in memory, refresh on bank changes, and use a bounded fallback refresh for clients with unreliable bank events.
+- **Startup and data safety:** Harden malformed history and SavedVariables records, preserve verified snapshots during incomplete bank loads, and invalidate stale live counts when a bank reopens.
+- **Regression coverage:** Recheck startup with unsupported bank events, bank deposits/withdrawals, multiple stacks, reload persistence, character isolation, and malformed or corrupted snapshots.
+
+## [0.8-beta.8] - 2026-11-27
+
+- **Compatibility hotfix:** Guard optional bank event registrations so unsupported WoW Forever events cannot stop QITF's bootstrap from loading.
+- **Safer startup:** Initialize the visible minimap and tooltip features independently so optional bank cache and quest-index failures do not hide the addon.
+- **Regression tests:** Simulate unsupported bank events and verify that the minimap still initializes.
+
+## [0.8-beta.7] - 2026-11-27
+
+- **Persistent bank snapshot:** Remember the last verified bank quantities across bank closure, /reload, and relog. Show the time last scanned and clearly distinguish cached quantities from live bank data.
+- **Obfuscation and integrity:** Store a per-character Base64-encoded snapshot with validation and a noncryptographic checksum to deter casual SavedVariables edits. Cached quantities are informational, not proof of ownership.
+- **Quest accuracy:** Never count cached bank items toward carried quest progress; refresh stored quantities after bank deposits and withdrawals.
+
 ## [0.8-beta.6] - 2026-11-27
 
 - **Accurate optional TomTom status:** Check enablement for the current character before relying on WoW's all-character status. The global "some characters" state no longer masks a disabled addon as merely "Not loaded".

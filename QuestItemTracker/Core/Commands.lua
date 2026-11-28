@@ -87,7 +87,7 @@ local function ListCompletedQuests(filter)
     local needle = filter and string.lower(filter) or nil
 
     for id, record in pairs(S.DB.quests or {}) do
-        if record.status == "completed" then
+        if type(record) == "table" and record.status == "completed" then
             local title = record.title or QuestTitle(id)
             if not needle or string.find(string.lower(title), needle, 1, true) then
                 rows[#rows + 1] = {
@@ -133,7 +133,7 @@ local function HandleQuestAccepted(a, b)
     local questID = tonumber(b) or tonumber(a)
     if not questID then return end
     local title = QuestTitle(questID)
-    local record = S.DB.quests[questID] or {}
+    local record = type(S.DB.quests[questID]) == "table" and S.DB.quests[questID] or {}
     record.questID = questID
     record.title = title
     record.firstSeen = record.firstSeen or Now()
@@ -147,7 +147,7 @@ local function HandleQuestTurnedIn(questID)
     questID = tonumber(questID)
     if not questID then return end
     local title = QuestTitle(questID)
-    local record = S.DB.quests[questID] or {}
+    local record = type(S.DB.quests[questID]) == "table" and S.DB.quests[questID] or {}
     record.questID = questID
     record.title = title
     record.completedAt = Now()
@@ -163,8 +163,9 @@ local function HandleQuestRemoved(questID)
         HandleQuestTurnedIn(questID)
         return
     end
-    local title = QuestTitle(questID, S.DB.quests[questID] and S.DB.quests[questID].title)
-    local record = S.DB.quests[questID] or {}
+    local previous = S.DB.quests[questID]
+    local title = QuestTitle(questID, type(previous) == "table" and previous.title or nil)
+    local record = type(S.DB.quests[questID]) == "table" and S.DB.quests[questID] or {}
     record.questID = questID
     record.title = title
     record.abandonedAt = Now()

@@ -21,8 +21,10 @@ WHAT QITF RECOGNIZES
 - Select miscellaneous quest rewards: shows where you earned them, without
   falsely labeling them required or disposable.
 - Faction-appropriate future/repeatable quests, and your active quests.
-- Quest progress uses carried items only. Bank stacks are listed separately
-  while the personal bank is open; closed bank contents are "not checked".
+- Quest progress uses carried items only. Bank stacks are scanned separately.
+  While the personal bank is open, counts are live. After it closes or /reload,
+  the last scanned bank counts are shown as cached with a check timestamp.
+  Cached bank data may be stale if items change without another bank visit.
 
 TOOLTIP PRESENTATION
 - Quest names use the game's level-based difficulty colors.
@@ -76,6 +78,9 @@ Click the draggable minimap button, or type /qit options.
 - Show turn-in NPC and zone (ON by default).
 - Show turn-in coordinates (OFF by default).
 Settings save automatically. The settings window remembers its position.
+A Reload UI button appears beside Reset defaults. QITF greys it out when
+EllesmereUI's known handler is detected, deferring to that UI's controls;
+/reload is always an alternative. QITF does not modify other UI settings.
 The single green/red status light reports required QuestieDB readiness.
 Hover it to see QuestieDB and optional TomTom availability; disabled status
 uses the current character where possible. An uncertain addon state is
@@ -96,7 +101,9 @@ QITF never deletes, sells, or moves items.
 SAFE TO DELETE is based only on currently known quest uses. Missing,
 server-specific, or non-quest uses cannot be ruled out. When uncertain,
 keep the item. QITF does not show SAFE TO DELETE until the full quest item
-index is ready. Personal bank quantities are visible while the bank is open.
+index is ready. Saved bank snapshots are per-character, Base64-encoded,
+validated, and checksummed to discourage casual edits. This is obfuscation,
+not proof of ownership or protection from deliberate tampering.
 Quest history is character-specific; older completed quest dates may be
 unknown when imported.
 
@@ -104,3 +111,4 @@ DOCUMENTATION / CHANGE HISTORY
 https://github.com/JamieeLee/QuestItemTracker
 All release changes belong in the repository's single CHANGELOG.md.
 The README explains what QITF does; it is not the release history.
+

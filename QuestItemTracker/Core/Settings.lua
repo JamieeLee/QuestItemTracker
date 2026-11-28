@@ -113,5 +113,13 @@ NS.defaults = DEFAULT_SETTINGS
 
 api.GetTooltipItem = GetTooltipItem
 api.SettingEnabled = SettingEnabled
+-- ReloadUI itself is a game-wide command. For supported custom UIs we
+-- deliberately defer the *button* to their own settings, as a UI preference,
+-- not because those UIs prevent the game command from working.
+-- Use the same verified EllesmereUI signature as the existing ID control;
+-- an unfamiliar UI should never be guessed to own this action.
+api.ExternalReloadOwner = function()
+    return ExternalIDOwner()
+end
 api.ExternalIDOwner = ExternalIDOwner
 api.QuestMatchesPlayerFaction = QuestMatchesPlayerFaction

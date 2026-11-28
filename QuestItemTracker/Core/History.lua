@@ -19,10 +19,12 @@ local function AttachSavedVariables()
     if type(QuestItemTrackerDB) ~= "table" then QuestItemTrackerDB = {} end
     S.DB = QuestItemTrackerDB
     S.DB.version = 4
-    S.DB.quests = S.DB.quests or {} -- v0.3.x legacy bucket, migrated on first login.
-    S.DB.events = S.DB.events or {}
-    S.DB.items = S.DB.items or {}
-    S.DB.characters = S.DB.characters or {}
+    -- An incomplete/edited SavedVariables file must not abort PLAYER_LOGIN.
+    -- Normalize only malformed containers; do not discard valid saved history.
+    S.DB.quests = type(S.DB.quests) == "table" and S.DB.quests or {}
+    S.DB.events = type(S.DB.events) == "table" and S.DB.events or {}
+    S.DB.items = type(S.DB.items) == "table" and S.DB.items or {}
+    S.DB.characters = type(S.DB.characters) == "table" and S.DB.characters or {}
     -- Preferences are account-wide; quest history stays character-scoped.
     S.DB.settings = type(S.DB.settings) == "table" and S.DB.settings or {}
 end
@@ -86,9 +88,9 @@ local function InitializeCharacterData()
         S.DB.characters[key] = character
     end
 
-    character.quests = character.quests or {}
-    character.events = character.events or {}
-    character.items = character.items or {}
+    character.quests = type(character.quests) == "table" and character.quests or {}
+    character.events = type(character.events) == "table" and character.events or {}
+    character.items = type(character.items) == "table" and character.items or {}
 
     -- Preserve data created by v0.3.x. The old SavedVariables layout was shared,
     -- so migrate it once to the first character that loads the new version.
@@ -224,7 +226,7 @@ local function SyncActiveQuestLog()
     local count = 0
     for id, quest in pairs(active) do
         count = count + 1
-        local record = S.DB.quests[id] or {}
+        local record = type(S.DB.quests[id]) == "table" and S.DB.quests[id] or {}
         record.questID = id
         record.title = quest.title
         record.firstSeen = record.firstSeen or "Imported from current quest log"
@@ -254,7 +256,7 @@ local function ImportCompletedQuestList(activeMap)
         if id then
             total = total + 1
             snapshot[id] = true
-            local record = S.DB.quests[id] or {}
+            local record = type(S.DB.quests[id]) == "table" and S.DB.quests[id] or {}
             if not record.importedCompleted then newlyImported = newlyImported + 1 end
 
             record.questID = id
@@ -278,7 +280,7 @@ local function ReconcileMissingActiveQuests(activeMap)
     -- Catch a quest removal that happened while the addon was reloading or offline.
     -- Never invent a completion: only the completed-ID snapshot can do that.
     for id, record in pairs(S.DB.quests) do
-        if record.status == "active" and not activeMap[id] then
+        if type(record) == "table" and record.status == "active" and not activeMap[id] then
             if IsQuestCompleted(id) then
                 record.status = "completed"
                 record.completedAt = record.completedAt or nil

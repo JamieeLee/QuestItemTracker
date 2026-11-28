@@ -9,6 +9,7 @@ local AddonVersion = assert(api.AddonVersion, "QIT load order: AddonVersion")
 local QuestieDBReady = assert(api.QuestieDBReady, "QIT load order: QuestieDBReady")
 local SettingEnabled = assert(api.SettingEnabled, "QIT load order: SettingEnabled")
 local ExternalIDOwner = assert(api.ExternalIDOwner, "QIT load order: ExternalIDOwner")
+local ExternalReloadOwner = assert(api.ExternalReloadOwner, "QIT load order: ExternalReloadOwner")
 local DEFAULT_SETTINGS = assert(NS.defaults)
 
 local optionsPanel
@@ -416,18 +417,69 @@ local function CreateOptionsPanel()
         RefreshIDControl()
     end)
 
+    -- Keep reload beside Reset rather than routing through another UI's menu.
+    -- A known EllesmereUI owner intentionally disables our duplicate control.
+    -- The native /reload command remains available regardless of UI pack.
+    local reload = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+    reload:SetSize(125, 24)
+    reload:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -18, 19)
+    reload:SetText("Reload UI")
+
     local hint = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    hint:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -17, 23)
-    hint:SetText("Changes apply on next hover")
+    hint:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -17, 56)
     if type(hint.SetTextColor) == "function" then
         hint:SetTextColor(0.63, 0.60, 0.54, 1)
     end
+
+    local function RefreshReloadControl()
+        local owner = ExternalReloadOwner()
+        if owner then
+            if type(reload.Disable) == "function" then reload:Disable() end
+            hint:SetText("Reload handled by " .. owner .. " (or use /reload)")
+        elseif type(ReloadUI) ~= "function" then
+            if type(reload.Disable) == "function" then reload:Disable() end
+            hint:SetText("Reload unavailable on this client")
+        else
+            if type(reload.Enable) == "function" then reload:Enable() end
+            hint:SetText("Changes apply on next hover")
+        end
+    end
+    reload:SetScript("OnEnter", function(self)
+        if not GameTooltip or type(GameTooltip.SetOwner) ~= "function"
+            or type(GameTooltip.SetText) ~= "function"
+            or type(GameTooltip.AddLine) ~= "function" then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        local owner = ExternalReloadOwner()
+        GameTooltip:SetText("Reload UI", 0.92, 0.77, 0.49)
+        if owner then
+            GameTooltip:AddLine("Handled by " .. owner .. ". Use its reload option, or type /reload.",
+                0.85, 0.85, 0.85, true)
+        else
+            GameTooltip:AddLine("Reload the game's interface. This doesn't reset your QITF settings.",
+                0.95, 0.95, 0.95, true)
+        end
+        GameTooltip:Show()
+    end)
+    reload:SetScript("OnLeave", function(self)
+        if GameTooltip and type(GameTooltip.GetOwner) == "function"
+            and GameTooltip:GetOwner() == self then
+            GameTooltip:Hide()
+        end
+    end)
+    reload:SetScript("OnClick", function()
+        -- Recheck at click time as a UI can initialize after this panel.
+        if ExternalReloadOwner() then RefreshReloadControl(); return end
+        if type(ReloadUI) == "function" then ReloadUI() end
+    end)
+    RefreshReloadControl()
+
     panel:SetScript("OnShow", function()
         UpdateQuestieDBStatusLight()
         for _, row in ipairs(checkboxes) do
             row.frame:SetChecked(SettingEnabled(row.key))
         end
         RefreshIDControl()
+        RefreshReloadControl()
     end)
     panel:Hide()
     optionsPanel = panel

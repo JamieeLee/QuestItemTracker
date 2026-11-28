@@ -9,6 +9,7 @@ local IsQuestCompleted = assert(api.IsQuestCompleted, "QIT load order: IsQuestCo
 local IsRepeatableQuest = assert(api.IsRepeatableQuest, "QIT load order: IsRepeatableQuest")
 local GetItemName = assert(api.GetItemName, "QIT load order: GetItemName")
 local CountItemInventory = assert(api.CountItemInventory, "QIT load order: CountItemInventory")
+local FormatBankLastChecked = assert(api.FormatBankLastChecked, "QIT load order: FormatBankLastChecked")
 local AddAssociation = assert(api.AddAssociation, "QIT load order: AddAssociation")
 local LookupItemDuringIndex = assert(api.LookupItemDuringIndex, "QIT load order: LookupItemDuringIndex")
 local AddRewardProvenance = assert(api.AddRewardProvenance, "QIT load order: AddRewardProvenance")
@@ -114,7 +115,7 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
     end
     ClearTurnInHover(tooltip)
 
-    local bags, bank, bankVisible = CountItemInventory(itemID)
+    local bags, bank, bankVisible, bankCached, bankCheckedAt = CountItemInventory(itemID)
     local ids, names = {}, {}
     for questID in pairs(matches) do
         ids[#ids + 1] = questID
@@ -157,6 +158,11 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
         if bankVisible then
             AddCapturedLine("Carrying " .. bags .. "  (Bank: " .. bank
                 .. " | Owned: " .. (bags + bank) .. ")", 0.75, 0.9, 0.75)
+        elseif bankCached then
+            AddCapturedLine("Carrying " .. bags .. "  (Bank: " .. bank
+                .. " cached | Est. owned: " .. (bags + bank) .. ")", 0.75, 0.9, 0.75)
+            AddCapturedLine("Bank last checked: " .. FormatBankLastChecked(bankCheckedAt),
+                0.65, 0.68, 0.7)
         else
             AddCapturedLine("Carrying " .. bags .. "  (Bank: not checked)",
                 0.75, 0.9, 0.75)
