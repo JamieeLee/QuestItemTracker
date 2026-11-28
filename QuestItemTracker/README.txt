@@ -26,8 +26,10 @@ WHAT QITF RECOGNIZES
 
 TOOLTIP PRESENTATION
 - Quest names use the game's level-based difficulty colors.
-- NEEDED / KEEP / SAFE TO DELETE decisions emphasize the action while keeping
-  the explanation readable. These are suggestions, not item-management actions.
+- One concise NEEDED or KEEP decision appears above the associated quests,
+  without repeating ordinary active-quest status on each quest row.
+  SAFE TO DELETE and uncertain decisions retain their data limitations.
+  These are suggestions, not item-management actions.
 - Known seasonal quests have a separate orange heading.
 - Repeatable quests have a soft lavender heading; low-level quests are grouped.
 - Matching city cloth quests share a compact FACTION TURN-INS row without

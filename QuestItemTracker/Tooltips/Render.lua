@@ -165,20 +165,27 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
         AddCapturedLine("Carrying " .. bags, 0.75, 0.9, 0.75)
     end
 
-    local recommendation, recommendationColor = AssessItemRetention(matches, activeMap)
+    local recommendation, recommendationColor, retentionKind = AssessItemRetention(matches, activeMap)
     -- Before the scan completes, this list can be incomplete: don't promise
     -- the item is disposable or that no future use exists.
     if partial and recommendation and string.find(recommendation, "SAFE TO DELETE", 1, true) then
         recommendation = nil
     end
     if recommendation then
-        -- The decision is the attention color; its explanation is quiet ivory.
+        -- Actionable, self-explanatory recommendations need only the label:
+        -- the associated quest rows explain why. Keep caveats on ambiguous
+        -- or destructive decisions such as REVIEW and SAFE TO DELETE.
         local separator = string.find(recommendation, " — ", 1, true)
         if separator then
             local decision = string.sub(recommendation, 1, separator - 1)
-            local explanation = string.sub(recommendation, separator)
-            AddCapturedLine(recommendationColor .. decision .. "|r|cffd8dee8"
-                .. explanation .. "|r", 0.9, 0.9, 0.9, true)
+            if retentionKind == "needed" or retentionKind == "keep" then
+                AddCapturedLine(recommendationColor .. decision .. "|r",
+                    0.9, 0.9, 0.9, true)
+            else
+                local explanation = string.sub(recommendation, separator)
+                AddCapturedLine(recommendationColor .. decision .. "|r|cffd8dee8"
+                    .. explanation .. "|r", 0.9, 0.9, 0.9, true)
+            end
         else
             AddCapturedLine(recommendationColor .. recommendation .. "|r", 0.9, 0.9, 0.9, true)
         end
@@ -334,6 +341,17 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
         elseif grouped == "lowLevel" and status == "FUTURE USE · GREY QUEST" then
             -- One low-level heading replaces every repeated GREY QUEST line.
             status = nil
+        end
+        -- Item-level NEEDED already conveys ordinary active-quest status.
+        -- Preserve distinct states like READY TO TURN IN, including when
+        -- duplicate statuses are omitted from the independent pinned panel.
+        if retentionKind == "needed" then
+            if status == "NEEDED NOW" then
+                status = nil
+            elseif status == "NEEDED · REPEATABLE" then
+                -- Seasonal repeatables may not use the REPEATABLE QUESTS group.
+                status = "REPEATABLE"
+            end
         end
         -- Future-quest boilerplate was retired; current statuses stay visible.
         if status == "FUTURE USE · GREY QUEST" then

@@ -22,7 +22,7 @@ _G.C_AddOns = {
   end,
   GetAddOnMetadata=function(addon,key)
   assert(addon=='QuestItemTracker','version metadata must target the internal addon name')
-  if key=='Version' then return '0.8-beta.2' end
+  if key=='Version' then return '0.8-beta.3' end
 end}
 _G.DEFAULT_CHAT_FRAME = {AddMessage=function(_, message) print('CHAT: '..message) end}
 _G.SlashCmdList = {}
@@ -423,7 +423,7 @@ local seenTitle, versionLabel, panelVersionCount = false, nil, 0
 for _, f in ipairs(frames) do
   if f.kind=='FontString' and f.parent==panel then
     if f.text=='Quest Item Tracker Forever' then seenTitle=true end
-    if f.text=='v0.8-beta.2' then versionLabel=f; panelVersionCount=panelVersionCount+1 end
+    if f.text=='v0.8-beta.3' then versionLabel=f; panelVersionCount=panelVersionCount+1 end
   end
 end
 assert(seenTitle, 'settings title changed unexpectedly')
@@ -820,6 +820,12 @@ assert(checks[2]:IsEnabled()==true and not checks[2]:GetChecked(),
 -- This toggle changes only tooltip presentation, never quest-matching logic.
 local clean=tooltip(4894)
 assert(clean:find("Chen's Empty Keg",1,true),'quest name not shown')
+-- Item-level action appears once; the quest immediately below explains it.
+assert(clean:find('|cff33dd77NEEDED|r',1,true),
+  'active quest must show one concise NEEDED recommendation')
+assert(not clean:find('NEEDED NOW',1,true)
+  and not clean:find('NEEDED — a current quest uses this item',1,true),
+  'normal quest must not repeat the item-level NEEDED decision')
 assert(clean:find('Grey Forager',1,true),'grey quest name must remain visible')
 assert(clean:find('LOW-LEVEL QUESTS',1,true),'low-level group heading missing')
 assert(clean:find('FACTION TURN-INS',1,true),'faction donation heading missing')
@@ -884,6 +890,8 @@ assert(not tooltip(4894):find('FUTURE QUEST',1,true),
 checks[2]:SetChecked(true);checks[2].scripts.OnClick(checks[2])
 local detailed=tooltip(4894)
 assert(detailed:find('Quest ID: 821',1,true),'quest ID setting failed')
+assert(not detailed:find('NEEDED NOW',1,true),
+  'redundant status suppression must preserve optional quest IDs')
 assert(detailed:find('Quest IDs: 1001, 1002, 1003, 1004, 1005',1,true),
   'collapsed quest IDs must remain accessible when enabled')
 assert(detailed:find('Item ID: 4894',1,true),'item ID setting failed')

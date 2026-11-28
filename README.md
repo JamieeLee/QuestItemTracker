@@ -9,7 +9,7 @@ QITF uses the standalone **QuestieDB** data addon for quest information. **You d
 ## What it does
 
 - **Quest-aware tooltips:** See associated quest names, levels, item requirements, and current quest status.
-- **Item guidance:** Identify items **NEEDED** for active quests or worth **KEEPING** for later or repeatable quests. Where the available data permits, QITF can mark an item **SAFE TO DELETE**.
+- **Item guidance:** Show one concise **NEEDED** or **KEEP** decision above matching quests without redundant per-quest NEEDED labels. Where the available data permits, QITF can mark an item **SAFE TO DELETE**, explicitly limited to known quest uses.
 - **More than collection quests:** Recognizes quest starter items, items supplied by quest givers, required source items, spell-use items, and other verified item associations.
 - **Quest reward origins:** For select miscellaneous and quest-category rewards, shows which quest rewarded the item without treating the reward itself as a requirement.
 - **Faction-aware:** Hides quests restricted to the opposite faction by default. Neutral quests and quests already in your log remain visible.

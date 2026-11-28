@@ -4,6 +4,13 @@ All notable changes to **Quest Item Tracker Forever (QIT)** are recorded **in th
 
 **Maintenance rule:** On every new release, add a section to **this existing `CHANGELOG.md`**. Do not create `CHANGELOG-vX.md`, `RELEASE_NOTES-vX.md`, `vX.md`, or per-version Markdown files. Keep `README.md` focused on what the addon does and how to use it. Every merged addon-code or `.toc` update must advance the `QuestItemTracker/QuestItemTracker.toc` version and add its notes to this same changelog. Pure documentation/build workflow PRs do not require a version bump. A versioned merge into `main` automatically publishes the tested ZIP and notes to GitHub and CurseForge after CI passes (using the configured CurseForge credentials).
 
+## [0.8-beta.3] - 2026-11-27
+
+- **Simplified quest-item decisions:** Display one concise **NEEDED** or **KEEP** recommendation, then the associated quests, instead of repeating "a current quest uses this item" and "NEEDED NOW".
+- **Retained distinct context:** Keep **READY TO TURN IN**, repeatable grouping, item-starter states, and explanatory qualifications for **SAFE TO DELETE** and **REVIEW**.
+- **Unchanged matching logic:** QuestieDB associations, completed history, item retention, inventory quantities, TomTom navigation, and independent Shift-pinned panels are unaffected.
+- **Regression coverage:** Check concise labels, repeatable grouping, displayed quests, optional quest IDs, ready-to-turn-in status, and quantity progress.
+
 ## [0.8-beta.2] - 2026-11-27
 
 - **Current-continent turn-in hint:** Only rank verified quest finishers on the player's current continent; completely resolved destinations on other continents no longer suppress useful local guidance.
