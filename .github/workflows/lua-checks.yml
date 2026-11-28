@@ -20,6 +20,8 @@ jobs:
         run: bash scripts/check_lua.sh syntax
       - name: Run mock Forever compatibility tests
         run: QIT_TEST_PASSES=3 bash scripts/check_lua.sh tests
+      - name: Mutation canaries (verify regressions catch known bugs)
+        run: python3 scripts/mutation_canaries.py
       - name: Test ZIP and release notes builder
         run: |
           python3 -m unittest discover -s tests -p 'test_release_builder.py' -v
