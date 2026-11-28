@@ -1,5 +1,5 @@
 -- Mock Forever regression: faction filtering + quest-provided item recognition.
-_G.QuestItemTrackerDB=nil
+_G.QuestItemTrackerDB={settings={filterByFaction=false}}
 _G.DEFAULT_CHAT_FRAME={AddMessage=function() end}
 _G.SlashCmdList={}
 _G.NUM_BAG_SLOTS=4
@@ -166,7 +166,7 @@ assert(panel and panel:IsShown(),'settings panel missing')
 local checks={}
 for _,f in ipairs(frames) do if f.kind=='CheckButton' then checks[#checks+1]=f end end
 assert(#checks==5,'faction filtering is automatic: expected 5 settings switches, got '..#checks)
-assert(QuestItemTrackerDB.settings.filterByFaction==nil,'faction filtering is no longer a user setting')
+assert(QuestItemTrackerDB.settings.filterByFaction==nil,'old faction checkbox preference must be cleared during migration')
 -- A player upgrading from an older version might have disabled the old toggle.
 -- The legacy SavedVariables preference must not restore opposing-faction quests.
 QuestItemTrackerDB.settings.filterByFaction=false

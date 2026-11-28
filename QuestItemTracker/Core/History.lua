@@ -27,6 +27,9 @@ local function AttachSavedVariables()
     S.DB.characters = type(S.DB.characters) == "table" and S.DB.characters or {}
     -- Preferences are account-wide; quest history stays character-scoped.
     S.DB.settings = type(S.DB.settings) == "table" and S.DB.settings or {}
+    -- The faction toggle was removed in v0.8.1; discard its obsolete value
+    -- without touching any quest history or currently supported preferences.
+    S.DB.settings.filterByFaction = nil
 end
 AttachSavedVariables()
 S.CHARACTER_DATA = nil 

@@ -1,5 +1,8 @@
 -- Standalone simulated WoW Forever client for the QIT minimap settings UI.
 _G.QuestItemTrackerDB = nil
+local tocVersionFile = assert(io.open("QuestItemTracker/QuestItemTracker.toc", "r"))
+local expectedVersion = assert(tocVersionFile:read("*a"):match("## Version: ([^\r\n]+)"), "Missing TOC version")
+tocVersionFile:close()
 local questieInstalled, questieEnabled, questieLoaded = true, true, true
 local tomTomInstalled, tomTomEnabled, tomTomLoaded = false, false, false
 local tomTomOtherCharactersEnabled = false
@@ -35,7 +38,7 @@ _G.C_AddOns = {
   end,
   GetAddOnMetadata=function(addon,key)
   assert(addon=='QuestItemTracker','version metadata must target the internal addon name')
-  if key=='Version' then return '0.8-beta.6' end
+  if key=='Version' then return expectedVersion end
 end}
 _G.DEFAULT_CHAT_FRAME = {AddMessage=function(_, message) print('CHAT: '..message) end}
 _G.SlashCmdList = {}
@@ -331,6 +334,14 @@ button.scripts.OnClick(button,'LeftButton')
 local panel
 for _, f in ipairs(frames) do if f.name=='QITOptionsPanel' then panel=f end end
 assert(panel and panel:IsShown(),'minimap button did not open settings')
+assert(panel.w==360 and panel.h==420,'settings panel dimensions unexpectedly changed')
+local savedLabel
+for _,f in ipairs(frames) do
+  if f.kind=='FontString' and f.parent==panel and f.text=='Settings save automatically' then
+    savedLabel=f; break
+  end
+end
+assert(savedLabel,'settings should make automatic saving clear')
 
 -- The out-of-box QITF theme should feel like Warcraft, not neon-blue UI.
 -- Native templates (close, reset, checkboxes) remain available for UI skins.
@@ -491,7 +502,7 @@ local seenTitle, versionLabel, panelVersionCount = false, nil, 0
 for _, f in ipairs(frames) do
   if f.kind=='FontString' and f.parent==panel then
     if f.text=='Quest Item Tracker Forever' then seenTitle=true end
-    if f.text=='v0.8-beta.6' then versionLabel=f; panelVersionCount=panelVersionCount+1 end
+    if f.text=='v'..expectedVersion then versionLabel=f; panelVersionCount=panelVersionCount+1 end
   end
 end
 assert(seenTitle, 'settings title changed unexpectedly')
@@ -524,9 +535,9 @@ assert(not checks[5]:GetChecked(),'turn-in coordinates should be off by default'
 local expectedHelps={
   {'Show IDs','item and spell IDs'},
   {'Show quest levels','quest'},
-  {'Show bag / bank breakdown','bags and bank'},
-  {'Show turn-in NPC and zone','quest-finisher'},
-  {'Show turn-in coordinates','Off by default'},
+  {'Show bag and bank counts','carried and banked'},
+  {'Show turn-in locations','quest-finisher'},
+  {'Show coordinates','off by default'},
 }
 for i, expected in ipairs(expectedHelps) do
   local check=checks[i]
@@ -894,6 +905,17 @@ for _, f in ipairs(frames) do
   end
 end
 assert(handledLabel,'external ID provider must be indicated as Handled by UI')
+local reloadButton, reloadHint
+for _, f in ipairs(frames) do
+  if f.kind=='Button' and f.text=='Reload UI' and f.parent==panel then reloadButton=f end
+  if f.kind=='FontString' and f.parent==panel
+    and f.text=='Reload via EllesmereUI' then reloadHint=f end
+end
+assert(reloadButton and reloadHint,'EllesmereUI reload hint should be concise')
+local hintAnchor=reloadHint.points[#reloadHint.points]
+assert(hintAnchor and hintAnchor[1]=='BOTTOM' and hintAnchor[2]==reloadButton
+  and hintAnchor[3]=='TOP' and hintAnchor[4]==0 and hintAnchor[5]==12,
+  'reload hint should be centered above its own button')
 checks[1]:SetChecked(true)
 checks[1].scripts.OnClick(checks[1])
 assert(QuestItemTrackerDB.settings.showIDs==false,

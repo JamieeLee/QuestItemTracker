@@ -39,7 +39,7 @@ TOOLTIP PRESENTATION
 - The Quest Item Tracker Forever tooltip heading uses weathered copper.
 - Horde / Alliance faction headings retain their own subdued accents.
 
-V0.7 TURN-IN INFORMATION
+TURN-IN INFORMATION
 - For quest items with one or two matching quests, show known QuestieDB
   quest-finisher NPC/object names and zones beneath the quest.
 - With three or more matching quests, hover the quest title row (including
@@ -49,7 +49,7 @@ V0.7 TURN-IN INFORMATION
   beside the original tooltip. Its quest rows remain interactive as you move
   the cursor away from the item; releasing Shift closes the panel.
 - Long NPC / zone names wrap onto readable lines.
-- Show turn-in NPC and zone is ON by default. Show coordinates is OFF.
+- Show turn-in locations is ON by default. Show coordinates is OFF.
 - With TomTom installed, QITF may show a read-only "Closest (continent)"
   hint, comparing known QuestieDB finisher positions on the player's
   continent using HereBeDragons or C_Map. Locations on other continents
@@ -57,7 +57,7 @@ V0.7 TURN-IN INFORMATION
   QITF never creates or changes TomTom or RestedXP waypoints.
 - Missing QuestieDB finisher data is omitted instead of guessed.
 
-V0.7 IDENTIFIERS AND UI COMPATIBILITY
+IDENTIFIERS AND UI COMPATIBILITY
 - Show IDs is OFF by default.
 - With stock WoW Forever tooltips, enabling it adds QITF-owned item and spell
   identifiers and relevant QITF quest IDs. Disabling it removes those additions;
@@ -68,15 +68,15 @@ V0.7 IDENTIFIERS AND UI COMPATIBILITY
   clear, hide, or resize native or external tooltip text to suppress IDs.
 - Pinning, quest details, and normal tooltip formatting stay independent.
 
-TOOLTIP PREFERENCES
+SETTINGS
 Click the draggable minimap button, or type /qit options.
 - Hover over a setting for an explanation.
-- Only show my faction quests (ON by default).
+- Opposing Horde/Alliance faction quests are always filtered; neutral quests remain visible.
 - Show IDs (OFF by default): QITF item/spell/quest identifiers in stock UI;
   handled by EllesmereUI when that UI's ID provider is detected.
-- Show quest levels and bag/bank breakdown (ON by default).
-- Show turn-in NPC and zone (ON by default).
-- Show turn-in coordinates (OFF by default).
+- Show quest levels and Show bag and bank counts (ON by default).
+- Show turn-in locations (ON by default).
+- Show coordinates (OFF by default).
 Settings save automatically. The settings window remembers its position.
 A Reload UI button appears beside Reset defaults. QITF greys it out when
 EllesmereUI's known handler is detected, deferring to that UI's controls;
