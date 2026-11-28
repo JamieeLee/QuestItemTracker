@@ -4,6 +4,16 @@ All notable changes to **Quest Item Tracker Forever (QIT)** are recorded **in th
 
 **Maintenance rule:** On every new release, add a section to **this existing `CHANGELOG.md`**. Do not create `CHANGELOG-vX.md`, `RELEASE_NOTES-vX.md`, `vX.md`, or per-version Markdown files. Keep `README.md` focused on what the addon does and how to use it. Every merged addon-code or `.toc` update must advance the `QuestItemTracker/QuestItemTracker.toc` version and add its notes to this same changelog. Pure documentation/build workflow PRs do not require a version bump. A versioned merge into `main` automatically publishes the tested ZIP and notes to GitHub and CurseForge after CI passes (using the configured CurseForge credentials).
 
+## [0.8] - 2026-11-28
+
+- **Stable v0.8:** Promote the in-game-tested v0.8-beta.10 refactor, with no additional gameplay changes.
+- **Persistent bank quantities:** Keep carried quest progress separate from live personal-bank counts. Save per-character bank snapshots across bank closure, UI reload, and relog; identify offline bank values as **cached** with a last-checked time and label combined totals as estimates.
+- **Saved-data safeguards:** Encode snapshots using Base64, validate stored records and verify a checksum to discourage casual edits or accidental corruption. Cached counts are informational, not proof of ownership.
+- **Startup and performance:** Tolerate unsupported bank events and malformed saved data without preventing core tooltip/minimap initialization; refresh bank data on changes instead of rescanning on every hover.
+- **Clearer quest guidance:** Refined NEEDED / KEEP / SAFE TO DELETE decisions, muted-teal KEEP styling, and correct grouped quest-row hover and turn-in destination details. Preserve safe, read-only closest turn-in hints where coordinates are comparable.
+- **UI compatibility:** Keep independent Shift-pinned panels, stock-versus-custom UI identifier ownership, a Reload UI settings button, and a single required-QuestieDB status indicator with optional TomTom details on hover.
+- **Verification:** In-game checks covered bank deposits/withdrawals, close/reopen, /reload and relog persistence, dependency diagnostics, tooltips, and UI settings. Automated regression coverage includes startup compatibility, bank integrity, item counts, turn-in navigation and Reload UI behavior.
+
 ## [0.8-beta.10] - 2026-11-27
 
 - **Reload UI option:** Add a Reload UI button beside Reset defaults. On the stock interface, it invokes WoW's native ReloadUI function; with the recognized EllesmereUI handler, QITF greys out the duplicate control and explains that /reload remains available.
