@@ -91,7 +91,7 @@ assert(eventFrame and eventFrame.scripts.OnEvent,'addon event handler missing')
 local onEvent=eventFrame.scripts.OnEvent
 onEvent(eventFrame,'PLAYER_LOGIN')
 assert(QuestItemTrackerDB.activeCharacterKey=='ForeverMock::QA')
-assert(not eventFrame.events.BAG_UPDATE_DELAYED, 'unnecessary BAG_UPDATE_DELAYED event still registered')
+assert(eventFrame.events.BAG_UPDATE_DELAYED, 'bank cache should listen for deferred bag updates when the client supports them')
 assert(completedListCalls==1, 'snapshot importer should run once on login')
 
 -- While index is warming, use the quest log only once for a tooltip, not twice.
