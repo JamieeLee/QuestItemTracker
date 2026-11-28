@@ -21,7 +21,8 @@ local function AddAssociation(matches, questID, source, required)
         matches[questID] = entry
     end
     entry.sources[source] = true
-    if type(required) == "number" and required > 0 then
+    if type(required) == "number" and required > 0 and required <= 10000000
+        and required == math.floor(required) then
         entry.required = math.max(entry.required or 0, required)
     end
 end
@@ -41,7 +42,8 @@ local function IndexQuestItem(itemID, questID, source, required)
         row[questID] = entry
     end
     entry.sources[source] = true
-    if type(required) == "number" and required > 0 then
+    if type(required) == "number" and required > 0 and required <= 10000000
+        and required == math.floor(required) then
         entry.required = math.max(entry.required or 0, required)
     end
 end
@@ -66,13 +68,15 @@ end
 -- Only item-bearing quest data is indexed; generic item relations and rewards
 -- aren't evidence that an item is required.
 local function VisitQuestItemRelations(questID, add)
+    -- QuestieDB item objectives are {itemID, text, iconID}, NOT quantities.
+    -- Reliable quest quantities come from the live quest-log objective API.
     local objectives = SafeCall(QuestDB and QuestDB.objectives, questID)
     if type(objectives) == "table" then
         local items = objectives[3]
         if type(items) == "table" then
             for _, row in ipairs(items) do
                 if type(row) == "table" then
-                    add(row[1], questID, "database objective", tonumber(row[3]))
+                    add(row[1], questID, "database objective")
                 end
             end
         end
@@ -81,7 +85,7 @@ local function VisitQuestItemRelations(questID, add)
             for _, row in ipairs(spells) do
                 if type(row) == "table" then
                     -- Spell objective: { spellId, description, requiredItemId }.
-                    add(row[3], questID, "database spell item", 1)
+                    add(row[3], questID, "database spell item")
                 end
             end
         end
@@ -90,11 +94,11 @@ local function VisitQuestItemRelations(questID, add)
     local required = SafeCall(QuestDB and QuestDB.requiredSourceItems, questID)
     if type(required) == "table" then
         for _, itemID in ipairs(required) do
-            add(itemID, questID, "database source item", 1)
+            add(itemID, questID, "database source item")
         end
     end
     add(SafeCall(QuestDB and QuestDB.sourceItemId, questID),
-        questID, "database provided item", 1)
+        questID, "database provided item")
 
     local starters = SafeCall(QuestDB and QuestDB.startedBy, questID)
     local starterItems = type(starters) == "table" and starters[3] or nil
@@ -265,7 +269,11 @@ local function ActiveObjectiveMatches(itemName, active, matches)
                 knownEntry.sources["active quest objective"] = true
                 knownEntry.detail = text
                 knownEntry.fulfilled = tonumber(objective.numFulfilled)
-                knownEntry.required = tonumber(objective.numRequired) or knownEntry.required
+                local required = tonumber(objective.numRequired)
+                if required and required > 0 and required <= 10000000
+                    and required == math.floor(required) then
+                    knownEntry.required = required
+                end
                 knownEntry.finished = objective.finished
                 break
             end

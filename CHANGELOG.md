@@ -4,6 +4,15 @@ All notable changes to **Quest Item Tracker Forever (QIT)** are recorded **in th
 
 **Maintenance rule:** On every new release, add a section to **this existing `CHANGELOG.md`**. Do not create `CHANGELOG-vX.md`, `RELEASE_NOTES-vX.md`, `vX.md`, or per-version Markdown files. Keep `README.md` focused on what the addon does and how to use it. Every merged addon-code or `.toc` update must advance the `QuestItemTracker/QuestItemTracker.toc` version and add its notes to this same changelog. Pure documentation/build workflow PRs do not require a version bump. A versioned merge into `main` automatically publishes the tested ZIP and notes to GitHub and CurseForge after CI passes (using the configured CurseForge credentials).
 
+## [0.8.2-beta.1] - 2026-11-28
+
+- **QuestieDB schema accuracy:** The third item-objective field is an icon ID, not a quantity. Stop treating icons or source/spell items as proof of needed counts; show Have/Need only when a real active quest objective gives a verified required quantity.
+- **Quest history safety:** Non-header quest-log entries with invalid or missing IDs make the log unreliable, avoiding false reconciliation and deletion advice.
+- **Carried quantities:** Missing or invalid bag stack metadata no longer silently becomes a stack of one. Mark carrying unavailable; omit combined estimates and show unknown quest progress until item data recovers. Preserve verified bank values separately.
+- **Turn-in detail access:** Even one quest with multiple finishers now exposes omitted locations in the existing hover and Shift-pinned details while keeping the normal tooltip compact.
+- **Tests:** Add focused regression cases for those paths; re-run the full Lua mock and release-builder suites before merging.
+- **Development only:** This is an unreleased beta. Do not merge or publish without separate approval.
+
 ## [0.8.1] - 2026-11-28
 
 - **Stable release:** Promote the tested v0.8.1-beta refinement with no additional gameplay features.

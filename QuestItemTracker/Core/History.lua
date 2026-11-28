@@ -160,27 +160,33 @@ local function GetActiveQuestMap()
         local info = SafeCall(C_QuestLog.GetInfo, index)
         if type(info) ~= "table" then
             reliable = false
-        elseif not info.isHeader and tonumber(info.questID) then
+        elseif not info.isHeader then
+            -- A non-header row without a valid ID is an incomplete snapshot,
+            -- not evidence that other quests were abandoned.
             local id = tonumber(info.questID)
-            local entry = {
-                questID = id,
-                title = info.title or QuestTitle(id),
-                level = info.level,
-                isComplete = info.isComplete,
-                isTrivial = info.isTrivial,
-                frequency = info.frequency,
-                isTask = info.isTask,
-                objectives = {},
-            }
-            local objectives = SafeCall(C_QuestLog.GetQuestObjectives, id)
-            if type(objectives) == "table" then
-                for _, objective in ipairs(objectives) do
-                    if type(objective) == "table" then
-                        entry.objectives[#entry.objectives + 1] = objective
+            if not id or id <= 0 or id > 1000000000 or id ~= math.floor(id) then
+                reliable = false
+            else
+                local entry = {
+                    questID = id,
+                    title = info.title or QuestTitle(id),
+                    level = info.level,
+                    isComplete = info.isComplete,
+                    isTrivial = info.isTrivial,
+                    frequency = info.frequency,
+                    isTask = info.isTask,
+                    objectives = {},
+                }
+                local objectives = SafeCall(C_QuestLog.GetQuestObjectives, id)
+                if type(objectives) == "table" then
+                    for _, objective in ipairs(objectives) do
+                        if type(objective) == "table" then
+                            entry.objectives[#entry.objectives + 1] = objective
+                        end
                     end
                 end
+                result[id] = entry
             end
-            result[id] = entry
         end
     end
     return result, reliable

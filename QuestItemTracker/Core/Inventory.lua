@@ -178,18 +178,27 @@ end
 local function CountItemInContainer(itemID, bagID)
     if not C_Container or type(C_Container.GetContainerNumSlots) ~= "function"
         or type(C_Container.GetContainerItemID) ~= "function" then
-        return 0
+        return 0, false
+    end
+    local slots = SafeCall(C_Container.GetContainerNumSlots, bagID)
+    if type(slots) ~= "number" or slots < 0 or slots ~= math.floor(slots) then
+        return 0, false
     end
     local total = 0
-    local slots = SafeCall(C_Container.GetContainerNumSlots, bagID) or 0
     for slot = 1, slots do
         local slotItemID = SafeCall(C_Container.GetContainerItemID, bagID, slot)
         if tonumber(slotItemID) == tonumber(itemID) then
             local info = SafeCall(C_Container.GetContainerItemInfo, bagID, slot)
-            total = total + (info and tonumber(info.stackCount) or 1)
+            local quantity = type(info) == "table" and tonumber(info.stackCount) or nil
+            -- Missing stack metadata is not evidence for a stack of one.
+            if not quantity or quantity < 1 or quantity > MAX_QUANTITY
+                or quantity ~= math.floor(quantity) then
+                return total, false
+            end
+            total = total + quantity
         end
     end
-    return total
+    return total, true
 end
 
 local function ScanOpenBank()
@@ -261,23 +270,27 @@ local function FreshBankSnapshot()
     return S.bankLiveCounts
 end
 
--- Return carried count, bank count, bank-is-live, bank-is-cached, checkedAt.
--- A cached bank never contributes to carried quantities or quest objectives.
+-- Return carried count, bank count, bank-is-live, bank-is-cached, checkedAt,
+-- and whether the carried count was completely verified.
+-- A cached bank never contributes to carried quest progress.
 local function CountItemInventory(itemID)
     local bags, bank = 0, 0
-    if not C_Container then return bags, bank, false, false, nil end
+    if not C_Container then return bags, bank, false, false, nil, false end
+    local carryingReliable = true
     for bag = 0, (NUM_BAG_SLOTS or 4) do
-        bags = bags + CountItemInContainer(itemID, bag)
+        local count, reliable = CountItemInContainer(itemID, bag)
+        bags = bags + count
+        if not reliable then carryingReliable = false end
     end
     if IsBankOpen() then
         local snapshot = FreshBankSnapshot()
-        if snapshot then return bags, snapshot[tonumber(itemID)] or 0, true, false, nil end
+        if snapshot then return bags, snapshot[tonumber(itemID)] or 0, true, false, nil, carryingReliable end
         -- Bank not fully loaded yet: preserve the last verified snapshot.
         local old = S.bankCache
         if old and old.owner == BankOwner() then
-            return bags, old.counts[tonumber(itemID)] or 0, false, true, old.checkedAt
+            return bags, old.counts[tonumber(itemID)] or 0, false, true, old.checkedAt, carryingReliable
         end
-        return bags, bank, false, false, nil
+        return bags, bank, false, false, nil, carryingReliable
     end
     -- Even clients missing BANKFRAME_CLOSED can invalidate the former live
     -- view the first time a closed-bank tooltip is drawn.
@@ -285,9 +298,9 @@ local function CountItemInventory(itemID)
     local owner = BankOwner()
     local cached = S.bankCache
     if cached and cached.owner == owner then
-        return bags, cached.counts[tonumber(itemID)] or 0, false, true, cached.checkedAt
+        return bags, cached.counts[tonumber(itemID)] or 0, false, true, cached.checkedAt, carryingReliable
     end
-    return bags, bank, false, false, nil
+    return bags, bank, false, false, nil, carryingReliable
 end
 
 local function FormatBankLastChecked(timestamp)
