@@ -820,12 +820,12 @@ assert(checks[2]:IsEnabled()==true and not checks[2]:GetChecked(),
 -- This toggle changes only tooltip presentation, never quest-matching logic.
 local clean=tooltip(4894)
 assert(clean:find("Chen's Empty Keg",1,true),'quest name not shown')
--- Item-level action appears once; the quest immediately below explains it.
-assert(clean:find('|cff33dd77NEEDED|r',1,true),
-  'active quest must show one concise NEEDED recommendation')
-assert(not clean:find('NEEDED NOW',1,true)
-  and not clean:find('NEEDED — a current quest uses this item',1,true),
-  'normal quest must not repeat the item-level NEEDED decision')
+-- This fixture contains future and repeatable quests, not an active quest.
+-- A concise KEEP is correct; active-quest NEEDED is covered separately.
+assert(clean:find('|cffffcc66KEEP|r',1,true),
+  'future and repeatable quests must show one concise KEEP recommendation')
+assert(not clean:find('KEEP —',1,true),
+  'future quest rows already explain the item-level KEEP decision')
 assert(clean:find('Grey Forager',1,true),'grey quest name must remain visible')
 assert(clean:find('LOW-LEVEL QUESTS',1,true),'low-level group heading missing')
 assert(clean:find('FACTION TURN-INS',1,true),'faction donation heading missing')
