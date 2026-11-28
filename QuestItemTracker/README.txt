@@ -7,7 +7,8 @@ character progress, item quantities, recommendations, and known turn-in
 locations. It is an informational addon, not an inventory manager.
 
 Requires the standalone QuestieDB addon. Full Questie is NOT required.
-TomTom is optional and is used only for compatible read-only location hints.
+TomTom is OPTIONAL and can add read-only closest-turn-in hints.
+Normal quest information, turn-in locations, and pinning work without it.
 
 INSTALLATION
 1. Install through CurseForge or extract the QuestItemTracker folder into
@@ -62,10 +63,21 @@ TOOLTIPS AND TURN-IN LOCATIONS
 - The pinned panel has an aged-gold border; its smaller details panel
   uses a thinner matching outline.
 - Known coordinates are optional (OFF by default).
-- With optional TomTom and compatible HereBeDragons/C_Map positioning,
-  grouped faction turn-ins may show a read-only Closest (continent) hint
-  when all relevant coordinates can be compared safely.
-  QITF never creates, modifies, or removes navigation waypoints.
+- Known turn-in locations and coordinates do not require TomTom.
+
+OPTIONAL TOMTOM INTEGRATION
+- Install and enable TomTom alongside QITF if you want optional nearest
+  turn-in hints; there is no extra QITF setup.
+- With TomTom active and compatible HereBeDragons or C_Map world-position
+  data, grouped faction turn-ins may show Closest (continent): NPC - Zone.
+- The hint uses verified QuestieDB finisher positions on the player's
+  current continent. Missing or incomparable locations suppress it.
+- This is NOT a TomTom arrow or waypoint. QITF never creates, moves,
+  replaces, or clears TomTom or RestedXP waypoints.
+- Without TomTom, normal quest information, turn-in NPCs/zones,
+  Shift-pinning, and optional coordinates continue to work.
+- The settings status light shows optional TomTom availability separately
+  from required QuestieDB readiness.
 
 SETTINGS AND UI COMPATIBILITY
 Open settings with the movable minimap book icon. No slash commands

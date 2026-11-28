@@ -16,7 +16,7 @@ QITF requires the standalone **[QuestieDB](https://www.curseforge.com/wow/addons
 - **Bag and bank counts:** Separates carried quantities from live personal-bank counts and last-verified **cached** bank quantities. Cached values include a last-checked time.
 - **Turn-in locations:** Shows known NPC/object finishers and zones. Groups related faction turn-ins without losing their distinct destinations.
 - **Shift-pinned details:** Hold **Shift** while hovering a quest item to keep its information open in a separate interactive panel. Hover a quest row to inspect additional turn-in locations.
-- **Optional location hints:** Show coordinates or a read-only **Closest (continent)** hint when supported position data is available. QITF never changes TomTom or RestedXP waypoints.
+- **Optional TomTom integration:** When TomTom is enabled and compatible position data is available, QITF can show a read-only **Closest (continent)** turn-in hint for grouped faction quests. It never changes navigation waypoints.
 - **Minimal settings:** Five options, a movable minimap button, and a small required-dependency status light. Unrelated items are left alone. No slash commands are required for normal use.
 
 ## Understanding the recommendations
@@ -41,14 +41,14 @@ QITF **never sells, deletes, moves, or automatically discards items**. When unce
 
 - **World of Warcraft: Forever** — interface `16001`
 - **[QuestieDB](https://www.curseforge.com/wow/addons/questiedb)** — required for quest data, but not the full Questie addon
-- **TomTom** — optional; used only for read-only closest-location hints when compatible positioning data is available
+- **TomTom** — **optional**, for additional closest-turn-in hints; normal quest tooltips and turn-in locations work without it
 
 1. Install [QITF through CurseForge](https://www.curseforge.com/wow/addons/quest-item-tracker-forever), or download a ZIP from [GitHub Releases](https://github.com/JamieeLee/QuestItemTracker/releases).
 2. For a manual ZIP install, place the **`QuestItemTracker`** folder in `World of Warcraft/Interface/AddOns`. Install **`QuestieDB`** alongside it.
 3. Enable both QITF and QuestieDB in WoW's AddOns menu, then log in.
 4. Hover a quest-related item. QITF synchronizes character quest history and builds its quest-item index automatically.
 
-CurseForge can resolve the declared QuestieDB dependency. If QITF's status indicator is red, hover it for the reason QuestieDB is unavailable. For updates, replace the addon files but retain your existing SavedVariables.
+CurseForge can resolve the declared QuestieDB dependency. **To use the optional TomTom hints, install and enable TomTom too; no special QITF setup is needed.** If QITF's status indicator is red, hover it for the reason QuestieDB is unavailable. For updates, replace the addon files but retain your existing SavedVariables.
 
 ## Tooltip and Shift-pinning
 
@@ -57,6 +57,14 @@ QITF adds a compact section beneath the item's normal tooltip without replacing 
 Known finishers are shown inline for smaller quest groups. For crowded groups, hover the quest name to see their turn-in locations in a separate details box. A single quest with several possible finishers can also expose the additional locations this way.
 
 While hovering an item, hold **Shift** to open its separate **Pinned** panel. The pinned quest rows remain interactive even when the original item tooltip disappears. Release Shift to close the panel. The pinned panel and its smaller turn-in details box have matching aged-gold outlines.
+
+## Optional TomTom integration
+
+QITF supports **TomTom as an optional companion addon**. With TomTom enabled, QITF may display a **Closest (continent): NPC — Zone** hint beneath grouped faction turn-in quests. It uses known QuestieDB finisher positions and compatible HereBeDragons or WoW `C_Map` world-position data to identify the nearest verified destination **on your current continent**.
+
+This is a **read-only hint**, not a TomTom arrow or waypoint. QITF does not create, move, replace, or delete TomTom or RestedXP waypoints. If coordinates are missing or cannot be compared reliably, the closest hint is omitted rather than guessed.
+
+**TomTom is not required.** Without it, you still get normal quest-item information, known turn-in NPCs and zones, Shift-pinning, and optional coordinates. The settings status light also reports whether TomTom is available; its absence does not change the required QuestieDB readiness status.
 
 ## Settings
 
