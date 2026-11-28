@@ -15,7 +15,7 @@ _G.C_Container={
   return item and {stackCount=item.count}
  end,
 }
-local namespace={state={},api={SafeCall=function(fn,...)
+local namespace={state={DB={activeCharacterKey='Realm::QA'},CHARACTER_DATA={}},api={SafeCall=function(fn,...)
  if type(fn)~='function' then return nil end
  local ok,a,b,c=pcall(fn,...)
  if ok then return a,b,c end
