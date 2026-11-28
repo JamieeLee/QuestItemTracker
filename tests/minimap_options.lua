@@ -571,8 +571,9 @@ _G.TomTom={
 local withNavigation=tooltip(4894)
 assert(withNavigation:find('Closest (continent):',1,true),
   'TomTom with usable world coordinates should show a nearest hint')
-assert(withNavigation:find('Quartermaster 2 — Orgrimmar',1,true),
-  'nearest hint should choose the actually nearest known NPC and city')
+assert(withNavigation:find('Quartermaster 2',1,true)
+  and withNavigation:find('Orgrimmar',1,true),
+  'nearest hint must retain the closest NPC and city when the line wraps')
 assert(not withNavigation:find('Turn in:',1,true),
   'nearest hint must not expand the busy tooltip')
 _G.TomTom.GetCurrentPlayerPosition=nil
