@@ -6,6 +6,8 @@ All notable changes to **Quest Item Tracker Forever (QIT)** are recorded **in th
 
 ## [0.8.2-beta.1] - 2026-11-28
 
+- **Real QuestieDB integration:** Load a pinned real Forever QuestieDB source database using its own offline client emulator, build QITF's complete item index, verify every item-to-quest association against the corrected data and exercise hundreds of real item relationships across simulated quest states. Runs in CI alongside the existing 3-pass mocks and mutation tests.
+
 - **QuestieDB schema accuracy:** The third item-objective field is an icon ID, not a quantity. Stop treating icons or source/spell items as proof of needed counts; show Have/Need only when a real active quest objective gives a verified required quantity.
 - **Quest history safety:** Non-header quest-log entries with invalid or missing IDs make the log unreliable, avoiding false reconciliation and deletion advice.
 - **Carried quantities:** Missing or invalid bag stack metadata no longer silently becomes a stack of one. Mark carrying unavailable; omit combined estimates and show unknown quest progress until item data recovers. Preserve verified bank values separately.

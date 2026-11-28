@@ -12,14 +12,28 @@ jobs:
       stable: ${{ steps.build.outputs.stable }}
     steps:
       - uses: actions/checkout@v4
-      - name: Install Lua 5.3
+      - name: Checkout tested QuestieDB Forever source
+        uses: actions/checkout@v4
+        with:
+          repository: Questie/QuestieDB
+          ref: 0288caa3f15f8639540d5d90ffe90db25d350033
+          path: QuestieDB
+          persist-credentials: false
+      - name: Install Lua 5.1 + Lua 5.3
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y lua5.3
+          sudo apt-get install -y lua5.1 lua5.3
       - name: Parse addon source and tests
         run: bash scripts/check_lua.sh syntax
       - name: Run mock Forever compatibility tests
         run: QIT_TEST_PASSES=3 bash scripts/check_lua.sh tests
+      - name: Real Forever QuestieDB integration (all quests + live-state fixtures)
+        working-directory: QuestieDB
+        run: |
+          for pass in 1 2 3; do
+            echo "=== Real corrected QuestieDB integration pass $pass ==="
+            lua5.1 ../tests/real_questiedb.lua
+          done
       - name: Mutation canaries (verify regressions catch known bugs)
         run: python3 scripts/mutation_canaries.py
       - name: Test ZIP and release notes builder

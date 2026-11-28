@@ -1,0 +1,186 @@
+-- Integration: run the *actual* QuestieDB Forever Source-mode addon
+-- using QuestieDB's own offline WoW client emulator and corrected database.
+-- Invoked from the QuestieDB checkout directory on Lua 5.1:
+--   lua5.1 ../tests/real_questiedb.lua
+-- Never replace real QuestDB/ItemDB with fabricated source records.
+local client = dofile("emulator/client.lua")
+local emulator = dofile("emulator/metadata.lua")
+client.install({expansion="Forever",faction="Horde",raceName="Orc",raceId=2})
+local lib = emulator.loadAddon("QuestieDB.toc","QuestieDB")
+assert(lib.RequireContract(4), "real QuestieDB must support QITF contract 4")
+assert(type(QuestDB)=="table" and type(ItemDB)=="table"
+    and type(NpcDB)=="table", "real QuestieDB did not publish entity globals")
+local ids=QuestDB.GetAllIds()
+assert(type(ids)=="table" and #ids>=400,"real Forever DB unexpectedly has under 400 quests")
+
+-- Only the client shell (not the database) is mocked: quest history,
+-- completion flags and WoW frames are player state, not canonical quest data.
+local completed = {}
+C_QuestLog = {
+    IsQuestFlaggedCompleted=function(id) return completed[id] == true end,
+    IsRepeatableQuest=function() return false end,
+    IsQuestReplayable=function() return false end,
+}
+QuestItemTrackerDB={legacyCharacterDataMigrated=true,
+    characters={["TestRealm::QuestieDBTester"]={quests={},events={},items={}}}}
+local worker
+CreateFrame=function()
+    local f={scripts={}}
+    function f:Show()self.visible=true end
+    function f:Hide()self.visible=false end
+    function f:SetScript(event,callback) self.scripts[event]=callback end
+    worker=f
+    return f
+end
+local ns={}
+assert(loadfile("../QuestItemTracker/Core/History.lua"))("QuestItemTracker",ns)
+ns.api.InitializeCharacterData()
+assert(loadfile("../QuestItemTracker/Core/QuestData.lua"))("QuestItemTracker",ns)
+assert(ns.api.QuestieDBReady(),"QITF rejected genuine QuestieDB")
+ns.api.BuildQuestItemIndex()
+assert(worker and worker.scripts.OnUpdate,"QITF failed to start its normal 40-quest index worker")
+local ticks=0
+while worker.scripts.OnUpdate do
+    ticks=ticks+1
+    assert(ticks<10000,"QITF real DB index failed to terminate")
+    worker.scripts.OnUpdate(worker,0.016)
+end
+assert(ns.state.dbIndexReady and not ns.state.dbIndexRunning,
+    "real DB indexing did not finish")
+assert(ns.state.dbIndexProcessed==#ids,
+    "index did not visit every QuestieDB quest record")
+
+-- Independent schema walk. Compare each item's full reverse association
+-- against the QITF index. This catches missed / extra relationships and
+-- unexpected shapes from actual Forever corrections and records.
+local expected={}
+local sourceCounts={}
+local function add(itemID,questID,source)
+    itemID=tonumber(itemID)
+    if not itemID or itemID<=0 then return end
+    local item=expected[itemID]
+    if not item then item={};expected[itemID]=item end
+    local quest=item[questID]
+    if not quest then quest={};item[questID]=quest end
+    quest[source]=true
+    sourceCounts[source]=(sourceCounts[source] or 0)+1
+end
+local questWithItems={}
+for _,qid in ipairs(ids) do
+    local objectives=QuestDB.objectives(qid)
+    if type(objectives)=="table" then
+        if type(objectives[3])=="table" then
+            for _,o in ipairs(objectives[3]) do
+                if type(o)=="table" then
+                    add(o[1],qid,"database objective")
+                    assert(o[3]==nil or type(o[3])=="number",
+                        "unexpected item objective icon field on quest "..qid)
+                end
+            end
+        end
+        if type(objectives[6])=="table" then
+            for _,o in ipairs(objectives[6]) do
+                if type(o)=="table" then add(o[3],qid,"database spell item") end
+            end
+        end
+    end
+    local needed=QuestDB.requiredSourceItems(qid)
+    if type(needed)=="table" then
+        for _,itemID in ipairs(needed) do add(itemID,qid,"database source item") end
+    end
+    add(QuestDB.sourceItemId(qid),qid,"database provided item")
+    local started=QuestDB.startedBy(qid)
+    if type(started)=="table" and type(started[3])=="table" then
+        for _,itemID in ipairs(started[3]) do add(itemID,qid,"database quest starter") end
+    end
+    local extras=QuestDB.extraObjectives(qid)
+    if type(extras)=="table" then
+        for _,e in ipairs(extras) do
+            local refs=type(e)=="table" and e[5] or nil
+            if type(refs)=="table" then
+                for _,reference in ipairs(refs) do
+                    if type(reference)=="table" and reference[1]=="item" then
+                        add(reference[2],qid,"database event item reference")
+                    end
+                end
+            end
+        end
+    end
+end
+local itemCount,links,relations=0,0,0
+for itemID,quests in pairs(expected) do
+    itemCount=itemCount+1
+    local indexed=ns.state.itemQuestIndex[itemID]
+    assert(type(indexed)=="table","missing indexed real item "..itemID)
+    for qid,sources in pairs(quests) do
+        links=links+1
+        local entry=indexed[qid]
+        assert(entry and entry.sources,
+            ("missing real DB link: item %s, quest %s"):format(itemID,qid))
+        for src in pairs(sources) do
+            assert(entry.sources[src],
+                ("missing source %s, item %s, quest %s"):format(src,itemID,qid))
+            relations=relations+1
+        end
+        assert(entry.required==nil,
+            ("DB icon or item relation became a quantity: item %s quest %s"):format(itemID,qid))
+        for source in pairs(entry.sources) do
+            assert(sources[source],
+                ("phantom source %s, item %s, quest %s"):format(source,itemID,qid))
+        end
+    end
+end
+for itemID,quests in pairs(ns.state.itemQuestIndex) do
+    assert(expected[itemID], "unexpected indexed item "..tostring(itemID))
+    for qid in pairs(quests) do
+        assert(expected[itemID][qid],
+            ("phantom quest link: item %s, quest %s"):format(itemID,qid))
+    end
+end
+assert(itemCount>=400 and links>=400,"real DB index lacks sufficient quest-item records")
+
+-- Simulated progress over real records: exercise decisions using ACTUAL
+-- item->quest relationships and real repeatable flags. No action is taken.
+local itemIDs={}
+for itemID in pairs(expected) do itemIDs[#itemIDs+1]=itemID end
+table.sort(itemIDs)
+local scenarios=0
+local cases=0
+local target=math.min(1000,#itemIDs)
+for n=1,target do
+    local itemID=itemIDs[1+math.floor((n-1)*#itemIDs/target)]
+    local quests=ns.state.itemQuestIndex[itemID]
+    local activeQuest
+    for qid,entry in pairs(quests) do
+        if not ns.api.IsInformationalOnly(entry)
+            and not ns.api.IsQuestStarterOnly(entry) then
+            activeQuest=qid
+            break
+        end
+    end
+    if activeQuest then
+        cases=cases+1
+        ns.state.DB.quests={}
+        completed={}
+        local decision=select(3,ns.api.AssessItemRetention(
+            quests,{[activeQuest]={questID=activeQuest}}))
+        assert(decision=="needed",
+            ("real item %s quest %s not NEEDED when active: %s"):format(
+                itemID,activeQuest,tostring(decision)))
+        scenarios=scenarios+1
+        decision=select(3,ns.api.AssessItemRetention(quests,{}))
+        assert(decision~="delete",
+            "real quest item marked SAFE TO DELETE while quests remain unfinished: "..itemID)
+        scenarios=scenarios+1
+        for qid in pairs(quests) do completed[qid]=true end
+        decision=select(3,ns.api.AssessItemRetention(quests,{}))
+        assert(decision~="needed",
+            "real quest item remained NEEDED with no active quests: "..itemID)
+        scenarios=scenarios+1
+    end
+end
+assert(cases>=400,"under 400 real quest-item state fixtures: "..cases)
+print(("REAL QUESTIEDB PASS: %d total Forever quests indexed in %d worker ticks; "
+    .."%d item IDs, %d quest links, %d relation records; %d real-item "
+    .."progress fixtures, %d simulated player states"):format(
+    #ids,ticks,itemCount,links,relations,cases,scenarios))
