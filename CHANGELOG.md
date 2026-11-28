@@ -4,6 +4,14 @@ All notable changes to **Quest Item Tracker Forever (QIT)** are recorded **in th
 
 **Maintenance rule:** On every new release, add a section to **this existing `CHANGELOG.md`**. Do not create `CHANGELOG-vX.md`, `RELEASE_NOTES-vX.md`, `vX.md`, or per-version Markdown files. Keep `README.md` focused on what the addon does and how to use it. Every merged addon-code or `.toc` update must advance the `QuestItemTracker/QuestItemTracker.toc` version and add its notes to this same changelog. Pure documentation/build workflow PRs do not require a version bump. A versioned merge into `main` automatically publishes the tested ZIP and notes to GitHub and CurseForge after CI passes (using the configured CurseForge credentials).
 
+## [0.8.1-beta.1] - 2026-11-28
+
+- **Automatic faction relevance:** Hide quests explicitly restricted to the opposing Horde/Alliance faction without a user setting. Keep neutral and unknown-restriction quests visible, and preserve currently accepted quests when QuestieDB data disagrees.
+- **Simpler options panel:** Remove the redundant faction checkbox and its now-empty heading; close up the remaining settings layout without adding new controls.
+- **Upgrade safety:** Ignore an old saved `filterByFaction = false` preference so players cannot accidentally restore misleading opposing-faction KEEP recommendations.
+- **Regression checks:** Confirm cross-faction filtering and retention remain correct, neutral and high-bit-race-mask quests work, old saved preferences are ignored, and the five remaining settings controls retain their behavior.
+- **Development only:** Based on v0.8 stable. No public v0.8.1 release until in-game confirmation and separate approval.
+
 ## [0.8] - 2026-11-28
 
 - **Stable v0.8:** Promote the in-game-tested v0.8-beta.10 refactor, with no additional gameplay changes.

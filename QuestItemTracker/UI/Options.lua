@@ -187,7 +187,7 @@ local function CreateOptionsPanel()
     if not UIParent or type(CreateFrame) ~= "function" then return nil end
 
     local panel = CreateFrame("Frame", "QITOptionsPanel", UIParent)
-    panel:SetSize(360, 480)
+    panel:SetSize(360, 420)
     RestoreOptionsPanelPosition(panel)
     panel:SetFrameStrata("DIALOG")
     panel:EnableMouse(true)
@@ -291,40 +291,34 @@ local function CreateOptionsPanel()
 
     local entries = {
         {
-            key = "filterByFaction", label = "Only show my faction quests", y = -102,
-            help = "Show your faction and neutral quests. Hide quests explicitly "
-                .. "restricted to the other faction; active quests remain visible.",
-        },
-        {
-            key = "showIDs", label = "Show IDs", y = -163,
+            key = "showIDs", label = "Show IDs", y = -103,
             help = "On stock WoW, show item and spell IDs on tooltips and "
                 .. "quest IDs in QITF's quest lists. When another UI handles "
                 .. "IDs, use that UI's settings instead.",
         },
         {
-            key = "showQuestLevels", label = "Show quest levels", y = -230,
+            key = "showQuestLevels", label = "Show quest levels", y = -170,
             help = "Show each quest's level next to its name.",
         },
         {
-            key = "showInventoryBreakdown", label = "Show bag / bank breakdown", y = -266,
+            key = "showInventoryBreakdown", label = "Show bag / bank breakdown", y = -206,
             help = "Show the number of copies in your bags and bank alongside the total.",
         },
         {
-            key = "showTurnInDetails", label = "Show turn-in NPC and zone", y = -338,
+            key = "showTurnInDetails", label = "Show turn-in NPC and zone", y = -278,
             help = "Show the quest-finisher name and zone from QuestieDB, when known. "
                 .. "No waypoints are created.",
         },
         {
-            key = "showTurnInCoordinates", label = "Show turn-in coordinates", y = -374,
+            key = "showTurnInCoordinates", label = "Show turn-in coordinates", y = -314,
             help = "Display known coordinates when turn-in information is enabled. "
                 .. "Off by default.",
         },
     }
     local headings = {
-        { title = "FACTION", y = -84 },
-        { title = "IDENTIFIERS", y = -143 },
-        { title = "TOOLTIP DISPLAY", y = -208 },
-        { title = "TURN-IN INFORMATION", y = -316 },
+        { title = "IDENTIFIERS", y = -83 },
+        { title = "TOOLTIP DISPLAY", y = -148 },
+        { title = "TURN-IN INFORMATION", y = -256 },
     }
     for _, heading in ipairs(headings) do
         local label = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")

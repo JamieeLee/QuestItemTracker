@@ -507,18 +507,21 @@ end
 assert(matchedIcon,'minimap button must use the approved QITF FOREVER badge')
 local checks={}
 for _, f in ipairs(frames) do if f.kind=='CheckButton' then checks[#checks+1]=f end end
-assert(#checks==6,'expected six settings switches')
-assert(checks[1]:GetChecked(),'faction filter should be enabled by default')
-assert(not checks[2]:GetChecked(),'IDs must be hidden by default')
-assert(checks[3]:GetChecked() and checks[4]:GetChecked(),
+assert(#checks==5,'expected five settings switches; faction filtering is automatic')
+assert(QuestItemTrackerDB.settings.filterByFaction==nil, 'faction option must not be saved')
+for _, f in ipairs(frames) do
+  assert(not (f.kind=='FontString' and f.parent==panel and f.text=='FACTION'),
+    'unused FACTION settings heading should be removed')
+end
+assert(not checks[1]:GetChecked(),'IDs must be hidden by default')
+assert(checks[2]:GetChecked() and checks[3]:GetChecked(),
   'levels and bag/bank counts should be enabled by default')
-assert(checks[5]:GetChecked(),'turn-in name and zone should be on by default')
-assert(not checks[6]:GetChecked(),'turn-in coordinates should be off by default')
+assert(checks[4]:GetChecked(),'turn-in name and zone should be on by default')
+assert(not checks[5]:GetChecked(),'turn-in coordinates should be off by default')
 
 -- Every setting explains its purpose when hovered, without technical jargon.
 -- The expanded hit area lets players hover (and click) on the label as well.
 local expectedHelps={
-  {'Only show my faction quests','other faction'},
   {'Show IDs','item and spell IDs'},
   {'Show quest levels','quest'},
   {'Show bag / bank breakdown','bags and bank'},
@@ -560,14 +563,14 @@ assert(singleTurnIn:find('Brewmaster Test',1,true)
   'single quest must show complete finisher name and zone')
 assert(not singleTurnIn:find('(42.5, 67.2)',1,true),
   'turn-in coordinates should be off by default')
-checks[6]:SetChecked(true); checks[6].scripts.OnClick(checks[6])
+checks[5]:SetChecked(true); checks[5].scripts.OnClick(checks[5])
 assert(tooltip(43000):find('(42.5, 67.2)',1,true),
   'turn-in coordinates should appear when enabled')
-checks[6]:SetChecked(false); checks[6].scripts.OnClick(checks[6])
 checks[5]:SetChecked(false); checks[5].scripts.OnClick(checks[5])
+checks[4]:SetChecked(false); checks[4].scripts.OnClick(checks[4])
 assert(not tooltip(43000):find('Turn in:',1,true),
   'turn-in details toggle must hide name and zone')
-checks[5]:SetChecked(true); checks[5].scripts.OnClick(checks[5])
+checks[4]:SetChecked(true); checks[4].scripts.OnClick(checks[4])
 
 
 -- Long names must wrap at the NPC/zone boundary instead of ellipsizing
@@ -710,8 +713,8 @@ end
 assert(pinController, 'independent pin controller must be installed')
 -- Forever may return 1/nil from GetChecked. Test the real checkbox path
 -- instead of only writing SavedVariables by hand.
-checks[2].GetChecked=function(self) return self.checked and 1 or nil end
-checks[2]:SetChecked(true);checks[2].scripts.OnClick(checks[2])
+checks[1].GetChecked=function(self) return self.checked and 1 or nil end
+checks[1]:SetChecked(true);checks[1].scripts.OnClick(checks[1])
 assert(QuestItemTrackerDB.settings.showIDs==true,
   'Forever checked value 1 must save Show IDs as true')
 local beforePin=tooltip(4894)
@@ -720,7 +723,7 @@ assert(beforePin:find('Item ID: 4894',1,true)
   'Show IDs on must render QITF identifiers')
 -- The original tooltip was captured while IDs were ON. Switching them OFF
 -- before Shift pinning must still remove the technical ID rows in the pin.
-checks[2]:SetChecked(false);checks[2].scripts.OnClick(checks[2])
+checks[1]:SetChecked(false);checks[1].scripts.OnClick(checks[1])
 assert(QuestItemTrackerDB.settings.showIDs==false,
   'Forever unchecked value nil must save Show IDs as false')
 -- Simulate a custom bag UI whose native tooltip stops receiving OnUpdate.
@@ -803,7 +806,7 @@ assert(pinOutput and pinOutput:find('successes=1',1,true)
 cursorX,cursorY=100,500
 -- Shift already held BEFORE item hover must pin on the item callback too.
 -- When Show IDs is enabled, the pinned view must include those same IDs.
-checks[2]:SetChecked(true);checks[2].scripts.OnClick(checks[2])
+checks[1]:SetChecked(true);checks[1].scripts.OnClick(checks[1])
 shiftDown=true
 tooltip(4894)
 assert(pinned:IsShown(),'holding Shift before hover must pin immediately')
@@ -814,7 +817,7 @@ assert(pinWithIDs:find('Item ID: 4894',1,true)
 shiftDown=false
 pinController.scripts.OnUpdate(pinController,0.2)
 assert(not pinned:IsShown(),'release after immediate pin must work')
-checks[2]:SetChecked(false);checks[2].scripts.OnClick(checks[2])
+checks[1]:SetChecked(false);checks[1].scripts.OnClick(checks[1])
 GameTooltip.scripts.OnUpdate=oldTooltipUpdate
 
 -- The active UI owns any technical-ID rows that it adds. QITF's
@@ -865,7 +868,7 @@ assert(_G.GameTooltipTextLeft3:GetText()=='ItemID'
 assert(nativeHeightChanges==beforeNativeHeight,
   'QITF must not call SetHeight on shared tooltip FontStrings')
 
-checks[2]:SetChecked(true);checks[2].scripts.OnClick(checks[2])
+checks[1]:SetChecked(true);checks[1].scripts.OnClick(checks[1])
 a,b,c,d=withExternalIDs(4894)
 assert(a:GetText()=='ItemID' and b:GetText()=='4894'
   and c:GetText()=='IconID' and d:GetText()=='132919',
@@ -875,13 +878,13 @@ assert(a:GetHeight()==14 and c:GetHeight()==14,
 local ownIDs=table.concat(GameTooltip.lines,'\n')
 assert(ownIDs:find('Item ID: 4894',1,true),'QIT item ID did not follow unified option')
 assert(ownIDs:find('Quest ID: 821',1,true),'quest ID did not follow unified option')
-checks[2]:SetChecked(false);checks[2].scripts.OnClick(checks[2])
+checks[1]:SetChecked(false);checks[1].scripts.OnClick(checks[1])
 -- The UI-provider contract: an exposed ID-handling capability gets the
 -- entire ID presentation, QITF's option is disabled, and no native tooltip
 -- line is edited. Removing that UI restores the player's saved QITF choice.
 _G.EllesmereUI = {SpellIDOn=function() return true end}
 panel:Hide();panel:Show()
-assert(checks[2]:IsEnabled()==false and not checks[2]:GetChecked(),
+assert(checks[1]:IsEnabled()==false and not checks[1]:GetChecked(),
   'external ID provider must disable and uncheck QITF Show IDs')
 local handledLabel
 for _, f in ipairs(frames) do
@@ -891,8 +894,8 @@ for _, f in ipairs(frames) do
   end
 end
 assert(handledLabel,'external ID provider must be indicated as Handled by UI')
-checks[2]:SetChecked(true)
-checks[2].scripts.OnClick(checks[2])
+checks[1]:SetChecked(true)
+checks[1].scripts.OnClick(checks[1])
 assert(QuestItemTrackerDB.settings.showIDs==false,
   'a disabled Show IDs checkbox must not change saved preferences')
 local externalBefore=nativeHeightChanges
@@ -911,7 +914,7 @@ assert(table.concat(GameTooltip.lines,'\n')=='Arcane Shot',
   'a UI provider must disable QITF-generated stock spell identifiers')
 _G.EllesmereUI=nil
 panel:Hide();panel:Show()
-assert(checks[2]:IsEnabled()==true and not checks[2]:GetChecked(),
+assert(checks[1]:IsEnabled()==true and not checks[1]:GetChecked(),
   'stock UI must restore working QITF ID switch and saved state')
 -- This toggle changes only tooltip presentation, never quest-matching logic.
 local clean=tooltip(4894)
@@ -985,7 +988,7 @@ assert(table.concat(GameTooltip.lines,'\n')=='Arcane Shot',
   'Show IDs off must not add a spell ID')
 assert(not tooltip(4894):find('FUTURE QUEST',1,true),
   'redundant future quest labels should remain hidden')
-checks[2]:SetChecked(true);checks[2].scripts.OnClick(checks[2])
+checks[1]:SetChecked(true);checks[1].scripts.OnClick(checks[1])
 local detailed=tooltip(4894)
 assert(detailed:find('Quest ID: 821',1,true),'quest ID setting failed')
 assert(not detailed:find('NEEDED NOW',1,true),
@@ -1022,7 +1025,7 @@ DEFAULT_CHAT_FRAME.AddMessage=originalChat
 assert(itemSafe and spellSafe,'native ID callback errors must never escape into the UI')
 assert(#tooltipErrors==1 and tooltipErrors[1]:find('Tooltip error',1,true),
   'native tooltip errors should be reported only once')
-for _,i in ipairs({3,4}) do
+for _,i in ipairs({2,3}) do
  checks[i]:SetChecked(false);checks[i].scripts.OnClick(checks[i])
 end
 local compact=tooltip(4894)

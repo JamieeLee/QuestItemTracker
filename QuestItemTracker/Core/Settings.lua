@@ -42,7 +42,6 @@ local DEFAULT_SETTINGS = {
     showIDs = false,
     showQuestLevels = true,
     showInventoryBreakdown = true,
-    filterByFaction = true,
     showTurnInDetails = true,
     showTurnInCoordinates = false,
 }
@@ -91,7 +90,7 @@ local function MasksIntersect(a, b)
 end
 
 local function QuestMatchesPlayerFaction(questID, activeMap)
-    if not SettingEnabled("filterByFaction") then return true end
+    -- The opposing-faction filter is permanent. Ignore legacy saved overrides.
     -- A currently accepted quest is always relevant, even if its DB flags lag.
     if activeMap and activeMap[questID] then return true end
 
