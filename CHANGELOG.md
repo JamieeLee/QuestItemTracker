@@ -7,6 +7,7 @@ Release history for **Quest Item Tracker Forever (QIT)**, newest first.
 - **Quest-item requirements:** Correct QuestieDB objective parsing so icon IDs are never mistaken for required quantities. Show numerical Have/Need progress only when a valid live quest objective supplies the requirement.
 - **Quest history:** Treat incomplete or malformed quest-log entries as unreliable. Preserve previously active quests and suppress SAFE TO DELETE advice until current quest status can be verified.
 - **Bag and bank counts:** Display unknown carried quantities instead of assuming missing stack information means one item. Reject invalid container sizes and failed slot reads; preserve verified bank snapshots without producing inaccurate combined totals.
+- **Inventory display:** Replace the bag/bank checkbox with Bags + Bank (default), Bags only, and Hide counts. Map the old disabled breakdown to Bags only; preserve bank snapshots, quest Have/Need progress, and retention decisions for all display modes.
 - **Objective matching:** Support both "Item: 3/8" and "3/8 Item" formats with exact item-name matching.
 - **Turn-in details:** Make every known destination accessible for quests with multiple finishers, including items associated with a single quest.
 - **Tooltip styling:** Give secondary turn-in details a subtle 1px aged-gold border matching the 2px Shift-pinned panel border.

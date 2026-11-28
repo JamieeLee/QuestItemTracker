@@ -13,11 +13,11 @@ QITF requires the standalone **[QuestieDB](https://www.curseforge.com/wow/addons
 - **Broad quest-item detection:** Recognizes collection objectives, quest-starting items, quest-giver-supplied items, required source items, and spell-use items. Event references are distinguished from confirmed requirements.
 - **Character-aware results:** Automatically excludes quests restricted to another faction, race, or class. Unrestricted, unknown-restriction, and already-accepted quests remain visible.
 - **Automatic quest history:** Maintains character-specific active/completed quest records and repeatable-quest context without manual imports.
-- **Bag and bank counts:** Separates carried quantities from live personal-bank counts and last-verified **cached** bank quantities. Cached values include a last-checked time.
+- **Inventory display:** Choose **Bags + Bank** (default), **Bags only**, or **Hide counts**. Personal-bank snapshots continue to update in all modes; cached bank values include a last-checked time when visible.
 - **Turn-in locations:** Shows known NPC/object finishers and zones. Groups related faction turn-ins without losing their distinct destinations.
 - **Shift-pinned details:** Hold **Shift** while hovering a quest item to keep its information open in a separate interactive panel. Hover a quest row to inspect additional turn-in locations.
 - **Optional TomTom integration:** When TomTom is enabled and compatible position data is available, QITF can show a read-only **Closest (continent)** turn-in hint for grouped faction quests. It never changes navigation waypoints.
-- **Minimal settings:** Five options, a movable minimap button, and a small required-dependency status light. Unrelated items are left alone. No slash commands are required for normal use.
+- **Minimal settings:** Four checkboxes and a compact three-choice inventory selector, a movable minimap button, and a small required-dependency status light. Unrelated items are left alone. No slash commands are required for normal use.
 
 ## Understanding the recommendations
 
@@ -74,11 +74,11 @@ Click the movable book icon by the minimap to open QITF settings.
 | --- | --- |
 | Show IDs | Off |
 | Show quest levels | On |
-| Show bag and bank counts | On |
+| Inventory display | Bags + Bank (or Bags only, Hide counts) |
 | Show turn-in locations | On |
 | Show coordinates | Off |
 
-Settings save automatically. The settings window remembers its position, and **Reset defaults** restores its standard options and placement.
+Settings save automatically. The inventory choice only controls summary visibility: it never removes bank snapshots, changes KEEP/DELETE advice, or hides live quest objective **Have/Need** progress. Existing players who disabled the old bag/bank breakdown start in **Bags only**. The settings window remembers its position, and **Reset defaults** restores its standard options and placement.
 
 On stock WoW, **Show IDs** adds QITF-owned item, spell, and relevant quest IDs. When the supported EllesmereUI ID handler is detected, its own controls take precedence and QITF displays **Handled by UI**. QITF does not rewrite, hide, or resize another addon's tooltip text.
 

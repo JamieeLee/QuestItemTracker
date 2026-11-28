@@ -41,10 +41,22 @@ end
 local DEFAULT_SETTINGS = {
     showIDs = false,
     showQuestLevels = true,
-    showInventoryBreakdown = true,
+    inventoryDisplay = "all",
     showTurnInDetails = true,
     showTurnInCoordinates = false,
 }
+-- Migrate the old checked/unchecked bank-breakdown preference without
+-- unexpectedly hiding a player's carried count. Invalid values fail to default.
+local function InventoryDisplayMode()
+    local settings = S.DB and S.DB.settings or {}
+    local mode = settings.inventoryDisplay
+    if mode == "all" or mode == "bags" or mode == "off" then return mode end
+    if settings.showInventoryBreakdown == false or settings.showInventoryBreakdown == 0 then
+        return "bags"
+    end
+    return "all"
+end
+
 local ExternalIDOwner
 local function SettingEnabled(key)
     -- When a UI supplies its own ID controls, its presentation takes
@@ -143,6 +155,7 @@ NS.defaults = DEFAULT_SETTINGS
 
 api.GetTooltipItem = GetTooltipItem
 api.SettingEnabled = SettingEnabled
+api.InventoryDisplayMode = InventoryDisplayMode
 -- ReloadUI itself is a game-wide command. For supported custom UIs we
 -- deliberately defer the *button* to their own settings, as a UI preference,
 -- not because those UIs prevent the game command from working.

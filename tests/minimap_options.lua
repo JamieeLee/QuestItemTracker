@@ -526,24 +526,32 @@ end
 assert(matchedIcon,'minimap button must use the approved QITF FOREVER badge')
 local checks={}
 for _, f in ipairs(frames) do if f.kind=='CheckButton' then checks[#checks+1]=f end end
-assert(#checks==5,'expected five settings switches; faction filtering is automatic')
+assert(#checks==4,'expected four switches and one three-choice inventory setting')
 assert(QuestItemTrackerDB.settings.filterByFaction==nil, 'faction option must not be saved')
 for _, f in ipairs(frames) do
   assert(not (f.kind=='FontString' and f.parent==panel and f.text=='FACTION'),
     'unused FACTION settings heading should be removed')
 end
 assert(not checks[1]:GetChecked(),'IDs must be hidden by default')
-assert(checks[2]:GetChecked() and checks[3]:GetChecked(),
-  'levels and bag/bank counts should be enabled by default')
-assert(checks[4]:GetChecked(),'turn-in name and zone should be on by default')
-assert(not checks[5]:GetChecked(),'turn-in coordinates should be off by default')
+assert(checks[2]:GetChecked(),'quest levels must be on by default')
+assert(checks[3]:GetChecked(),'turn-in details must be on by default')
+assert(not checks[4]:GetChecked(),'coordinates must be off by default')
+local inventoryButtons={}
+for _, f in ipairs(frames) do
+  if f.parent==panel and f.inventoryDisplayMode then
+    inventoryButtons[f.inventoryDisplayMode]=f
+  end
+end
+assert(inventoryButtons.all and inventoryButtons.bags and inventoryButtons.off,
+  'all three inventory display choices must be present')
+assert(inventoryButtons.all.text:find('ffffd17b',1,true),
+  'Bags + Bank must be selected by default')
 
 -- Every setting explains its purpose when hovered, without technical jargon.
 -- The expanded hit area lets players hover (and click) on the label as well.
 local expectedHelps={
   {'Show IDs','item and spell IDs'},
   {'Show quest levels','quest'},
-  {'Show bag and bank counts','carried and banked'},
   {'Show turn-in locations','quest-finisher'},
   {'Show coordinates','off by default'},
 }
@@ -582,14 +590,14 @@ assert(singleTurnIn:find('Brewmaster Test',1,true)
   'single quest must show complete finisher name and zone')
 assert(not singleTurnIn:find('(42.5, 67.2)',1,true),
   'turn-in coordinates should be off by default')
-checks[5]:SetChecked(true); checks[5].scripts.OnClick(checks[5])
+checks[4]:SetChecked(true); checks[4].scripts.OnClick(checks[4])
 assert(tooltip(43000):find('(42.5, 67.2)',1,true),
   'turn-in coordinates should appear when enabled')
-checks[5]:SetChecked(false); checks[5].scripts.OnClick(checks[5])
 checks[4]:SetChecked(false); checks[4].scripts.OnClick(checks[4])
+checks[3]:SetChecked(false); checks[3].scripts.OnClick(checks[3])
 assert(not tooltip(43000):find('Turn in:',1,true),
   'turn-in details toggle must hide name and zone')
-checks[4]:SetChecked(true); checks[4].scripts.OnClick(checks[4])
+checks[3]:SetChecked(true); checks[3].scripts.OnClick(checks[3])
 
 
 -- Long names must wrap at the NPC/zone boundary instead of ellipsizing
@@ -1076,6 +1084,80 @@ assert(not bankClosed:find('Bank: 0',1,true),
   'closed bank must not be presented as empty')
 assert(not bankClosed:find(' / Need ',1,true),
   'bank state must not fabricate unverified quest requirements')
+-- This must remain a display-only preference across live quest state,
+-- cached bank state, missing information, and character-scoped retention.
+local previousNum=C_QuestLog.GetNumQuestLogEntries
+local previousInfo=C_QuestLog.GetInfo
+local previousObjectives=C_QuestLog.GetQuestObjectives
+C_QuestLog.GetNumQuestLogEntries=function()return 1 end
+C_QuestLog.GetInfo=function()return {
+  questID=821,title="Chen's Empty Keg",level=15,isHeader=false,isComplete=false
+}end
+C_QuestLog.GetQuestObjectives=function(id)
+  if id==821 then return {{
+    type='item',text='Plainstrider Kidney: 3/8',numFulfilled=3,numRequired=8
+  }} end
+  return {}
+end
+local activeFull=tooltip(4894)
+assert(activeFull:find('Have 3 / Need 8',1,true),
+  'fixture must expose a verified live objective')
+assert(activeFull:find('NEEDED',1,true),
+  'fixture must be actively needed before changing display')
+local character=QuestItemTrackerDB.characters[QuestItemTrackerDB.activeCharacterKey]
+local bankRecord=character and character.bankSnapshot and character.bankSnapshot.payload
+assert(bankRecord, 'fixture must contain a verified bank snapshot')
+for _,mode in ipairs({'bags','off','all'}) do
+  inventoryButtons[mode].scripts.OnClick(inventoryButtons[mode])
+  local lines=tooltip(4894)
+  assert(lines:find('Have 3 / Need 8',1,true)
+    and lines:find('NEEDED',1,true),
+    'inventory mode '..mode..' changed quest progress or NEEDED advice')
+  assert(character.bankSnapshot.payload==bankRecord,
+    'inventory mode '..mode..' modified the saved bank cache')
+  if mode=='bags' then
+    assert(lines:find('Carrying 3',1,true)
+      and not lines:find('Bank:',1,true)
+      and not lines:find('Bank last checked:',1,true),
+      'Bags only must never leak cached bank details')
+  elseif mode=='off' then
+    assert(not lines:find('Carrying',1,true)
+      and not lines:find('Bank:',1,true)
+      and not lines:find('Bank last checked:',1,true),
+      'Hide counts leaked bag or bank summary')
+  else
+    assert(lines:find('Carrying 3  (Bank: 2 cached | Est. owned: 5)',1,true)
+      and lines:find('Bank last checked:',1,true),
+      'Bags + Bank did not restore cached bank details')
+  end
+end
+C_QuestLog.GetNumQuestLogEntries=previousNum
+C_QuestLog.GetInfo=previousInfo
+C_QuestLog.GetQuestObjectives=previousObjectives
+-- Old unchecked setting hid the breakdown but not carrying; preserve that.
+QuestItemTrackerDB.settings.inventoryDisplay=nil
+QuestItemTrackerDB.settings.showInventoryBreakdown=false
+panel:Hide();panel:Show()
+assert(inventoryButtons.bags.text:find('ffffd17b',1,true),
+  'old disabled inventory breakdown must select Bags only')
+local legacyLines=tooltip(4894)
+assert(legacyLines:find('Carrying 3',1,true)
+  and not legacyLines:find('Bank:',1,true),
+  'old disabled inventory display changed its carried-only behavior')
+inventoryButtons.all.scripts.OnClick(inventoryButtons.all)
+assert(QuestItemTrackerDB.settings.showInventoryBreakdown==nil
+  and QuestItemTrackerDB.settings.inventoryDisplay=='all',
+  'new choice must retire the legacy SavedVariables key')
+local beforeHide=tooltip(4894)
+inventoryButtons.off.scripts.OnClick(inventoryButtons.off)
+local afterHide=tooltip(4894)
+for _,message in ipairs({'KEEP','SAFE TO DELETE','NEEDED'}) do
+  assert((beforeHide:find(message,1,true)~=nil)==
+      (afterHide:find(message,1,true)~=nil),
+    'hiding inventory changed item retention decision: '..message)
+end
+-- Re-enable full presentation before the rest of the regression suite.
+inventoryButtons.all.scripts.OnClick(inventoryButtons.all)
 bankWindowOpen=true
 assert(tooltip(6948)=='','ordinary item must not have IDs when off')
 GameTooltip:ClearLines()
@@ -1122,16 +1204,15 @@ DEFAULT_CHAT_FRAME.AddMessage=originalChat
 assert(itemSafe and spellSafe,'native ID callback errors must never escape into the UI')
 assert(#tooltipErrors==1 and tooltipErrors[1]:find('Tooltip error',1,true),
   'native tooltip errors should be reported only once')
-for _,i in ipairs({2,3}) do
- checks[i]:SetChecked(false);checks[i].scripts.OnClick(checks[i])
-end
+checks[2]:SetChecked(false);checks[2].scripts.OnClick(checks[2])
+inventoryButtons.bags.scripts.OnClick(inventoryButtons.bags)
 local compact=tooltip(4894)
 assert(not compact:find('(Level 15)',1,true),'level-off setting failed')
-assert(not compact:find('Bags:',1,true),'breakdown-off setting failed')
+assert(not compact:find('Bank:',1,true),'Bags only must hide bank information')
 assert(not compact:find(' / Need ',1,true),
   'compact quest mode must not invent numeric requirements')
 assert(compact:find('Carrying 3',1,true),
-  'compact inventory must retain carried quantity')
+  'Bags only must retain carried quantity')
 assert(QuestItemTrackerDB.settings.showIDs==true,'unified setting not persisted')
 button.scripts.OnClick(button,'LeftButton')
 assert(not panel:IsShown(),'minimap click did not close settings')
@@ -1153,7 +1234,10 @@ assert(table.concat(GameTooltip.lines,'\n')=='Arcane Shot',
   'reset must hide stock spell identifiers too')
 assert(restored:find('(Level 15)',1,true),'reset did not show quest levels')
 assert(restored:find('Carrying 3  (Bank: 2 | Owned: 5)',1,true),
-  'reset must restore current inventory breakdown')
+  'reset must restore Bags + Bank')
+assert(QuestItemTrackerDB.settings.inventoryDisplay=='all'
+  and QuestItemTrackerDB.settings.showInventoryBreakdown==nil,
+  'reset must select Bags + Bank and clear the retired setting')
 assert(not restored:find('FUTURE QUEST',1,true),'reset did not hide future labels')
 assert(restored:find('LOW-LEVEL QUESTS',1,true),'reset did not keep low-level group')
 -- Cursor drag follows the minimap rim live, and the direction persists.

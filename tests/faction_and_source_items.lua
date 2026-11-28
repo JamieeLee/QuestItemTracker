@@ -198,7 +198,7 @@ for _,f in ipairs(frames) do if f.name=='QITOptionsPanel' then panel=f end end
 assert(panel and panel:IsShown(),'settings panel missing')
 local checks={}
 for _,f in ipairs(frames) do if f.kind=='CheckButton' then checks[#checks+1]=f end end
-assert(#checks==5,'faction filtering is automatic: expected 5 settings switches, got '..#checks)
+assert(#checks==4,'faction filtering is automatic: expected 4 switches plus inventory mode, got '..#checks)
 assert(QuestItemTrackerDB.settings.filterByFaction==nil,'old faction checkbox preference must be cleared during migration')
 -- A player upgrading from an older version might have disabled the old toggle.
 -- The legacy SavedVariables preference must not restore opposing-faction quests.

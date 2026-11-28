@@ -8,6 +8,7 @@ local SafeCall = assert(api.SafeCall, "QIT load order: SafeCall")
 local AddonVersion = assert(api.AddonVersion, "QIT load order: AddonVersion")
 local QuestieDBReady = assert(api.QuestieDBReady, "QIT load order: QuestieDBReady")
 local SettingEnabled = assert(api.SettingEnabled, "QIT load order: SettingEnabled")
+local InventoryDisplayMode = assert(api.InventoryDisplayMode, "QIT load order: InventoryDisplayMode")
 local ExternalIDOwner = assert(api.ExternalIDOwner, "QIT load order: ExternalIDOwner")
 local ExternalReloadOwner = assert(api.ExternalReloadOwner, "QIT load order: ExternalReloadOwner")
 local DEFAULT_SETTINGS = assert(NS.defaults)
@@ -301,10 +302,6 @@ local function CreateOptionsPanel()
             help = "Show each quest's level next to its name.",
         },
         {
-            key = "showInventoryBreakdown", label = "Show bag and bank counts", y = -206,
-            help = "Show carried and banked quantities separately. Bank counts are labeled cached when the bank is closed.",
-        },
-        {
             key = "showTurnInDetails", label = "Show turn-in locations", y = -278,
             help = "Show known quest-finisher NPCs and zones from QuestieDB. No waypoints are created.",
         },
@@ -326,6 +323,64 @@ local function CreateOptionsPanel()
             label:SetTextColor(0.82, 0.65, 0.38, 1)
         end
     end
+    -- One account-wide preference with three explicit choices.
+    -- Native buttons work on Forever without a dropdown or extra saved toggles.
+    local inventoryHeading = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    inventoryHeading:SetPoint("TOPLEFT", panel, "TOPLEFT", 26, -205)
+    inventoryHeading:SetText("Inventory display")
+
+    local inventoryModes = {
+        {key="all", label="Bags + Bank", x=23, width=115,
+            help="Show carried and banked quantities. Closed-bank counts are cached and may be stale."},
+        {key="bags", label="Bags only", x=145, width=86,
+            help="Show carried quantities only. Bank snapshots continue updating invisibly."},
+        {key="off", label="Hide counts", x=238, width=99,
+            help="Hide the inventory summary. Quest Have/Need progress and item advice remain visible."},
+    }
+    local function RefreshInventoryControls()
+        local selected = InventoryDisplayMode()
+        for _, mode in ipairs(inventoryModes) do
+            local control = mode.button
+            if control then
+                if selected == mode.key then
+                    if type(control.LockHighlight) == "function" then control:LockHighlight() end
+                else
+                    if type(control.UnlockHighlight) == "function" then control:UnlockHighlight() end
+                end
+                -- The selected choice stays gold even when the client's
+                -- button template does not support highlight locking.
+                control:SetText(selected == mode.key
+                    and ("|cffffd17b" .. mode.label .. "|r") or mode.label)
+            end
+        end
+    end
+    for _, mode in ipairs(inventoryModes) do
+        local control = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+        control:SetSize(mode.width, 24)
+        control:SetPoint("TOPLEFT", panel, "TOPLEFT", mode.x, -222)
+        control.inventoryDisplayMode = mode.key
+        control:SetScript("OnClick", function()
+            S.DB.settings.inventoryDisplay = mode.key
+            S.DB.settings.showInventoryBreakdown = nil -- retire old checkbox
+            RefreshInventoryControls()
+        end)
+        control:SetScript("OnEnter", function(self)
+            if not GameTooltip or type(GameTooltip.SetOwner) ~= "function"
+                or type(GameTooltip.SetText) ~= "function"
+                or type(GameTooltip.AddLine) ~= "function" then return end
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText("Inventory display: " .. mode.label, 0.92, 0.77, 0.49)
+            GameTooltip:AddLine(mode.help, 0.95, 0.95, 0.95, true)
+            GameTooltip:Show()
+        end)
+        control:SetScript("OnLeave", function(self)
+            if GameTooltip and type(GameTooltip.GetOwner) == "function"
+                and GameTooltip:GetOwner() == self then GameTooltip:Hide() end
+        end)
+        mode.button = control
+    end
+    RefreshInventoryControls()
+
     local checkboxes = {}
     local idControl
     local function RefreshIDControl()
@@ -401,12 +456,14 @@ local function CreateOptionsPanel()
     reset:SetText("Reset defaults")
     reset:SetScript("OnClick", function()
         for key, value in pairs(DEFAULT_SETTINGS) do S.DB.settings[key] = value end
+        S.DB.settings.showInventoryBreakdown = nil
         S.DB.settings.optionsPanelPosition = nil
         RestoreOptionsPanelPosition(panel)
         for _, row in ipairs(checkboxes) do
             row.frame:SetChecked(SettingEnabled(row.key))
         end
         RefreshIDControl()
+        RefreshInventoryControls()
     end)
 
     -- Keep reload beside Reset rather than routing through another UI's menu.
@@ -473,6 +530,7 @@ local function CreateOptionsPanel()
         end
         RefreshIDControl()
         RefreshReloadControl()
+        RefreshInventoryControls()
     end)
     panel:Hide()
     optionsPanel = panel

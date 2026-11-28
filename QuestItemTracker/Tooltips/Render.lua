@@ -27,6 +27,7 @@ local RecordItem = assert(api.RecordItem, "QIT load order: RecordItem")
 local AssessItemRetention = assert(api.AssessItemRetention, "QIT load order: AssessItemRetention")
 local GetTooltipItem = assert(api.GetTooltipItem, "QIT load order: GetTooltipItem")
 local SettingEnabled = assert(api.SettingEnabled, "QIT load order: SettingEnabled")
+local InventoryDisplayMode = assert(api.InventoryDisplayMode, "QIT load order: InventoryDisplayMode")
 local QuestMatchesPlayerEligibility = assert(api.QuestMatchesPlayerEligibility, "QIT load order: QuestMatchesPlayerEligibility")
 local QuestTurnInDetails = assert(api.QuestTurnInDetails, "QIT load order: QuestTurnInDetails")
 local ClosestFactionTurnIn = assert(api.ClosestFactionTurnIn, "QIT load order: ClosestFactionTurnIn")
@@ -155,7 +156,7 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
     end
     -- The pinned panel reuses this compact summary. Only carried items
     -- contribute to quest progress; a closed bank is not an empty bank.
-    if SettingEnabled("showInventoryBreakdown") then
+    if InventoryDisplayMode() == "all" then
         if bankVisible then
             local owned = carryingReliable and (" | Owned: " .. (bags + bank)) or ""
             AddCapturedLine("Carrying " .. carryingText .. "  (Bank: " .. bank
@@ -170,9 +171,11 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
             AddCapturedLine("Carrying " .. carryingText .. "  (Bank: not checked)",
                 0.75, 0.9, 0.75)
         end
-    else
+    elseif InventoryDisplayMode() == "bags" then
         AddCapturedLine("Carrying " .. carryingText, 0.75, 0.9, 0.75)
     end
+    -- Hide counts changes presentation only. Scans, quest progress and
+    -- KEEP/DELETE logic are identical for all three choices.
 
     local recommendation, recommendationColor, retentionKind = AssessItemRetention(matches, activeMap)
     -- Before the index completes OR while the live quest log is unreadable,

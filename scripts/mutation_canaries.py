@@ -21,6 +21,22 @@ class Canary:
 
 CASES = [
     Canary(
+        "hidden inventory leaks carrying summary",
+        "QuestItemTracker/Tooltips/Render.lua",
+        'elseif InventoryDisplayMode() == "bags" then',
+        'elseif InventoryDisplayMode() == "bags" or InventoryDisplayMode() == "off" then',
+        "tests/minimap_options.lua",
+        "Hide counts leaked bag or bank summary",
+    ),
+    Canary(
+        "Bags only leaks cached-bank details",
+        "QuestItemTracker/Tooltips/Render.lua",
+        'if InventoryDisplayMode() == "all" then',
+        'if InventoryDisplayMode() ~= "off" then',
+        "tests/minimap_options.lua",
+        "Bags only must never leak cached bank details",
+    ),
+    Canary(
         "race-specific filter bypassed on same faction",
         "QuestItemTracker/Core/Settings.lua",
         "and not MasksIntersect(requiredRaces, raceMask) then",
