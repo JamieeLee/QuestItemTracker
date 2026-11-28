@@ -240,7 +240,7 @@ local function CreateOptionsPanel()
     end
     local subTitle = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     subTitle:SetPoint("TOPLEFT", panel, "TOPLEFT", 18, -58)
-    subTitle:SetText("Settings save automatically")
+    subTitle:SetText("Changes save automatically")
     if type(subTitle.SetTextColor) == "function" then
         subTitle:SetTextColor(0.79, 0.75, 0.67, 1)
     end

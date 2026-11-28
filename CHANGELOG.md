@@ -6,7 +6,7 @@ All notable changes to **Quest Item Tracker Forever (QIT)** are recorded **in th
 
 ## [0.8.1-beta.2] - 2026-11-28
 
-- **Settings polish:** Shorten the subtitle and control labels to "Settings save automatically", "Show bag and bank counts", "Show turn-in locations", and "Show coordinates". Clarify hover descriptions without adding new controls.
+- **Settings polish:** Shorten the subtitle and control labels to "Changes save automatically", "Show bag and bank counts", "Show turn-in locations", and "Show coordinates". Clarify hover descriptions without adding new controls.
 - **Footer alignment:** Center the contextual reload hint above its own button and abbreviate the EllesmereUI delegation message; keep the disabled-state safeguard and /reload alternative.
 - **Cruft cleanup:** Remove the obsolete faction-toggle preference during SavedVariables initialization, update both READMEs to match the current five-option UI and cached-bank behavior, and remove outdated version-specific documentation headings.
 - **Regression coverage:** Make the options-version mock derive from TOC metadata instead of a stale hardcoded beta; check new labels, help, footer anchor, and legacy faction-setting migration.

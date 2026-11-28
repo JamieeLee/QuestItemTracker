@@ -337,7 +337,7 @@ assert(panel and panel:IsShown(),'minimap button did not open settings')
 assert(panel.w==360 and panel.h==420,'settings panel dimensions unexpectedly changed')
 local savedLabel
 for _,f in ipairs(frames) do
-  if f.kind=='FontString' and f.parent==panel and f.text=='Settings save automatically' then
+  if f.kind=='FontString' and f.parent==panel and f.text=='Changes save automatically' then
     savedLabel=f; break
   end
 end
