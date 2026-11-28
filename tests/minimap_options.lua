@@ -369,6 +369,59 @@ for _,f in ipairs(panelTextures) do
 end
 assert(hasWarmTrim and hasCharcoal and hasQuietBand and hasGoldStripe,
   'default settings frame needs warm gold trim, charcoal base, and quiet title accent')
+-- The approved visual pass adds exactly two quiet bronze rules with a
+-- five-strip diamond at the center of each. Check geometry and spacing, not
+-- just whether CreateTexture succeeded; the native WoW client has no CSS.
+local rails,diamonds={},{}
+for _,f in ipairs(frames) do
+  if f.kind=='Texture' and f.parent==panel and f.h==1 and f.points[1] then
+    local p=f.points[1]
+    if f.w==145 and p[1]=='TOPLEFT' and p[2]==panel and p[3]=='TOPLEFT' then
+      rails[#rails+1]={frame=f,x=p[4],y=p[5]}
+    elseif (f.w==2 or f.w==4 or f.w==6) and p[1]=='TOP'
+        and p[2]==panel and p[3]=='TOPLEFT' and p[4]==180 then
+      diamonds[#diamonds+1]={frame=f,y=p[5]}
+    end
+  end
+end
+assert(#rails==4 and #diamonds==10,
+  'section polish must use only two dividers with two rails and one diamond each')
+for _,top in ipairs({138,254}) do
+  for _,startX in ipairs({25,190}) do
+    local found=false
+    for _,rail in ipairs(rails) do
+      if rail.x==startX and rail.y==-top then
+        local color=rail.frame.color
+        assert(color and color[1]>color[2] and color[2]>color[3]
+          and color[4]<0.75,
+          'divider line must be subtle translucent bronze')
+        found=true
+      end
+    end
+    assert(found,'divider rail misplaced at y='..top..', x='..startX)
+  end
+  local widths={2,4,6,4,2}
+  for row,width in ipairs(widths) do
+    local expectedY=-(top-2+row-1)
+    local found=false
+    for _,part in ipairs(diamonds) do
+      if part.y==expectedY and part.frame.w==width then
+        local color=part.frame.color
+        assert(color and color[1]>color[2] and color[2]>color[3],
+          'ornament must use muted gold, not a neon accent')
+        found=true
+      end
+    end
+    assert(found,'divider diamond strip missing at y='..expectedY)
+  end
+end
+local turnInHeading
+for _,f in ipairs(frames) do
+  if f.kind=='FontString' and f.parent==panel
+      and f.text=='TURN-IN INFORMATION' then turnInHeading=f end
+end
+assert(turnInHeading and turnInHeading.points[1][5]==-267,
+  'turn-in heading must sit below the second divider')
 local nativeClose=false
 for _,f in ipairs(frames) do
   if f.kind=='Button' and f.parent==panel and f.scripts.OnClick and
@@ -536,6 +589,8 @@ assert(not checks[1]:GetChecked(),'IDs must be hidden by default')
 assert(checks[2]:GetChecked(),'quest levels must be on by default')
 assert(checks[3]:GetChecked(),'turn-in details must be on by default')
 assert(not checks[4]:GetChecked(),'coordinates must be off by default')
+assert(checks[3].points[1][5]==-288 and checks[4].points[1][5]==-323,
+  'turn-in checkbox spacing must clear the divider without growing the panel')
 local inventoryButtons={}
 for _, f in ipairs(frames) do
   if f.parent==panel and f.inventoryDisplayMode then

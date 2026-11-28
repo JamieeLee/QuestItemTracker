@@ -290,6 +290,26 @@ local function CreateOptionsPanel()
     close:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -5, -5)
     close:SetScript("OnClick", function() panel:Hide() end)
 
+    -- Quiet bronze rules separate the three existing settings groups.
+    -- Five tiny color-texture strips form a gold diamond at each center.
+    -- No new media or client-specific texture rotation is required.
+    local function CreateSectionDivider(topInset)
+        for _, startX in ipairs({25, 190}) do
+            local rule = panel:CreateTexture(nil, "ARTWORK")
+            rule:SetSize(145, 1)
+            rule:SetPoint("TOPLEFT", panel, "TOPLEFT", startX, -topInset)
+            SetSolidColor(rule, 0.42, 0.30, 0.17, 0.65)
+        end
+        for row, width in ipairs({2, 4, 6, 4, 2}) do
+            local accent = panel:CreateTexture(nil, "ARTWORK")
+            accent:SetSize(width, 1)
+            accent:SetPoint("TOP", panel, "TOPLEFT", 180, -(topInset - 2 + row - 1))
+            SetSolidColor(accent, 0.72, 0.51, 0.23, 0.94)
+        end
+    end
+    CreateSectionDivider(138)
+    CreateSectionDivider(254)
+
     local entries = {
         {
             key = "showIDs", label = "Show IDs", y = -103,
@@ -302,18 +322,18 @@ local function CreateOptionsPanel()
             help = "Show each quest's level next to its name.",
         },
         {
-            key = "showTurnInDetails", label = "Show turn-in locations", y = -278,
+            key = "showTurnInDetails", label = "Show turn-in locations", y = -288,
             help = "Show known quest-finisher NPCs and zones from QuestieDB. No waypoints are created.",
         },
         {
-            key = "showTurnInCoordinates", label = "Show coordinates", y = -314,
+            key = "showTurnInCoordinates", label = "Show coordinates", y = -323,
             help = "Include known coordinates with turn-in locations. Requires Show turn-in locations; off by default.",
         },
     }
     local headings = {
         { title = "IDENTIFIERS", y = -83 },
         { title = "TOOLTIP DISPLAY", y = -148 },
-        { title = "TURN-IN INFORMATION", y = -256 },
+        { title = "TURN-IN INFORMATION", y = -267 },
     }
     for _, heading in ipairs(headings) do
         local label = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
