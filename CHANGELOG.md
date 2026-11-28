@@ -12,7 +12,8 @@ All notable changes to **Quest Item Tracker Forever (QIT)** are recorded **in th
 - **Turn-in detail access:** Even one quest with multiple finishers now exposes omitted locations in the existing hover and Shift-pinned details while keeping the normal tooltip compact.
 - **Active objective formats:** Recognize either "Item: 3/8" or "3/8 Item" while requiring an exact item name, never a substring of a similarly named reagent.
 - **Hardening:** Reject nonsensical or infinite container slot counts and failed per-slot bag/bank API calls rather than treating them as empty slots; preserve the last verified bank snapshot.
-- **Tests:** Exercise real-looking QuestieDB icon IDs, malformed live objectives and quest rows, temporary metadata failures, bank recovery, single-quest multi-destination details, and full existing mock/regression suites.
+- **Visual symmetry:** Give the secondary turn-in detail bubble a thin 1px aged-gold rim matching the 2px Shift-pinned panel, without changing hover, positioning, or available information.
+- **Tests:** Exercise real-looking QuestieDB icon IDs, malformed live objectives and quest rows, temporary metadata failures, bank recovery, single-quest multi-destination details, and full existing mock/regression suites; verify border color/weight and repeat randomized runs with mutation canaries.
 - **Development only:** This is an unreleased beta. Do not merge or publish without separate approval.
 
 ## [0.8.1] - 2026-11-28

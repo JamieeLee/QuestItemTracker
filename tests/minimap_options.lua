@@ -182,8 +182,8 @@ local function MockFrame(kind,name,parent)
   function f:SetMovable() end
   function f:RegisterForDrag() end
   function f:RegisterForClicks() end
-  function f:SetHeight() end
-  function f:SetWidth() end
+  function f:SetHeight(v) self.h=v end
+  function f:SetWidth(v) self.w=v end
   function f:SetAllPoints() end
   function f:SetTexture(texture) self.texture=texture end
   function f:SetVertexColor(r,g,b,a) self.vertexColor={r,g,b,a} end
@@ -784,6 +784,24 @@ assert(pinned.mouseEnabled==true,
   'pinned panel must accept mouse for quest-row hover')
 assert(bubble.mouseEnabled==false,
   'destination bubble must not steal hover from pinned quest rows')
+-- The subordinate Razorhide/turn-in detail bubble must echo the same aged
+-- gold tint, but with a thinner 1px rim, and the pinned parent stays 2px.
+local function validatePanelBorder(frame, thickness, label)
+  local count, horizontal, vertical=0,0,0
+  for _,f in ipairs(frames) do
+    if f.kind=='Texture' and f.parent==frame and f.color
+      and f.color[1]==0.63 and f.color[2]==0.47
+      and f.color[3]==0.26 and f.color[4]==0.9 then
+      count=count+1
+      if f.h==thickness then horizontal=horizontal+1 end
+      if f.w==thickness then vertical=vertical+1 end
+    end
+  end
+  assert(count==4 and horizontal==2 and vertical==2,
+    label..' must have four matching aged-gold border edges at '..thickness..'px')
+end
+validatePanelBorder(pinned,2,'Shift-pinned item panel')
+validatePanelBorder(bubble,1,'turn-in detail bubble')
 local pinPoint=pinned.points[#pinned.points]
 assert(pinPoint and pinPoint[2]==UIParent
     and (pinPoint[1]=='TOPLEFT' or pinPoint[1]=='TOPRIGHT'),
