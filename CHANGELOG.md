@@ -10,6 +10,7 @@ All notable changes to **Quest Item Tracker Forever (QIT)** are recorded **in th
 - **Quest history safety:** Non-header quest-log entries with invalid or missing IDs make the log unreliable, avoiding false reconciliation and deletion advice.
 - **Carried quantities:** Missing or invalid bag stack metadata no longer silently becomes a stack of one. Mark carrying unavailable; omit combined estimates and show unknown quest progress until item data recovers. Preserve verified bank values separately.
 - **Turn-in detail access:** Even one quest with multiple finishers now exposes omitted locations in the existing hover and Shift-pinned details while keeping the normal tooltip compact.
+- **Active objective formats:** Recognize either "Item: 3/8" or "3/8 Item" while requiring an exact item name, never a substring of a similarly named reagent.
 - **Hardening:** Reject nonsensical or infinite container slot counts and failed per-slot bag/bank API calls rather than treating them as empty slots; preserve the last verified bank snapshot.
 - **Tests:** Exercise real-looking QuestieDB icon IDs, malformed live objectives and quest rows, temporary metadata failures, bank recovery, single-quest multi-destination details, and full existing mock/regression suites.
 - **Development only:** This is an unreleased beta. Do not merge or publish without separate approval.

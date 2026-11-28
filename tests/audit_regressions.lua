@@ -132,6 +132,18 @@ activeObjectives[1001] = {{type='item',text='Iron Claw: 1/5',numRequired=5,numFu
 tooltip:clear();tooltip.callbacks.OnTooltipSetItem(tooltip)
 joined=table.concat(tooltip.lines,'\n')
 assert(joined:find('Have 1 / Need 5',1,true),'exact objective did not update required count')
+-- The Forever client can reverse the same objective wording: "1/6 Item".
+activeObjectives[1001] = {{type='item',text='1/6 Iron Claw',numRequired=6,numFulfilled=1}}
+tooltip:clear();tooltip.callbacks.OnTooltipSetItem(tooltip)
+joined=table.concat(tooltip.lines,'\n')
+assert(joined:find('Have 1 / Need 6',1,true),
+    'count-first objective wording did not match the exact item name')
+activeObjectives[1001] = {{type='item',text='1/99 Iron Claw Fragment',numRequired=99,numFulfilled=1}}
+tooltip:clear();tooltip.callbacks.OnTooltipSetItem(tooltip)
+joined=table.concat(tooltip.lines,'\n')
+assert(not joined:find('Need 99',1,true),
+    'count-first objective matched a similarly named, different item')
+activeObjectives[1001] = {{type='item',text='Iron Claw: 1/5',numRequired=5,numFulfilled=1}}
 -- READY TO TURN IN conveys a distinct quest state and must remain visible.
 allActive[1].isComplete=true
 tooltip:clear();tooltip.callbacks.OnTooltipSetItem(tooltip)

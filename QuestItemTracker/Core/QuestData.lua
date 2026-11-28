@@ -256,10 +256,19 @@ local function ActiveObjectiveMatches(itemName, active, matches)
             -- Only accept exact item names or names followed by quantity
             -- delimiters when using the client's active objective as a fallback.
             local suffix = string.sub(lowerText, #lowerName + 1)
-            local exactName = objective.type == "item"
-                and string.sub(lowerText, 1, #lowerName) == lowerName
+            -- The client also uses "3/8 Item Name" for some objectives.
+            -- Match ONLY the complete name after the numbers, never a
+            -- substring (e.g. "Iron Claw" must not match "Iron Claw Fragment").
+            local prefixedName = string.match(lowerText,
+                "^%s*%d+%s*/%s*%d+%s+(.+)$")
+            if prefixedName then
+                prefixedName = string.match(prefixedName, "^(.-)%s*$")
+            end
+            local matchesAfterName = string.sub(lowerText, 1, #lowerName) == lowerName
                 and (suffix == "" or string.sub(suffix, 1, 1) == ":"
                     or string.match(suffix, "^%s+%d+%s*/%s*%d+"))
+            local exactName = objective.type == "item"
+                and (matchesAfterName or prefixedName == lowerName)
             if exactName then
                 if not knownEntry then
                     AddAssociation(matches, questID, "active quest objective",
