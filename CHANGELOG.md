@@ -4,6 +4,14 @@ All notable changes to **Quest Item Tracker Forever (QIT)** are recorded **in th
 
 **Maintenance rule:** On every new release, add a section to **this existing `CHANGELOG.md`**. Do not create `CHANGELOG-vX.md`, `RELEASE_NOTES-vX.md`, `vX.md`, or per-version Markdown files. Keep `README.md` focused on what the addon does and how to use it. Every merged addon-code or `.toc` update must advance the `QuestItemTracker/QuestItemTracker.toc` version and add its notes to this same changelog. Pure documentation/build workflow PRs do not require a version bump. A versioned merge into `main` automatically publishes the tested ZIP and notes to GitHub and CurseForge after CI passes (using the configured CurseForge credentials).
 
+## [0.8.1] - 2026-11-28
+
+- **Stable release:** Promote the tested v0.8.1-beta refinement with no additional gameplay features.
+- **More accurate quest-item advice:** Filter explicitly opposing-faction quest associations automatically while preserving accepted and neutral quests. Never advise **SAFE TO DELETE** when the live quest log is unavailable; retain active quest history through malformed or incomplete log scans.
+- **Focused settings:** Keep five simple options and clearer checkbox labels. Remove the redundant "Changes apply on next hover" footer while preserving contextual Reload UI guidance when another UI owns that action.
+- **Data and UI safeguards:** Validate saved minimap coordinates, migrate the obsolete faction filter setting, preserve bank-count reporting and Shift-pinned tooltip behavior.
+- **Validation:** Extend quest history, item retention, minimap and settings regression coverage; use the same Lua test runner for pull requests and release builds.
+
 ## [0.8.1-beta.4] - 2026-11-28
 
 - **Conservative item advice:** Do not show **SAFE TO DELETE** when the live quest log cannot be read, even if the QuestieDB index is finished. Explain that advice is limited until current quest status is available.
