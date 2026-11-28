@@ -56,12 +56,12 @@ _G.ItemDB={relatedQuests=function(id)
  end, startQuest=function(id)return id==9104 and 603 or 0 end, questRewards=function(id)return id==9106 and {605} end}
 _G.C_Item={GetItemName=function(id)return ({[9001]='Mixed Item',[9003]='Neutral Item',[9004]='Skyborne Item',[15848]='Crate of Ghost Magnets',[6948]='Hearthstone',[9101]='Spell tool',[9102]='Required source',[9103]='Quest starter',[9104]='Item starter via itemDB',[9105]='Event item',[9106]='Reward-only',[9107]='Repeat item',[9300]='Class quest item'})[id] end}
 _G.GetItemInfo=function(id)return C_Item.GetItemName(id) end
-local completed={[100]=true,[606]=true}
+local completed={[100]=true,[606]=true,[701]=true}
 _G.C_QuestLog={
  GetNumQuestLogEntries=function()return 2 end,
  GetInfo=function(i) if i==1 then return {questID=6134,isHeader=false,title=names[6134],level=39,isComplete=false} end if i==2 then return {questID=602,isHeader=false,title=names[602],level=30,isComplete=false} end end,
  GetQuestObjectives=function()return {} end,
- GetAllCompletedQuestIDs=function()return {100,606} end,
+ GetAllCompletedQuestIDs=function()return {100,606,701} end,
  IsQuestFlaggedCompleted=function(id)return completed[id] or false end,
  IsRepeatableQuest=function()return false end,
  IsQuestReplayable=function()return false end,
@@ -224,10 +224,14 @@ raceID=1
 local classQuests=tooltip(9300)
 assert(classQuests:find('Warrior-only quest',1,true) and not classQuests:find('Mage-only quest',1,true),
   'Warrior should not see Mage-only quest: '..classQuests)
+assert(classQuests:find('SAFE TO DELETE',1,true),
+  'unfinished Mage-only quest falsely forced Warrior to KEEP: '..classQuests)
 classFile,classID='MAGE',8
 classQuests=tooltip(9300)
 assert(classQuests:find('Mage-only quest',1,true) and not classQuests:find('Warrior-only quest',1,true),
   'Mage should not see Warrior-only quest: '..classQuests)
+assert(classQuests:find('KEEP',1,true) and not classQuests:find('SAFE TO DELETE',1,true),
+  'uncompleted Mage quest must keep the item: '..classQuests)
 assert(ns.api.QuestMatchesPlayerEligibility(701,{[701]={questID=701}}),
   'accepted class-restricted quests must remain visible')
 assert(ns.api.QuestMatchesPlayerEligibility(500,{[500]={questID=500}}),

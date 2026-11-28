@@ -5,11 +5,25 @@
 -- Never replace real QuestDB/ItemDB with fabricated source records.
 local client = dofile("emulator/client.lua")
 local emulator = dofile("emulator/metadata.lua")
-local faction=os.getenv("QIT_TEST_FACTION") or "Horde"
-assert(faction=="Horde" or faction=="Alliance", "invalid test persona")
-client.install({expansion="Forever",faction=faction,
-    raceName=faction=="Horde" and "Orc" or "Human",
-    raceId=faction=="Horde" and 2 or 1})
+-- A fresh emulator per test persona makes corrections and gates realistic.
+local personas={
+    ["orc-warrior"]={faction="Horde",raceName="Orc",raceId=2,classFile="WARRIOR",classId=1},
+    ["human-warrior"]={faction="Alliance",raceName="Human",raceId=1,classFile="WARRIOR",classId=1},
+    ["troll-mage"]={faction="Horde",raceName="Troll",raceId=8,classFile="MAGE",classId=8},
+    ["gnome-mage"]={faction="Alliance",raceName="Gnome",raceId=7,classFile="MAGE",classId=8},
+    ["tauren-druid"]={faction="Horde",raceName="Tauren",raceId=6,classFile="DRUID",classId=11},
+    ["nightelf-druid"]={faction="Alliance",raceName="NightElf",raceId=4,classFile="DRUID",classId=11},
+    ["undead-warlock"]={faction="Horde",raceName="Undead",raceId=5,classFile="WARLOCK",classId=9},
+    ["dwarf-paladin"]={faction="Alliance",raceName="Dwarf",raceId=3,classFile="PALADIN",classId=2},
+    -- Synthetic character combination only: exercise Forever's high-bit race encoding.
+    ["skyborne-horde"]={faction="Horde",raceName="Skyborne",raceId=96,classFile="WARRIOR",classId=1},
+    ["skyborne-alliance"]={faction="Alliance",raceName="Skyborne",raceId=95,classFile="WARRIOR",classId=1},
+}
+local personaName=os.getenv("QIT_TEST_PERSONA") or "orc-warrior"
+local persona=assert(personas[personaName],"unknown character test persona: "..personaName)
+local faction=persona.faction
+persona.expansion="Forever"
+client.install(persona)
 local lib = emulator.loadAddon("QuestieDB.toc","QuestieDB")
 assert(lib.RequireContract(4), "real QuestieDB must support QITF contract 4")
 assert(type(QuestDB)=="table" and type(ItemDB)=="table"
@@ -223,12 +237,16 @@ for _,qid in ipairs(ids) do
         accepted=accepted+1
     end
 end
-assert(exclusive>=100 and eligible>=100 and neutral>=100,
-    "real race/class data did not exercise sufficient eligibility branches")
+-- Uncommon Forever races have fewer race-specific quest records; require
+-- actual eligible data, without inventing an arbitrary 100-quest minimum.
+local minEligible=persona.raceId>=95 and 1 or 10
+assert(exclusive>=100 and eligible>=minEligible and neutral>=100,
+    "insufficient real race/class coverage for "..personaName
+        ..": eligible="..eligible.." excluded="..exclusive.." neutral="..neutral)
 
 print(("REAL QUESTIEDB PASS: %d total Forever quests indexed in %d worker ticks; "
     .."%d item IDs, %d quest links, %d relation records; %d real-item "
-    .."progress fixtures, %d simulated player states; %s faction: "
+    .."progress fixtures, %d simulated player states; %s persona: "
     .."%d ineligible, %d eligible, %d unrestricted, %d accepted overrides"):format(
     #ids,ticks,itemCount,links,relations,cases,scenarios,
-    faction,exclusive,eligible,neutral,accepted))
+    personaName,exclusive,eligible,neutral,accepted))

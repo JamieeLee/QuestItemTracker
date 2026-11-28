@@ -21,6 +21,46 @@ class Canary:
 
 CASES = [
     Canary(
+        "race-specific filter bypassed on same faction",
+        "QuestItemTracker/Core/Settings.lua",
+        "and not MasksIntersect(requiredRaces, raceMask) then",
+        "and false and not MasksIntersect(requiredRaces, raceMask) then",
+        "tests/character_eligibility.lua",
+        "eligibility oracle mismatch",
+    ),
+    Canary(
+        "class-specific filter bypassed",
+        "QuestItemTracker/Core/Settings.lua",
+        "and not MasksIntersect(requiredClasses, classMask) then",
+        "and false and not MasksIntersect(requiredClasses, classMask) then",
+        "tests/character_eligibility.lua",
+        "eligibility oracle mismatch",
+    ),
+    Canary(
+        "accepted quest override removed",
+        "QuestItemTracker/Core/Settings.lua",
+        "if activeMap and activeMap[questID] then return true end",
+        "if false and activeMap and activeMap[questID] then return true end",
+        "tests/character_eligibility.lua",
+        "accepted quest hidden despite current quest log",
+    ),
+    Canary(
+        "Forever high-bit races truncated to 32-bit masks",
+        "QuestItemTracker/Core/Settings.lua",
+        "a, b = math.floor(a), math.floor(b)",
+        "a, b = math.floor(a) % 4294967296, math.floor(b) % 4294967296",
+        "tests/character_eligibility.lua",
+        "eligibility oracle mismatch",
+    ),
+    Canary(
+        "class ID fallback shifted by one",
+        "QuestItemTracker/Core/Settings.lua",
+        "classMask = 2 ^ (classID - 1)",
+        "classMask = 2 ^ classID",
+        "tests/character_eligibility.lua",
+        "numeric class-ID fallback failed",
+    ),
+    Canary(
         "QuestieDB icon interpreted as quantity",
         "QuestItemTracker/Core/QuestData.lua",
         'add(row[1], questID, "database objective")',

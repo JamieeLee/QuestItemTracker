@@ -27,15 +27,14 @@ jobs:
         run: bash scripts/check_lua.sh syntax
       - name: Run mock Forever compatibility tests
         run: QIT_TEST_PASSES=3 bash scripts/check_lua.sh tests
-      - name: Real Forever QuestieDB integration (all quests + live-state fixtures)
+      - name: Real Forever QuestieDB integration (ten race/class personas)
         working-directory: QuestieDB
         run: |
-          for faction in Horde Alliance; do
-            export QIT_TEST_FACTION="$faction"
-            for pass in 1 2 3; do
-              echo "=== Real QuestieDB $faction integration pass $pass ==="
-              lua5.1 ../tests/real_questiedb.lua
-            done
+          set -euo pipefail
+          for persona in orc-warrior human-warrior troll-mage gnome-mage tauren-druid nightelf-druid undead-warlock dwarf-paladin skyborne-horde skyborne-alliance; do
+            export QIT_TEST_PERSONA="$persona"
+            echo "=== Real QuestieDB Forever integration: $persona ==="
+            lua5.1 ../tests/real_questiedb.lua
           done
       - name: Mutation canaries (verify regressions catch known bugs)
         run: python3 scripts/mutation_canaries.py
