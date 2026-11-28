@@ -12,6 +12,7 @@ C_QuestLog={
  GetNumQuestLogEntries=function()
   if state=='missing' then error('Quest log not ready') end
   if state=='badcount' then return 'NaN' end
+  if state=='overflow' then return math.huge end
   if state=='partial' then return 2 end
   if state=='empty' then return 0 end
   return 1
@@ -32,7 +33,7 @@ local function check(expected,ctx)
  assert(q[100].status==expected[1],ctx..' record100 became '..q[100].status)
  assert(q[200].status==expected[2],ctx..' record200 became '..q[200].status)
 end
-for _,mode in ipairs({'missing','badcount','partial'}) do
+for _,mode in ipairs({'missing','badcount','overflow','partial'}) do
  state=mode; a.SyncQuestHistory(true)
  check({'active','active'},mode..' snapshot must not reconcile')
 end

@@ -151,7 +151,8 @@ local function GetActiveQuestMap()
     -- An unavailable or partially loaded log is NOT an empty quest log.
     -- Keep saved active statuses until a complete snapshot can verify them.
     local count = SafeCall(C_QuestLog.GetNumQuestLogEntries)
-    if type(count) ~= "number" or count < 0 or count ~= math.floor(count) then
+    if type(count) ~= "number" or count < 0 or count > 10000
+        or count ~= math.floor(count) then
         return result, false
     end
     local reliable = true

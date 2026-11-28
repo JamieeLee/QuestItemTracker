@@ -59,7 +59,7 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
     -- Merge verified quest uses from the index, fast candidates, and native
     -- active quest data before evaluating KEEP/DELETE. A missing reverse link
     -- does not prove that an item has no quest uses.
-    local activeMap = GetActiveQuestMap()
+    local activeMap, questLogReliable = GetActiveQuestMap()
     local indexed = S.itemQuestIndex[itemID]
     local partial = not S.dbIndexReady
     local matches = {}
@@ -172,9 +172,10 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
     end
 
     local recommendation, recommendationColor, retentionKind = AssessItemRetention(matches, activeMap)
-    -- Before the scan completes, this list can be incomplete: don't promise
-    -- the item is disposable or that no future use exists.
-    if partial and recommendation and string.find(recommendation, "SAFE TO DELETE", 1, true) then
+    -- Before the index completes OR while the live quest log is unreadable,
+    -- do not advise deletion based only on stale completed-quest data.
+    if (partial or questLogReliable == false) and recommendation
+        and string.find(recommendation, "SAFE TO DELETE", 1, true) then
         recommendation = nil
     end
     if recommendation then
@@ -423,6 +424,8 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
 
     if partial then
         AddCapturedLine("Checking remaining quests...", 0.7, 0.8, 1, true)
+    elseif questLogReliable == false then
+        AddCapturedLine("Quest log unavailable; item advice limited.", 0.7, 0.8, 1, true)
     elseif activeCount == 0 and futureCount == 0 and completedCount > 0 then
         AddCapturedLine("No remaining known quest uses.", 0.65, 0.85, 1, true)
     end

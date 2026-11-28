@@ -155,6 +155,16 @@ local filtered=tooltip(9001)
 assert(filtered:find('Horde Finished',1,true),'Horde quest absent: '..filtered)
 assert(not filtered:find('Alliance Future',1,true),'Alliance quest leaked into Horde tooltip')
 assert(filtered:find('SAFE TO DELETE',1,true),'opposing unfinished quest incorrectly forced KEEP: '..filtered)
+-- A broken live quest-log API must not turn older completed quests into
+-- an unqualified delete recommendation even after the DB index is ready.
+local originalQuestCount = C_QuestLog.GetNumQuestLogEntries
+C_QuestLog.GetNumQuestLogEntries=function() return nil end
+local unreliable=tooltip(9001)
+assert(not unreliable:find('SAFE TO DELETE',1,true),
+  'unreadable quest log must suppress SAFE TO DELETE: '..unreliable)
+assert(unreliable:find('Quest log unavailable',1,true),
+  'unavailable quest log should explain limited guidance')
+C_QuestLog.GetNumQuestLogEntries=originalQuestCount
 assert(tooltip(9003):find('Neutral Work',1,true),'unrestricted quest must show on both factions')
 local sky=tooltip(9004)
 assert(sky:find('Horde Skyborne',1,true) and not sky:find('Alliance Skyborne',1,true),'high-bit mask intersects incorrectly')

@@ -4,6 +4,13 @@ All notable changes to **Quest Item Tracker Forever (QIT)** are recorded **in th
 
 **Maintenance rule:** On every new release, add a section to **this existing `CHANGELOG.md`**. Do not create `CHANGELOG-vX.md`, `RELEASE_NOTES-vX.md`, `vX.md`, or per-version Markdown files. Keep `README.md` focused on what the addon does and how to use it. Every merged addon-code or `.toc` update must advance the `QuestItemTracker/QuestItemTracker.toc` version and add its notes to this same changelog. Pure documentation/build workflow PRs do not require a version bump. A versioned merge into `main` automatically publishes the tested ZIP and notes to GitHub and CurseForge after CI passes (using the configured CurseForge credentials).
 
+## [0.8.1-beta.4] - 2026-11-28
+
+- **Conservative item advice:** Do not show **SAFE TO DELETE** when the live quest log cannot be read, even if the QuestieDB index is finished. Explain that advice is limited until current quest status is available.
+- **Defensive log bounds:** Reject impossible quest-log entry counts (including infinity), preventing corrupted API results from causing unbounded quest-log scans.
+- **Regression checks:** Verify temporary quest-log unavailability suppresses deletion recommendations and oversized entry counts preserve saved active quest state.
+- **Development only:** Extends the audit fixes in beta.3; no stable merge or publication until approved.
+
 ## [0.8.1-beta.3] - 2026-11-28
 
 - **Quest-log safety:** An absent, malformed, or partially readable active quest log no longer gets mistaken for an empty log and incorrectly marks previously active quests as abandoned. A completed-ID import cannot overwrite saved active status while the current log is unreliable; valid snapshots still reconcile missing quests.
