@@ -184,33 +184,51 @@ for n=1,target do
     end
 end
 assert(cases>=3000,"too few real quest-item state fixtures: "..cases)
--- Real Forever race masks, not synthetic faction fixtures. Accepted quests
--- must be visible even when their database race masks exclude this faction.
+-- Real Forever race AND class masks: verify the character's own gates,
+-- not merely whether some race on their faction could accept the quest.
 ns.api.GetItemIDFromLink=function() return nil end
 assert(loadfile("../QuestItemTracker/Core/Settings.lua"))("QuestItemTracker",ns)
-local visible=ns.api.QuestMatchesPlayerFaction
+local visible=ns.api.QuestMatchesPlayerEligibility
+local _, _, raceID=UnitRace("player")
+local _, classFile=UnitClass("player")
+local raceMask=lib.Enum.raceMaskById[raceID]
+local classMask=lib.Enum.classKeys[classFile]
+assert(type(raceMask)=="number" and type(classMask)=="number",
+    "QuestieDB did not expose the current player's exact race/class masks")
+-- Independent bit test for a single power-of-two mask (including >32-bit races).
+local function HasPlayerBit(required, playerBit)
+    return type(required)~="number" or required<=0
+        or math.floor(required/playerBit)%2==1
+end
 local exclusive,eligible,neutral,accepted=0,0,0,0
 for _,qid in ipairs(ids) do
-    local mask=QuestDB.requiredRaces(qid)
+    local raceRequired=QuestDB.requiredRaces(qid)
+    local classRequired=QuestDB.requiredClasses(qid)
+    local expected=HasPlayerBit(raceRequired,raceMask)
+        and HasPlayerBit(classRequired,classMask)
     local allowed=visible(qid,{})
-    if mask==0 or mask==nil then
-        assert(allowed, "unrestricted quest hidden by faction filter: "..qid)
+    assert(allowed==expected,
+        "real race/class eligibility mismatch on quest "..qid
+            .." for "..faction.." "..classFile)
+    if (raceRequired==0 or raceRequired==nil)
+        and (classRequired==0 or classRequired==nil) then
+        assert(allowed, "unrestricted quest hidden: "..qid)
         neutral=neutral+1
     elseif allowed then
         eligible=eligible+1
     else
         exclusive=exclusive+1
         assert(visible(qid,{[qid]={questID=qid}}),
-            "accepted opposing-race quest was hidden: "..qid)
+            "accepted ineligible quest was hidden: "..qid)
         accepted=accepted+1
     end
 end
 assert(exclusive>=100 and eligible>=100 and neutral>=100,
-    "real faction data did not exercise sufficient eligibility branches")
+    "real race/class data did not exercise sufficient eligibility branches")
 
 print(("REAL QUESTIEDB PASS: %d total Forever quests indexed in %d worker ticks; "
     .."%d item IDs, %d quest links, %d relation records; %d real-item "
     .."progress fixtures, %d simulated player states; %s faction: "
-    .."%d restricted, %d eligible, %d neutral, %d accepted overrides"):format(
+    .."%d ineligible, %d eligible, %d unrestricted, %d accepted overrides"):format(
     #ids,ticks,itemCount,links,relations,cases,scenarios,
     faction,exclusive,eligible,neutral,accepted))

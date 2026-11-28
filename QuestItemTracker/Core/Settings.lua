@@ -73,9 +73,9 @@ ExternalIDOwner = function()
     return nil
 end
 
--- QuestieDB exposes active-flavor faction race masks in contract 3+. Forever
--- masks include high bits (Skyborne), so WoW's 32-bit bit.band would truncate them.
--- Comparing one bit at a time preserves the full numeric mask in Lua doubles.
+-- QuestieDB exposes race/faction and class masks for the active game flavor.
+-- Forever has race bits above 32 (Skyborne), so WoW's 32-bit bit.band
+-- would truncate them. Compare one bit at a time using Lua numbers.
 local function MasksIntersect(a, b)
     if type(a) ~= "number" or type(b) ~= "number" or a <= 0 or b <= 0 then
         return false
@@ -89,23 +89,54 @@ local function MasksIntersect(a, b)
     return false
 end
 
-local function QuestMatchesPlayerFaction(questID, activeMap)
-    -- The opposing-faction filter is permanent. Ignore legacy saved overrides.
-    -- A currently accepted quest is always relevant, even if its DB flags lag.
+local function QuestMatchesPlayerEligibility(questID, activeMap)
+    -- An accepted quest is relevant even if the database's gates are stale.
     if activeMap and activeMap[questID] then return true end
 
-    local faction = SafeCall(UnitFactionGroup, "player")
-    if faction ~= "Alliance" and faction ~= "Horde" then return true end
     local enum = LibQuestieDB and LibQuestieDB.Enum
-    local factionMasks = enum and enum.factionRaceMasks
-    local allowedMask = factionMasks and factionMasks[faction]
-    if type(allowedMask) ~= "number" or allowedMask <= 0 then return true end
+    local requiredRaces = SafeCall(QuestDB and QuestDB.requiredRaces, questID)
+    if type(requiredRaces) == "number" and requiredRaces > 0 then
+        -- First exclude the opposing faction, even if UnitRace has not loaded.
+        local faction = SafeCall(UnitFactionGroup, "player")
+        local factionMasks = enum and enum.factionRaceMasks
+        local factionMask = factionMasks and factionMasks[faction]
+        if type(factionMask) == "number" and factionMask > 0
+            and not MasksIntersect(requiredRaces, factionMask) then
+            return false
+        end
 
-    local required = SafeCall(QuestDB and QuestDB.requiredRaces, questID)
-    -- Unrestricted (0) or missing data means the quest may be neutral. Don't
-    -- hide unknowns: only filter quests explicitly excluded by the race mask.
-    if type(required) ~= "number" or required <= 0 then return true end
-    return MasksIntersect(required, allowedMask)
+        -- Faction eligibility alone is insufficient: a quest can be restricted
+        -- to another race on the *same* faction. Use the provider's actual
+        -- race-ID mapping (Forever race IDs 95/96 are not bit indices).
+        local _, _, raceID = SafeCall(UnitRace, "player")
+        local raceMasks = enum and enum.raceMaskById
+        local raceMask = raceMasks and raceMasks[raceID]
+        if type(raceMask) == "number" and raceMask > 0
+            and not MasksIntersect(requiredRaces, raceMask) then
+            return false
+        end
+    end
+
+    local requiredClasses = SafeCall(QuestDB and QuestDB.requiredClasses, questID)
+    if type(requiredClasses) == "number" and requiredClasses > 0 then
+        local _, classFile, classID = SafeCall(UnitClass, "player")
+        local classKeys = enum and enum.classKeys
+        -- WoW calls this class DEATHKNIGHT; QuestieDB uses DEATH_KNIGHT.
+        local classKey = classFile == "DEATHKNIGHT" and "DEATH_KNIGHT" or classFile
+        local classMask = classKeys and classKeys[classKey]
+        if type(classMask) ~= "number" and type(classID) == "number"
+            and classID >= 1 and classID <= 11 and classID == math.floor(classID) then
+            classMask = 2 ^ (classID - 1)
+        end
+        if type(classMask) == "number" and classMask > 0
+            and not MasksIntersect(requiredClasses, classMask) then
+            return false
+        end
+    end
+
+    -- An unrestricted quest stays visible. If player identity or restriction
+    -- metadata is temporarily unavailable, do not invent an exclusion.
+    return true
 end
 
 NS.defaults = DEFAULT_SETTINGS
@@ -121,4 +152,4 @@ api.ExternalReloadOwner = function()
     return ExternalIDOwner()
 end
 api.ExternalIDOwner = ExternalIDOwner
-api.QuestMatchesPlayerFaction = QuestMatchesPlayerFaction
+api.QuestMatchesPlayerEligibility = QuestMatchesPlayerEligibility

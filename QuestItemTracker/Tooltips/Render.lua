@@ -27,7 +27,7 @@ local RecordItem = assert(api.RecordItem, "QIT load order: RecordItem")
 local AssessItemRetention = assert(api.AssessItemRetention, "QIT load order: AssessItemRetention")
 local GetTooltipItem = assert(api.GetTooltipItem, "QIT load order: GetTooltipItem")
 local SettingEnabled = assert(api.SettingEnabled, "QIT load order: SettingEnabled")
-local QuestMatchesPlayerFaction = assert(api.QuestMatchesPlayerFaction, "QIT load order: QuestMatchesPlayerFaction")
+local QuestMatchesPlayerEligibility = assert(api.QuestMatchesPlayerEligibility, "QIT load order: QuestMatchesPlayerEligibility")
 local QuestTurnInDetails = assert(api.QuestTurnInDetails, "QIT load order: QuestTurnInDetails")
 local ClosestFactionTurnIn = assert(api.ClosestFactionTurnIn, "QIT load order: ClosestFactionTurnIn")
 local ClearTurnInHover = assert(api.ClearTurnInHover, "QIT load order: ClearTurnInHover")
@@ -105,7 +105,7 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
     -- Filter before displaying quests AND before the retention recommendation.
     -- An Alliance-only quest must not make a Horde player keep a useless item.
     for questID in pairs(matches) do
-        if not QuestMatchesPlayerFaction(questID, activeMap) then
+        if not QuestMatchesPlayerEligibility(questID, activeMap) then
             matches[questID] = nil
         end
     end

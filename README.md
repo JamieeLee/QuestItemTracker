@@ -11,7 +11,7 @@ QITF requires the standalone **[QuestieDB](https://www.curseforge.com/wow/addons
 - **Quest-aware tooltips:** See associated quests, quest levels, active or completed status, and item requirements when the game provides a verified quantity.
 - **Item recommendations:** Concise **NEEDED**, **KEEP**, **SAFE TO DELETE**, **REVIEW**, and **QUEST REWARD** information, limited to known quest uses.
 - **Broad quest-item detection:** Recognizes collection objectives, quest-starting items, quest-giver-supplied items, required source items, and spell-use items. Event references are distinguished from confirmed requirements.
-- **Faction-aware results:** Automatically excludes quests explicitly restricted to the opposing faction. Neutral, unknown-restriction, and already-accepted quests remain visible.
+- **Character-aware results:** Automatically excludes quests restricted to another faction, race, or class. Unrestricted, unknown-restriction, and already-accepted quests remain visible.
 - **Automatic quest history:** Maintains character-specific active/completed quest records and repeatable-quest context without manual imports.
 - **Bag and bank counts:** Separates carried quantities from live personal-bank counts and last-verified **cached** bank quantities. Cached values include a last-checked time.
 - **Turn-in locations:** Shows known NPC/object finishers and zones. Groups related faction turn-ins without losing their distinct destinations.
@@ -84,7 +84,7 @@ On stock WoW, **Show IDs** adds QITF-owned item, spell, and relevant quest IDs. 
 
 A **Reload UI** button is available on the stock UI. When the recognized EllesmereUI handler owns that control, QITF disables its duplicate and points to that UI; `/reload` remains available.
 
-The settings light reports **QuestieDB** readiness (green/red). Hover for dependency details and optional **TomTom** status. Missing TomTom does not prevent ordinary item tooltips or turn-in location listings. Opposing-faction filtering is automatic and has no separate checkbox.
+The settings light reports **QuestieDB** readiness (green/red). Hover for dependency details and optional **TomTom** status. Missing TomTom does not prevent ordinary item tooltips or turn-in location listings. Faction, race, and class filtering are automatic and have no separate checkbox.
 
 ## Limitations
 
