@@ -342,7 +342,7 @@ button.scripts.OnClick(button,'LeftButton')
 local panel
 for _, f in ipairs(frames) do if f.name=='QITOptionsPanel' then panel=f end end
 assert(panel and panel:IsShown(),'minimap button did not open settings')
-assert(panel.w==360 and panel.h==420,'settings panel dimensions unexpectedly changed')
+assert(panel.w==360 and panel.h==460,'settings panel should keep the approved width and comfortable height')
 local savedLabel
 for _,f in ipairs(frames) do
   if f.kind=='FontString' and f.parent==panel and f.text=='Changes save automatically' then
@@ -386,7 +386,7 @@ for _,f in ipairs(frames) do
 end
 assert(#rails==4 and #diamonds==10,
   'section polish must use only two dividers with two rails and one diamond each')
-for _,top in ipairs({138,254}) do
+for _,top in ipairs({138,266}) do
   for _,startX in ipairs({25,190}) do
     local found=false
     for _,rail in ipairs(rails) do
@@ -420,7 +420,7 @@ for _,f in ipairs(frames) do
   if f.kind=='FontString' and f.parent==panel
       and f.text=='TURN-IN INFORMATION' then turnInHeading=f end
 end
-assert(turnInHeading and turnInHeading.points[1][5]==-267,
+assert(turnInHeading and turnInHeading.points[1][5]==-285,
   'turn-in heading must sit below the second divider')
 local nativeClose=false
 for _,f in ipairs(frames) do
@@ -589,8 +589,10 @@ assert(not checks[1]:GetChecked(),'IDs must be hidden by default')
 assert(checks[2]:GetChecked(),'quest levels must be on by default')
 assert(checks[3]:GetChecked(),'turn-in details must be on by default')
 assert(not checks[4]:GetChecked(),'coordinates must be off by default')
-assert(checks[3].points[1][5]==-288 and checks[4].points[1][5]==-323,
-  'turn-in checkbox spacing must clear the divider without growing the panel')
+assert(checks[3].points[1][5]==-308 and checks[4].points[1][5]==-348,
+  'turn-in controls need adequate padding below the divider')
+assert(panel.h-43-(348+25)>=40,
+  'last checkbox must clear the footer controls by at least 40px')
 local inventoryButtons={}
 for _, f in ipairs(frames) do
   if f.parent==panel and f.inventoryDisplayMode then

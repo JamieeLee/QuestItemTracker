@@ -188,7 +188,7 @@ local function CreateOptionsPanel()
     if not UIParent or type(CreateFrame) ~= "function" then return nil end
 
     local panel = CreateFrame("Frame", "QITOptionsPanel", UIParent)
-    panel:SetSize(360, 420)
+    panel:SetSize(360, 460)
     RestoreOptionsPanelPosition(panel)
     panel:SetFrameStrata("DIALOG")
     panel:EnableMouse(true)
@@ -308,7 +308,7 @@ local function CreateOptionsPanel()
         end
     end
     CreateSectionDivider(138)
-    CreateSectionDivider(254)
+    CreateSectionDivider(266)
 
     local entries = {
         {
@@ -322,18 +322,18 @@ local function CreateOptionsPanel()
             help = "Show each quest's level next to its name.",
         },
         {
-            key = "showTurnInDetails", label = "Show turn-in locations", y = -288,
+            key = "showTurnInDetails", label = "Show turn-in locations", y = -308,
             help = "Show known quest-finisher NPCs and zones from QuestieDB. No waypoints are created.",
         },
         {
-            key = "showTurnInCoordinates", label = "Show coordinates", y = -323,
+            key = "showTurnInCoordinates", label = "Show coordinates", y = -348,
             help = "Include known coordinates with turn-in locations. Requires Show turn-in locations; off by default.",
         },
     }
     local headings = {
         { title = "IDENTIFIERS", y = -83 },
         { title = "TOOLTIP DISPLAY", y = -148 },
-        { title = "TURN-IN INFORMATION", y = -267 },
+        { title = "TURN-IN INFORMATION", y = -285 },
     }
     for _, heading in ipairs(headings) do
         local label = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
