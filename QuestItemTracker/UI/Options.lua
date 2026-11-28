@@ -434,7 +434,7 @@ local function CreateOptionsPanel()
             hint:SetText("Reload unavailable on this client")
         else
             if type(reload.Enable) == "function" then reload:Enable() end
-            hint:SetText("Changes apply on next hover")
+            hint:SetText("")
         end
     end
     reload:SetScript("OnEnter", function(self)

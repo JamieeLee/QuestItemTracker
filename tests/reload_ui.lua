@@ -55,16 +55,26 @@ local reload
 for _,frame in ipairs(allFrames) do if frame.text=="Reload UI" then reload=frame; break end end
 assert(reload, 'Reload button missing')
 assert(reload.enabled, 'Stock UI should have enabled reload button')
+for _,frame in ipairs(allFrames) do
+  assert(frame.text~='Changes apply on next hover',
+    'normal settings footer should not explain when changes apply')
+end
 reload.scripts.OnClick(reload)
 assert(calls==1,'ReloadUI not invoked with stock UI')
 _G.EllesmereUI={SpellIDOn=function() end}
 api.ToggleOptionsPanel(); api.ToggleOptionsPanel()
 assert(not reload.enabled,'EllesmereUI should grey out reload button')
+local hint
+for _,frame in ipairs(allFrames) do
+  if frame.text=='Reload via EllesmereUI' then hint=frame; break end
+end
+assert(hint,'EllesmereUI handoff should keep its reload hint')
 reload.scripts.OnClick(reload) -- Guard even if manually invoked
 assert(calls==1,'Reload must not trigger through disabled control')
 _G.EllesmereUI=nil
 api.ToggleOptionsPanel(); api.ToggleOptionsPanel()
 assert(reload.enabled,'Reload button must recover after external UI unload')
+assert(hint.text=='','normal settings footer should clear the delegated reload hint')
 reload.scripts.OnClick(reload)
 assert(calls==2,'ReloadUI must be usable after external UI unload')
 print('PASS: reload UI control and external UI handoff')
