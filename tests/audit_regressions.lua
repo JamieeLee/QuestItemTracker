@@ -184,4 +184,19 @@ tooltip:clear();tooltip.callbacks.OnTooltipSetItem(tooltip)
 assert(completedListCalls == oldCompletedCount+1,
     'fallback completed ID lookup should run only once after invalidation')
 
+-- Rapid-hovers: repeated rebuilds cannot duplicate QITF text or produce
+-- inconsistent progress. Exercise live reads, not a cached static string.
+for n=1,500 do
+    tooltip:clear()
+    local before=questLogCalls
+    tooltip.callbacks.OnTooltipSetItem(tooltip)
+    assert(questLogCalls==before+1, "rapid hover "..n..": extra quest-log scans")
+    local lines=table.concat(tooltip.lines,'\n')
+    local _,headers=lines:gsub("Quest Item Tracker Forever","")
+    assert(headers==1, "rapid hover "..n..": missing or duplicate header")
+    assert(lines:find('Carrying 1',1,true)
+       and lines:find('Have 1 / Need 5',1,true),
+       "rapid hover "..n..": inconsistent counts or progress")
+end
+print("PASS: 500 repeated tooltip rebuilds with stable decisions and no duplicate headers")
 print('PASS: faction/UI branding + single quest scan + native multi-quest + exact objectives + DB repeatable + cached completed snapshot')
