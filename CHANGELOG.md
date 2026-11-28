@@ -1,292 +1,257 @@
 # Changelog
 
-All notable changes to **Quest Item Tracker Forever (QIT)** are recorded **in this single file**, newest release first.
+Release history for **Quest Item Tracker Forever (QIT)**, newest first.
 
 ## [0.8.2-beta.1] - 2026-11-28
 
-- **Quest-item accuracy:** Correct QuestieDB objective parsing so icon IDs cannot be mistaken for required item quantities. Show numerical Have/Need progress only when the live quest log provides a valid requirement.
-- **Quest-history protection:** Preserve active quest history when the quest log contains missing or malformed entries. Suppress SAFE TO DELETE advice until current quest status can be verified.
-- **Inventory and bank reliability:** Display unavailable quantities instead of assuming missing stack data represents one item. Reject invalid container sizes and failed slot reads; retain verified bank snapshots and avoid combined totals when carried counts are incomplete.
-- **Objective compatibility:** Recognize both "Item: 3/8" and "3/8 Item" objective formats using exact item-name matching.
-- **Turn-in details:** Make all known destinations accessible for quests with multiple finishers, including single-quest items with additional turn-in locations.
-- **Panel styling:** Add a subtle 1px aged-gold outline to the secondary turn-in details panel to complement the 2px Shift-pinned panel border.
-- **Regression coverage:** Add malformed quest-log, invalid stack, bank recovery, multiple-destination, and tooltip-hover tests. Run the full mock suite across three repeatable stress seeds and use seven mutation checks to confirm regressions are detected.
-- **QuestieDB integration tests:** Validate the complete item index against the corrected Forever database (6,087 quests, 4,040 quest-associated items, and 6,126 item-to-quest links). Exercise real quest relationships across simulated player states and both faction eligibility rules.
-- **Development build:** Validation and stability update; not yet released.
+- **Quest-item requirements:** Correct QuestieDB objective parsing so icon IDs are never mistaken for required quantities. Show numerical Have/Need progress only when a valid live quest objective supplies the requirement.
+- **Quest history:** Treat incomplete or malformed quest-log entries as unreliable. Preserve previously active quests and suppress SAFE TO DELETE advice until current quest status can be verified.
+- **Bag and bank counts:** Display unknown carried quantities instead of assuming missing stack information means one item. Reject invalid container sizes and failed slot reads; preserve verified bank snapshots without producing inaccurate combined totals.
+- **Objective matching:** Support both "Item: 3/8" and "3/8 Item" formats with exact item-name matching.
+- **Turn-in details:** Make every known destination accessible for quests with multiple finishers, including items associated with a single quest.
+- **Tooltip styling:** Give secondary turn-in details a subtle 1px aged-gold border matching the 2px Shift-pinned panel border.
+- **Testing:** Expand regression and fault-injection coverage for quest history, item quantities, bank recovery, destination popups, and repeated hovering. Verify all 6,087 quests and 4,040 quest-associated items in the corrected Forever QuestieDB source, including Horde/Alliance eligibility and simulated quest states.
 
 ## [0.8.1] - 2026-11-28
 
-- **Stable release:** Promote the tested v0.8.1-beta refinement with no additional gameplay features.
-- **More accurate quest-item advice:** Filter explicitly opposing-faction quest associations automatically while preserving accepted and neutral quests. Never advise **SAFE TO DELETE** when the live quest log is unavailable; retain active quest history through malformed or incomplete log scans.
-- **Focused settings:** Keep five simple options and clearer checkbox labels. Remove the redundant "Changes apply on next hover" footer while preserving contextual Reload UI guidance when another UI owns that action.
-- **Data and UI safeguards:** Validate saved minimap coordinates, migrate the obsolete faction filter setting, preserve bank-count reporting and Shift-pinned tooltip behavior.
-- **Validation:** Extend quest history, item retention, minimap and settings regression coverage; use the same Lua test runner for pull requests and release builds.
+- **Faction-aware recommendations:** Automatically exclude explicitly opposing-faction quest associations while retaining neutral quests and currently accepted quests.
+- **Conservative deletion advice:** Suppress SAFE TO DELETE when the live quest log is unavailable or incomplete. Preserve active quest history until a reliable snapshot can be read.
+- **Settings:** Reduce the panel to five clearly labeled options and remove the redundant "Changes apply on next hover" footer. Preserve contextual Reload UI guidance when another UI owns that control.
+- **Data integrity:** Validate saved minimap positions and migrate the obsolete faction-filter setting without affecting bank counts or Shift-pinned tooltips.
+- **Testing:** Expand quest-history, retention, minimap, and settings regressions; align Lua checks between pull requests and releases.
 
 ## [0.8.1-beta.4] - 2026-11-28
 
-- **Conservative item advice:** Do not show **SAFE TO DELETE** when the live quest log cannot be read, even if the QuestieDB index is finished. Explain that advice is limited until current quest status is available.
-- **Defensive log bounds:** Reject impossible quest-log entry counts (including infinity), preventing corrupted API results from causing unbounded quest-log scans.
-- **Regression checks:** Verify temporary quest-log unavailability suppresses deletion recommendations and oversized entry counts preserve saved active quest state.
-- **Development only:** Extends the audit fixes in beta.3; no stable merge or publication until approved.
+- **Deletion safeguards:** Suppress SAFE TO DELETE whenever the live quest log cannot be read, even after the QuestieDB index finishes. Explain that item advice is limited until quest status is available.
+- **Quest-log validation:** Reject impossible entry counts, including infinity, before scanning quest history.
+- **Regression coverage:** Test temporarily unavailable quest logs and oversized entry counts without losing previously active quest records.
 
 ## [0.8.1-beta.3] - 2026-11-28
 
-- **Quest-log safety:** An absent, malformed, or partially readable active quest log no longer gets mistaken for an empty log and incorrectly marks previously active quests as abandoned. A completed-ID import cannot overwrite saved active status while the current log is unreliable; valid snapshots still reconcile missing quests.
-- **Minimap integrity:** Reject invalid, infinite or out-of-range legacy saved minimap offsets, preserving a finite rim position.
-- **CI parity:** PRs and tagged releases now share one Lua syntax and mock-test runner so a manually tagged release cannot silently skip coverage added for bank, startup, tooltip, UI, or history regressions.
-- **Audit regression tests:** Exercise valid versus unavailable/partial quest-log data, delayed completion imports, and corrupted minimap position values.
-- **Development only:** Draft refinement based on v0.8; no stable release or CurseForge upload without explicit approval.
+- **Quest-log reliability:** Distinguish unreadable or partial quest logs from genuinely empty logs so active quests are not incorrectly marked abandoned. Prevent completed-quest imports from overwriting active status while the log is unreliable.
+- **Minimap placement:** Reject invalid, infinite, and out-of-range saved offsets and restore a usable minimap-rim position.
+- **Test consistency:** Use the same Lua syntax and mock-test runner for pull requests and tagged release builds.
+- **Regression coverage:** Exercise partial quest logs, completion imports, and corrupted minimap positions.
 
 ## [0.8.1-beta.2] - 2026-11-28
 
-- **Settings polish:** Shorten the subtitle and control labels to "Changes save automatically", "Show bag and bank counts", "Show turn-in locations", and "Show coordinates". Clarify hover descriptions without adding new controls.
-- **Footer alignment:** Center the contextual reload hint above its own button and abbreviate the EllesmereUI delegation message; keep the disabled-state safeguard and /reload alternative.
-- **Cruft cleanup:** Remove the obsolete faction-toggle preference during SavedVariables initialization, update both READMEs to match the current five-option UI and cached-bank behavior, and remove outdated version-specific documentation headings.
-- **Regression coverage:** Make the options-version mock derive from TOC metadata instead of a stale hardcoded beta; check new labels, help, footer anchor, and legacy faction-setting migration.
-- **Development only:** Builds on v0.8.1-beta.1. No stable release or CurseForge upload until approved.
+- **Settings labels:** Simplify control text and descriptions for automatic saving, bag/bank counts, turn-in locations, and coordinates.
+- **Reload UI layout:** Center the contextual reload hint above its button and shorten EllesmereUI guidance while retaining the disabled-state safeguard and /reload alternative.
+- **Saved settings:** Remove the obsolete faction-filter preference. Update documentation for the five-option UI and cached-bank behavior.
+- **Regression coverage:** Read the tested version from TOC metadata and verify labels, help text, layout, and legacy preference migration.
 
 ## [0.8.1-beta.1] - 2026-11-28
 
-- **Automatic faction relevance:** Hide quests explicitly restricted to the opposing Horde/Alliance faction without a user setting. Keep neutral and unknown-restriction quests visible, and preserve currently accepted quests when QuestieDB data disagrees.
-- **Simpler options panel:** Remove the redundant faction checkbox and its now-empty heading; close up the remaining settings layout without adding new controls.
-- **Upgrade safety:** Ignore an old saved `filterByFaction = false` preference so players cannot accidentally restore misleading opposing-faction KEEP recommendations.
-- **Regression checks:** Confirm cross-faction filtering and retention remain correct, neutral and high-bit-race-mask quests work, old saved preferences are ignored, and the five remaining settings controls retain their behavior.
-- **Development only:** Based on v0.8 stable. No public v0.8.1 release until in-game confirmation and separate approval.
+- **Automatic faction filtering:** Hide quest associations explicitly restricted to the opposing faction. Preserve neutral, unknown-restriction, and currently accepted quests.
+- **Options panel:** Remove the faction-filter checkbox and its unused section.
+- **Upgrade compatibility:** Ignore obsolete saved faction-filter overrides that could otherwise restore misleading opposing-faction recommendations.
+- **Regression coverage:** Check both factions, neutral quests, high-bit race masks, accepted-quest overrides, and the remaining five settings controls.
 
 ## [0.8] - 2026-11-28
 
-- **Stable v0.8:** Promote the in-game-tested v0.8-beta.10 refactor, with no additional gameplay changes.
-- **Persistent bank quantities:** Keep carried quest progress separate from live personal-bank counts. Save per-character bank snapshots across bank closure, UI reload, and relog; identify offline bank values as **cached** with a last-checked time and label combined totals as estimates.
-- **Saved-data safeguards:** Encode snapshots using Base64, validate stored records and verify a checksum to discourage casual edits or accidental corruption. Cached counts are informational, not proof of ownership.
-- **Startup and performance:** Tolerate unsupported bank events and malformed saved data without preventing core tooltip/minimap initialization; refresh bank data on changes instead of rescanning on every hover.
-- **Clearer quest guidance:** Refined NEEDED / KEEP / SAFE TO DELETE decisions, muted-teal KEEP styling, and correct grouped quest-row hover and turn-in destination details. Preserve safe, read-only closest turn-in hints where coordinates are comparable.
-- **UI compatibility:** Keep independent Shift-pinned panels, stock-versus-custom UI identifier ownership, a Reload UI settings button, and a single required-QuestieDB status indicator with optional TomTom details on hover.
-- **Verification:** In-game checks covered bank deposits/withdrawals, close/reopen, /reload and relog persistence, dependency diagnostics, tooltips, and UI settings. Automated regression coverage includes startup compatibility, bank integrity, item counts, turn-in navigation and Reload UI behavior.
+- **Bank snapshots:** Store per-character bank quantities across closure, /reload, and relog. Distinguish live bank counts from cached values, show the last-checked time, and label combined cached totals as estimates.
+- **Saved-data validation:** Encode snapshots in Base64 and validate stored records with a noncryptographic checksum. Cached bank data remains informational and never counts toward carried quest progress.
+- **Startup and performance:** Isolate optional bank and indexing failures from tooltip/minimap startup. Refresh live bank data on changes instead of rescanning and re-encoding on every hover.
+- **Quest guidance:** Refine NEEDED, KEEP, and SAFE TO DELETE recommendations, introduce muted-teal KEEP styling, and improve grouped turn-in and closest-location details where coordinates are comparable.
+- **UI compatibility:** Preserve independent Shift-pinned panels, external UI identifier ownership, the Reload UI control, and QuestieDB status with optional TomTom details.
+- **Validation:** Verify bank deposits and withdrawals, closure, reload/relog persistence, dependency states, tooltip interaction, settings, and related automated regressions.
 
 ## [0.8-beta.10] - 2026-11-27
 
-- **Reload UI option:** Add a Reload UI button beside Reset defaults. On the stock interface, it invokes WoW's native ReloadUI function; with the recognized EllesmereUI handler, QITF greys out the duplicate control and explains that /reload remains available.
-- **Regression coverage:** Verify enable/disable transitions and that the button cannot trigger a reload while delegated to the external UI. Preserve the validated beta.9 inventory and tooltip behavior.
-- **Release control:** Development beta only. No main merge, GitHub release, or CurseForge publication without explicit approval.
+- **Reload UI control:** Add a Reload UI button beside Reset defaults. Use WoW's native reload function on the stock UI; disable QITF's duplicate button when EllesmereUI handles reload guidance.
+- **Regression coverage:** Verify enabled/disabled transitions, external UI delegation, and retained inventory and tooltip behavior.
 
 ## [0.8-beta.9] - 2026-11-27
 
-- **Final audit:** Avoid rescanning and re-encoding bank contents on every tooltip hover. Cache live counts in memory, refresh on bank changes, and use a bounded fallback refresh for clients with unreliable bank events.
-- **Startup and data safety:** Harden malformed history and SavedVariables records, preserve verified snapshots during incomplete bank loads, and invalidate stale live counts when a bank reopens.
-- **Regression coverage:** Recheck startup with unsupported bank events, bank deposits/withdrawals, multiple stacks, reload persistence, character isolation, and malformed or corrupted snapshots.
+- **Bank performance:** Cache verified live bank quantities in memory and refresh them on bank changes, with a bounded fallback for clients whose bank events are unreliable.
+- **Data integrity:** Preserve verified snapshots through incomplete bank loads and invalidate stale live counts when the bank reopens. Harden malformed quest history and SavedVariables data.
+- **Regression coverage:** Exercise unsupported bank events, deposits, withdrawals, multiple stacks, character isolation, reload persistence, and corrupted snapshots.
 
 ## [0.8-beta.8] - 2026-11-27
 
-- **Compatibility hotfix:** Guard optional bank event registrations so unsupported WoW Forever events cannot stop QITF's bootstrap from loading.
-- **Safer startup:** Initialize the visible minimap and tooltip features independently so optional bank cache and quest-index failures do not hide the addon.
-- **Regression tests:** Simulate unsupported bank events and verify that the minimap still initializes.
+- **Forever compatibility:** Guard optional bank-event registration so unsupported events cannot interrupt addon initialization.
+- **Startup resilience:** Initialize minimap and tooltip functionality independently of optional bank caching and quest indexing.
+- **Regression coverage:** Simulate unsupported bank events and verify that the minimap still initializes.
 
 ## [0.8-beta.7] - 2026-11-27
 
-- **Persistent bank snapshot:** Remember the last verified bank quantities across bank closure, /reload, and relog. Show the time last scanned and clearly distinguish cached quantities from live bank data.
-- **Obfuscation and integrity:** Store a per-character Base64-encoded snapshot with validation and a noncryptographic checksum to deter casual SavedVariables edits. Cached quantities are informational, not proof of ownership.
-- **Quest accuracy:** Never count cached bank items toward carried quest progress; refresh stored quantities after bank deposits and withdrawals.
+- **Persistent bank counts:** Save the last verified per-character bank snapshot across bank closure, /reload, and relog. Display a last-checked timestamp and distinguish cached from live values.
+- **Snapshot integrity:** Store validated Base64-encoded data with a noncryptographic checksum to detect accidental damage and discourage casual edits.
+- **Quest progress:** Keep banked items separate from carried quantities and refresh stored totals after bank deposits or withdrawals.
 
 ## [0.8-beta.6] - 2026-11-27
 
-- **Accurate optional TomTom status:** Check enablement for the current character before relying on WoW's all-character status. The global "some characters" state no longer masks a disabled addon as merely "Not loaded".
-- **Conservative fallback:** Report "Unavailable" if addon enablement cannot be verified; reserve "Not loaded" for a confirmed enabled addon without a running API.
-- **Regression cases:** Simulate different per-character and all-character addon states, missing reason metadata, and the legacy GetAddOnEnableState argument order. Keep required QuestieDB readiness separate and unchanged.
+- **TomTom availability:** Check addon enablement for the current character rather than relying solely on all-character status.
+- **Status reporting:** Show Unavailable when enablement cannot be verified; reserve Not loaded for an enabled addon with no running API.
+- **Regression coverage:** Test per-character and global enablement, missing status metadata, and legacy API argument ordering without affecting required QuestieDB readiness.
 
 ## [0.8-beta.5] - 2026-11-27
 
-- **Single status light, richer hover:** Keep the existing green/red QuestieDB readiness indicator. Its hover now distinguishes required QuestieDB from optional TomTom, without adding lights, settings, or permanent labels.
-- **Optional navigation diagnostics:** Report TomTom as available, disabled, not installed, not loaded, or not active based on addon metadata and the API QITF actually uses. Explain that missing optional navigation does not affect normal turn-in locations and that closest hints require comparable known coordinates.
-- **Regression tests:** Exercise optional-addon states and ensure the light remains green when QuestieDB is working; preserve red/error behavior when QuestieDB is unavailable.
+- **Dependency indicator:** Keep one QuestieDB readiness light. Its tooltip distinguishes required QuestieDB from optional TomTom without adding extra controls.
+- **Optional navigation status:** Distinguish available, disabled, missing, unloaded, and inactive TomTom states. Explain that ordinary turn-in locations remain available without navigation integration.
+- **Regression coverage:** Verify optional-addon states without changing QuestieDB readiness reporting.
 
 ## [0.8-beta.4] - 2026-11-27
 
-- **Readable KEEP guidance:** Use muted teal for KEEP recommendations and explicit keep-for-next-time status to distinguish item decisions from golden quest names and third-party tooltip text.
-- **Correct grouped turn-in hover:** Anchor native and Shift-pinned hover targets to the grouped quest title row (including "(5 quests)"), not an optional closest-location/city line inserted afterward.
-- **Regression coverage:** Exercise the real failure case with a wrapped "Closest (continent)" destination below five grouped quests; confirm hovering the quest name reveals every finisher while hovering the city does not. Preserve existing quest matching, navigation, and tooltip behavior.
+- **KEEP recommendations:** Use muted-teal styling and explicit keep-for-later wording to distinguish retention advice from quest-name and third-party tooltip colors.
+- **Grouped turn-in hover:** Anchor destination hover targets to grouped quest-title rows rather than optional closest-city lines.
+- **Regression coverage:** Verify wrapped closest-location details, grouped faction quests, and the complete set of destination entries.
 
 ## [0.8-beta.3] - 2026-11-27
 
-- **Simplified quest-item decisions:** Display one concise **NEEDED** or **KEEP** recommendation, then the associated quests, instead of repeating "a current quest uses this item" and "NEEDED NOW".
-- **Retained distinct context:** Keep **READY TO TURN IN**, repeatable grouping, item-starter states, and explanatory qualifications for **SAFE TO DELETE** and **REVIEW**.
-- **Unchanged matching logic:** QuestieDB associations, completed history, item retention, inventory quantities, TomTom navigation, and independent Shift-pinned panels are unaffected.
-- **Regression coverage:** Check concise labels, repeatable grouping, displayed quests, optional quest IDs, ready-to-turn-in status, and quantity progress.
+- **Compact recommendations:** Show one NEEDED or KEEP recommendation before associated quests rather than repeating equivalent status lines.
+- **Quest context:** Retain READY TO TURN IN, repeatable grouping, quest-starter states, and qualifications for SAFE TO DELETE and REVIEW.
+- **Regression coverage:** Check concise labels, grouping, displayed quests, optional IDs, ready-to-turn-in status, and quantity progress.
 
 ## [0.8-beta.2] - 2026-11-27
 
-- **Current-continent turn-in hint:** Only rank verified quest finishers on the player's current continent; completely resolved destinations on other continents no longer suppress useful local guidance.
-- **Conservative incomplete-data handling:** Missing or invalid spawn coordinates still suppress a potentially misleading nearest hint. The tooltip explicitly labels the result **Closest (continent)**.
-- **Navigation coexistence:** QITF uses read-only QuestieDB and HereBeDragons/C_Map data; no TomTom or RestedXP waypoint state is read, created, overwritten, or removed.
-- **Regression tests:** Cover cross-continent faction turn-ins, no-local-finisher results, unknown coordinates, and simultaneous navigation-addon presence.
+- **Nearest turn-in hints:** Rank verified finishers on the player's current continent without allowing distant destinations to suppress useful local information.
+- **Location safeguards:** Suppress nearest hints when spawn coordinates are missing or incomparable; label eligible guidance Closest (continent).
+- **Navigation compatibility:** Read QuestieDB and HereBeDragons/C_Map location data without creating, modifying, or removing TomTom or RestedXP waypoints.
+- **Regression coverage:** Test cross-continent quests, missing local finishers, unknown coordinates, and coexistence with other navigation addons.
 
 ## [0.8-beta.1] - 2026-11-27
 
-- **Quest quantity accuracy:** Per-quest Have/Need progress now counts carried items only; banked stacks never count as carried quest progress.
-- **Inventory visibility:** Show the personal bank separately when open, and identify closed-bank quantities as not checked rather than zero. Preserve the compact default tooltip.
-- **QuestieDB and live-client safety:** Cover quest-item metadata without a native quest ID; unknown relationships do not produce invented associations or destructive recommendations.
-- **Read-only turn-in navigation:** Fix C_Map return-value handling and remove dependence on an unused TomTom API method. Only display a closest finisher when all candidates have comparable world coordinates on the same instance. No waypoint creation or mutation.
-- **Regression coverage:** Add inventory and navigation tests while retaining existing Shift pin, quest-grouping, ID ownership, history and retention behavior. This is a development beta, not a stable release.
+- **Quest quantities:** Count carried items, never banked stacks, toward Have/Need quest progress.
+- **Inventory display:** Show open-bank quantities separately and mark closed-bank values as not checked rather than assuming zero.
+- **Quest relationships:** Handle native quest-item metadata without quest IDs conservatively; unknown relationships do not create speculative associations or deletion advice.
+- **Turn-in navigation:** Correct C_Map return handling and remove reliance on an unused TomTom method. Show closest-finishers only when world coordinates can be reliably compared.
+- **Regression coverage:** Add inventory and navigation cases while retaining Shift-pinning, grouping, ID ownership, quest history, and retention behavior.
 
 ## [0.7] - 2026-11-18
 
-- **Quest turn-in guidance:** Show known QuestieDB finisher NPCs/objects and zones beneath quest items linked to one or two quests. For items with three or more matching quests, hover a quest row to see its destinations in a separate bubble without overcrowding the item tooltip. Unknown destinations are omitted rather than guessed.
-- **Shift-pinned information:** Hold Shift over a quest item to open a separate, interactive **Pinned** panel beside the original tooltip; release Shift to close it. Its quest-row hover bubbles retain their own destinations. Long NPC and zone names wrap without forcing changes to the native tooltip's width.
-- **Optional coordinates and navigation:** Known turn-in coordinates can be enabled in settings (off by default). A compatible TomTom position API may provide an optional read-only **Closest** NPC/city hint for grouped faction turn-ins, only where known locations are comparable. QITF never creates or changes waypoints.
-- **Simple Show IDs control:** On the stock WoW Forever UI, one opt-in setting adds item and spell IDs to tooltips and QITF quest IDs to relevant quest descriptions. When EllesmereUI's ID handler is detected, QITF leaves ID presentation to that UI and greys out its own toggle with **Handled by UI**. QITF never rewrites, hides or resizes shared tooltip text.
-- **Refined layout:** Preserve distinct destinations when compacting matching faction donation quests; group repeatable and low-level quests without repeating status clutter. Use a weathered-copper QITF heading and soft-lavender repeatable heading alongside existing native quest difficulty and faction colors.
-- **Compatibility and maintainability:** Refactor the addon into load-ordered Core, UI, TurnIns and Tooltips modules. Add error protection for unusual tooltip frames, maintain automated regression coverage and versioned release checks. Existing quest matching, faction filtering, item retention safeguards, inventory counts and character-specific history remain intact.
+- **Quest turn-in locations:** Show verified QuestieDB NPC/object finishers and zones for items associated with one or two quests. For three or more, expose complete destination details in a quest-row hover bubble.
+- **Shift-pinned panel:** Hold Shift while hovering to open a separate interactive panel; release Shift to close it. Preserve quest-row destination popups and wrap long NPC/zone names.
+- **Optional location details:** Offer turn-in coordinates (off by default) and read-only closest-finisher hints when compatible position data is available. Never create or modify waypoints.
+- **Show IDs:** Provide one optional ID setting on stock Forever. Defer ID presentation to EllesmereUI when its handler is detected; do not edit shared tooltip font strings.
+- **Tooltip organization:** Compact faction donation quests, group repeatable and low-level entries, and introduce weathered-copper and soft-lavender headings.
+- **Code organization:** Split the addon into Core, UI, TurnIns, and Tooltips modules with protected tooltip callbacks and automated regression/release checks.
 
 ## [0.7-beta.11] - 2026-11-18
 
-- **Release-candidate safety review:** Keep ordinary item and spell ID appends inside the existing protected tooltip callback boundary, so errors from forbidden/unusual tooltip frames do not escape into the client. The first error is reported once rather than repeated on every hover.
-- **CI release gate:** Require a version increase when any modular addon Lua file changes, not just the bootstrap Lua and .toc. This closes a gap where future source edits could merge without advancing the version.
-- **Regression tests:** Simulate native AddLine rejecting item and spell tooltip writes; assert both callbacks remain safe and errors are reported once.
-- **No visual/behavior changes intended:** Preserve beta.10's tested stock ID switch, custom UI handoff, copper/lavender palette, independent Shift pin, and native font ownership.
-- **Release guard:** Draft branch only, no merge or publish without explicit approval.
+- **Tooltip safety:** Keep item and spell ID additions inside protected callbacks so unusual tooltip frames cannot propagate errors. Report the first failure without flooding chat.
+- **Version checks:** Require a version increase when any loaded modular Lua file changes.
+- **Regression coverage:** Simulate tooltip write failures and verify safe handling without repeated error reports.
 
 ## [0.7-beta.10] - 2026-11-18
 
-- **Stock Forever Show IDs:** The existing Show IDs setting now also adds ordinary item IDs and spell IDs through standard typed tooltip callbacks, including items with no QITF quest associations. QITF retains its own quest IDs, uses no native font rewriting, and deduplicates rows on repeated tooltip callbacks.
-- **Custom UI ownership unchanged:** When EllesmereUI provides its own ID controls, QITF leaves all item/spell ID rendering to the UI and shows "Handled by UI" on the disabled option.
-- **Distinct tooltip palette:** QITF's section heading uses weathered copper (#C88B73), and REPEATABLE QUESTS uses soft lavender (#BD9CDE). No changes to item rarity/type, bag counts, quest difficulty, action status or UI border colors.
-- **Regression tests:** Check ordinary item/spell ID visibility, duplicated typed callbacks, provider handoff, reset defaults, and native-text safety.
-- **Still a draft:** No main merge or release without stock and custom Forever client verification.
+- **Stock Show IDs:** Extend the existing setting to ordinary item and spell IDs through typed tooltip callbacks, including items without quest associations. Deduplicate rows across repeated callbacks.
+- **Custom UI integration:** Defer item and spell ID presentation to EllesmereUI when it supplies its own handler; label the QITF setting Handled by UI.
+- **Tooltip colors:** Use weathered copper (#C88B73) for the QITF heading and soft lavender (#BD9CDE) for REPEATABLE QUESTS.
+- **Regression coverage:** Check ordinary item/spell IDs, repeated callbacks, external UI handoff, default settings, and native-text safety.
 
 ## [0.7-beta.9] - 2026-11-18
 
-- **Stop modifying shared tooltip fonts:** Remove QITF's external ID interception entirely. QITF no longer clears another addon's `ItemID`, `IconID`, or `SpellID` rows or alters native tooltip FontString text, height, width or alpha. This addresses the source of clipped/truncated Hearthstone and spell tooltips and remaining ID gaps; verify the actual in-game result before claiming a fix.
-- **Let a UI own its own identifiers:** Recognize EllesmereUI's publicly exposed ID-handling capability. When detected, QITF suppresses only its **own** item/quest ID additions, greys out `Show IDs` in QITF options, and labels it `Handled by UI`. The external UI continues to control all ID visibility; the user's QITF preference remains saved for stock WoW.
-- **Stock WoW compatibility:** Without a known external ID provider, QITF's Show IDs option still controls the item and quest IDs added by QITF itself. No third-party font strings are touched.
-- **Regression harness:** Simulate reused native FontStrings and assert that ordinary Hearthstone/SpellID text and line heights are untouched. Verify provider on/off handoff, disabled UI option, saved settings and that Shift pin remains independent.
-- **Safety:** Draft beta only. Game-client validation still required; do not merge to main or publish.
+- **Native tooltip ownership:** Remove external ID interception and stop changing other addons' ItemID, IconID, and SpellID rows or native font-string dimensions and opacity, addressing clipped Hearthstone/spell text.
+- **EllesmereUI support:** Detect its exposed ID handler, suppress only QITF-authored IDs, and disable the duplicate QITF setting while retaining its saved value for the stock UI.
+- **Regression coverage:** Verify preserved tooltip text and row heights, UI handoff, settings persistence, and independent Shift-pinning.
 
 ## [0.7-beta.8] - 2026-11-18
 
-- **Forever Show IDs fix:** Checkbox handling accepts both 1/nil and true/false return values, persisting real booleans; legacy numeric settings are read safely.
-- **Unified pinned IDs:** The independent pinned panel follows the same Show IDs preference, including when it uses a QITF snapshot captured before the setting changed. Mixed status/ID lines retain status text, and quest-row hit targets retain correct indices.
-- **Pinned panel polish:** Rename the header from SHIFT PINNED to Pinned and add a quiet aged-gold frame border matching the QITF options style. No Blizzard-tooltip ownership changes.
-- **Tests:** Exercise the WoW Forever checkbox result shape, both ID toggle states on pinned information, snapshot reuse, grouped quest-row hover and border rendering.
-- **Still in draft:** Real-client verification is required for the Show IDs toggle, Hearthstone truncation, external-ID spacing and UI skin compatibility; no stable release or merge yet.
+- **Forever checkbox values:** Accept both 1/nil and true/false checkbox states; persist booleans while reading legacy numeric settings.
+- **Pinned ID visibility:** Respect Show IDs in Shift-pinned snapshots even when the option changes after capture. Preserve status text and quest-row hit targets.
+- **Pinned styling:** Rename SHIFT PINNED to Pinned and add an aged-gold outline matching the options panel.
+- **Regression coverage:** Check checkbox formats, ID toggles, captured snapshots, grouped quest hover, and border rendering.
 
 ## [0.7-beta.7] - 2026-11-18
 
-- **UI-agnostic tooltip lifecycle:** Handle recognizable ItemID, IconID, SpellID and related technical rows immediately when standard tooltip lines are appended. Collapse the full row rather than making it transparent; restore original line height on clear, hide or reuse. Remove the timer that repeatedly hid ID text.
-- **No forced native tooltip Show():** Item tooltips remain owned and shown by WoW or the active inventory UI. QITF only adds its quest information when there is a matching quest use.
-- **Independent pin:** Replace the second GameTooltip with a QITF-owned Frame and real interactive quest-row hit targets. The independent turn-in bubble is also an ordinary noninteractive Frame, so UI skins do not control either panel.
-- **Stronger regressions:** Test ID rows added while the original tooltip is already visible, entire row compaction, normal Hearthstone text following row reuse, native Show ownership, pinned frame type and row hover behavior.
-- **Scope:** QuestieDB, retention rules, faction filtering, saved history and existing settings remain unchanged. These fixes remain unverified in the actual Forever client and are not approved for merge.
+- **Tooltip ID rows:** Collapse recognized technical ID rows added to standard tooltips, restoring original heights when cleared, hidden, or reused. Remove the recurring ID-hide timer.
+- **Tooltip lifecycle:** Leave visibility under the control of WoW or the active inventory UI rather than forcing native tooltips to show.
+- **Independent pin:** Replace the secondary GameTooltip with a QITF-owned interactive frame and mouse-transparent turn-in bubble.
+- **Regression coverage:** Test ID-row compaction, Hearthstone text after reuse, native tooltip ownership, pinned frame type, and hover interaction.
 
 ## [0.7-beta.6] - 2026-11-18
 
-- **Distinct pinned panel:** Shift-pinned QITF information appears alongside the source tooltip instead of directly covering it, with a screen-center fallback and screen clamping for difficult edges.
-- **Hover interaction:** Keep the pinned information mouse-interactive and its turn-in destination bubble mouse-transparent so the two tooltips do not compete for mouse focus.
-- **Compact spacing:** Remove QITF's extra blank separator line from both ordinary tooltips and pinned information.
-- **Useful Shift diagnostics:** `/qit pin` retains successful capture, positioning, and release details after Shift has been released. Count only real pin captures, not hundreds of failed background polls; remove the redundant tooltip OnUpdate pin attempt.
-- **Test build:** Mock checks cover positioning, mouse behavior, and diagnostics after release; actual WoW Forever validation remains required. No release or main merge.
+- **Pinned placement:** Position Shift-pinned information beside the source tooltip, with screen clamping and a centered fallback near screen edges.
+- **Pinned interaction:** Keep the information panel interactive and the destination bubble mouse-transparent.
+- **Tooltip spacing:** Remove an extra blank separator from standard and pinned QITF information.
+- **Pin diagnostics:** Preserve capture, positioning, and release details in /qit pin and report actual captures rather than unsuccessful polling attempts.
+- **Regression coverage:** Check placement, mouse behavior, and pin diagnostics.
 
 ## [0.7-beta.5] - 2026-11-18
 
-- **One ID switch:** Consolidate three overlapping ID settings into one Show IDs toggle. It covers QITF-generated identifiers and recognized technical ID rows from the standard GameTooltip.
-- **Normal item safety:** Never alter, blank, or resize Blizzard's shared tooltip font strings to hide IDs. Restore original font-string alpha when tooltips are recycled. Add Hearthstone regression coverage.
-- **Shift ownership:** Copy only QITF-authored quest information to the independent pinned panel. Move the Shift watcher out of the bootstrap and allow mouse-hover over pinned quest rows.
-- **Simplified settings:** Faction, IDs, tooltip presentation, and turn-in details each have an appropriate section. Remove the redundant future-status label switch.
-- **Testing only:** Shift and EllesmereUI compatibility still require verification in the actual WoW Forever client. Do not merge yet.
+- **Show IDs options:** Consolidate three identifier preferences into one Show IDs setting for QITF-generated IDs and recognized native technical rows.
+- **Tooltip compatibility:** Preserve shared font-string content and restore original opacity when tooltips are reused, with Hearthstone-specific regression coverage.
+- **Shift-pinned information:** Copy only QITF-authored quest lines into an independent panel with interactive quest rows; move Shift monitoring out of the bootstrap.
+- **Options layout:** Organize faction, IDs, tooltip presentation, and turn-in settings; remove the redundant future-status toggle.
 
 ## [0.7-beta.4] - 2026-11-17
 
-- **Architectural cleanup:** Split the monolithic addon into ordered Core, UI, TurnIns, and Tooltips modules. The main Lua file is now a small bootstrap and event coordinator, not a feature dumping ground.
-- **Shared state and functions:** Cross-module dependencies use the explicitly owned addon namespace, with one shared API for reusable operations. Keep quest history/retention logic, tooltip decoration, location decisions, and UI presentation in their respective modules.
-- **Load order is tested:** Standalone mock tests load the .toc files in actual WoW order, and CI syntax checks every referenced Lua file. The release builder validates declared module files.
-- **Shift investigation:** Added `/qit pin` to report Shift state, selected item, pin attempts and the last capture status. Shift remains the default; no unverified alternate modifier. Pinning still requires confirmation in the actual client before release.
-- **Stable UI preserved:** No global width overrides for the stock UI. EllesmereUI-specific clipping remains a separate compatibility investigation.
-- **Test build only:** `0.7-beta.4`; no merge or public release.
+- **Modular architecture:** Split the main addon into ordered Core, UI, TurnIns, and Tooltips modules. Keep the main Lua file focused on initialization and events.
+- **Shared API:** Expose cross-module operations through the owned addon namespace while separating history, quest advice, locations, tooltip rendering, and UI presentation.
+- **Load-order validation:** Load modules in TOC order during mock tests; validate Lua syntax and packaged module paths.
+- **Shift diagnostics:** Add /qit pin to report modifier state, selected item, capture attempts, and last result.
+- **Stock UI layout:** Preserve native tooltip widths without forcing global overrides.
 
 ## [0.7-beta.3] - 2026-11-17
 
-- **Shift pin reliability:** Move Shift-pinned information management onto an independent always-active controller; do not rely on the bag tooltip's own OnUpdate script or a pinned GameTooltip's OnUpdate. Capture immediately if Shift is already held during an item hover, and release the saved panel when Shift is lifted.
-- **Readability for long NPC/zone names:** Wrap lengthy turn-in destinations at the NPC / zone boundary so a full zone like The Barrens displays on its own line rather than truncating to an ellipsis.
-- **Pinned visual feedback:** Show a subdued SHIFT PINNED indicator on the separate QITF panel. Keep the core tooltip unchanged unless the player holds Shift.
-- **Beta test revision:** `0.7-beta.3`; retains optional read-only navigation integration, turn-in settings, quest grouping and faction filtering.
+- **Shift-pinning reliability:** Use an independent controller to capture item information when Shift is held, including when a bag UI does not run tooltip OnUpdate callbacks. Release pinned information when Shift is lifted.
+- **Long location names:** Wrap lengthy NPC and zone names at their separator to prevent truncation.
+- **Pinned feedback:** Add a subdued SHIFT PINNED indicator to the separate QITF panel.
 
 ## [0.7-beta.2] - 2026-11-17
 
-- **Shift pins item context:** Holding Shift while hovering a quest item opens a persistent copy of QITF's information. Moving over quest text or another bag slot does not switch the pinned item; releasing Shift closes it. Row-hover bubbles on busy items still show the individual turn-in NPCs and cities.
-- **Optional closest faction turn-in:** When a compatible TomTom + read-only geographic position API is available, grouped faction donation quests can show one quiet `Closest: NPC — City` line. The calculation compares known QuestieDB finisher spawn positions on the player's current continent; incomplete or incomparable locations are omitted. No waypoint is created or changed.
-- **No new requirements:** Normal NPC/zone turn-in lines, grouping, and optional coordinate settings remain unchanged without navigation integration.
-- **Version increment:** Next tester carries `0.7-beta.2` in the TOC, in-game menu, changelog, and test artifact.
+- **Shift-pinned context:** Hold Shift over a quest item to preserve that item's QITF details while moving across bag slots or quest text. Release Shift to close it.
+- **Optional closest turn-in:** Use compatible TomTom and geographic data for read-only NPC/city hints on grouped faction donation quests, limited to comparable known spawn locations on the current continent.
+- **Turn-in compatibility:** Preserve ordinary NPC/zone text, quest grouping, and optional coordinates when navigation integration is unavailable.
 
 ## [0.7-beta.1] - 2026-11-17
 
-- **Turn-in guidance (beta):** Show the known QuestieDB quest-finisher NPC/object and zone beneath a quest when the item matches one or two quests. For three or more matches, keep the main tooltip clean and expose turn-ins in a side bubble when hovering the quest row, with a Shift-hover fallback for bag UIs that dismiss the tooltip on mouse-leave. No waypoints, quest tracking, or guessed locations.
-- **Optional coordinates:** Add a checkbox for one known turn-in coordinate, OFF by default. The NPC/zone detail is ON by default and can be disabled.
-- **Faction quest compaction:** Retain the compact `(5 quests)` row and preserve all distinct turn-in destinations in its hover bubble, without implying they share one NPC.
-- **Prerelease versioning:** Display `0.7-beta.1` in the game and beta build name, preserving a clean upgrade path to `0.7`. This is a test build only, not a public release.
+- **Quest-finish locations:** Show QuestieDB NPC/object finishers and zones for items linked to one or two quests. Use a quest-row hover bubble for items linked to three or more quests.
+- **Optional coordinates:** Add a separate coordinate setting (off by default), with NPC/zone details enabled by default.
+- **Faction donations:** Keep compact counted quest rows while retaining every distinct finisher in the destination popup.
+- **Tooltip safety:** Omit unknown locations and avoid adding waypoints or quest-tracking actions.
 
 ## [0.6] - 2026-11-14
 
-- **Clearer item guidance:** Highlight the KEEP / NEEDED / SAFE TO DELETE decision while displaying its explanation in quieter, readable ivory.
-- **Seasonal quest labels:** Show an orange **SEASONAL QUEST** heading for known holiday categories in QuestieDB's WoW Forever data, including Winter Veil. Seasonal repeatables retain their repeatable status, with no date or event-availability assumptions.
-- **Native quest difficulty colors:** Color quest names using WoW Forever's own difficulty-color API relative to the character's level, with a neutral fallback if unavailable.
-- **Faction turn-in styling:** Use subdued Horde crimson or Alliance blue-violet headings, with a neutral parchment fallback. Existing faction filtering remains enabled by default and is unchanged.
-- **Same quest decisions and data source:** Keep QuestieDB as the only required data addon, without changing item-retention decisions or claiming seasonal quests are currently available.
+- **Item guidance:** Emphasize KEEP, NEEDED, and SAFE TO DELETE recommendations while presenting explanations in a quieter ivory tone.
+- **Seasonal quests:** Label known holiday categories in QuestieDB Forever with an orange SEASONAL QUEST heading; retain repeatable grouping without implying an event is currently active.
+- **Quest difficulty:** Color quest names with the Forever client's native difficulty-color API, falling back to neutral when unavailable.
+- **Faction styling:** Apply subdued Horde crimson or Alliance blue-violet headings with a parchment fallback, without changing quest-filtering rules.
 
 ## [0.5] - 2026-11-12
 
-- **Cleaner item tooltips:** Optionally hide extra ItemID and IconID lines added by other addons. This is off by default; QITF's own quest and item IDs remain separate options.
-- **Settings that explain themselves:** Hover over any setting for a plain-English description of what it changes.
-- **A more polished look:** The settings window now uses a warm charcoal-and-gold theme, with standard WoW checkboxes and buttons for UI skin compatibility.
-- **QuestieDB status at a glance:** A small green or red indicator in settings shows whether QuestieDB is ready. Hover over it to see what's working or what needs to be fixed.
-- **Better positioning:** The settings window remembers where you moved it, including after a reload. Reset defaults returns it to the center.
-- **Improved minimap button:** The QITF badge sits neatly on the minimap edge, follows the rim while dragging, and adapts to different minimap sizes and layouts. Fixed its position resetting after `/reload` or restarting the game.
-- **Forever branding:** The AddOns-list quest-book icon includes a subtle FOREVER stamp, while the minimap has its own gold QIT / FOREVER badge and matching gold tooltip heading.
+- **Tooltip IDs:** Add an optional setting to hide extra ItemID and IconID rows supplied by other addons, disabled by default.
+- **Options help:** Add hover descriptions for settings.
+- **Settings styling:** Introduce a charcoal-and-gold options panel with standard WoW controls for UI compatibility.
+- **QuestieDB indicator:** Display a green/red dependency status light with hover diagnostics.
+- **Window placement:** Save the dragged options-panel position and restore its centered default on reset.
+- **Minimap button:** Align the badge with the minimap rim, support different minimap sizes, and preserve its position across /reload and relog.
+- **Forever branding:** Add a stamped quest-book AddOns icon and a gold QIT/FOREVER minimap badge with matching tooltip heading.
 
 ## [0.4] - 2026-11-12
 
-### Interface polish
-- Display a subtle version label immediately after the **Quest Item Tracker Forever** settings title, reading the value dynamically from the TOC via the modern or legacy addon metadata API.
-- Replace the default question-mark icon in WoW's AddOns list with a custom gold-and-blue quest-book icon.
-- Use the same compact icon in the draggable minimap settings button without adding version text or clutter to the minimap tooltip.
-- Keep the internal addon folder, SavedVariables, slash commands, and dependency setup unchanged.
-- Group repeatable and low-level (grey) quest associations under one clean heading per category instead of repeating the same status beneath each quest; retain meaningful active/completion statuses, quest IDs, and item counts.
-- Place city cloth donations under a concise **FACTION TURN-INS** heading and collapse matching quest-title/level/status rows into one counted line (e.g., **5 quests**), keeping every quest ID available when IDs are enabled. Different statuses or requirements remain separate.
+- **Settings version:** Display the addon version beside the settings title, reading TOC metadata through modern or legacy APIs.
+- **Addon icons:** Replace the default AddOns-list icon with a custom quest book and reuse a compact variant for the draggable minimap button.
+- **Quest grouping:** Group repeatable and low-level quests under distinct headings while retaining useful status, IDs, and counts.
+- **Faction turn-ins:** Group matching city cloth donations under FACTION TURN-INS, combine identical quest title/level/status rows into counted entries, and retain every quest ID when enabled.
 
 ## [0.3] - 2026-11-11
 
-### Changed
-- Publish the tested branding and source-audit changes as **v0.3** instead of leaving them under the previous v0.2 version.
-- Show **Quest Item Tracker Forever** in the game's AddOns menu, settings panel, minimap tooltip, and item tooltip header. Addon folder, saved-variable keys, slash commands, and ZIP filename remain unchanged.
-- Reuse the live active quest map when looking up item relationships during database warm-up.
-- Cache the completed-quest list when the client does not support per-quest completion queries, invalidating it when the quest log changes.
-- Match exact objective item names rather than substrings so similarly named items cannot inherit the wrong required count.
-- Always merge native metadata for *all* active quests sharing an inventory item, even after another association was already recognized.
-- Treat only numeric positive quest-frequency values as repeatable, and respect QuestieDB repeatable flags for active quests.
-- Eliminate unused helpers and empty bag/bank event handlers.
-
-### Tests
-- Validate all Lua syntax and mocked gameplay regressions on the tagged commit before either GitHub Release or CurseForge publishing.
-- Add a persistent mocked Forever regression test for early item lookup, multi-quest native metadata, objective-name collisions, completion caching, repeatable flags, and branding.
+- **Forever branding:** Rename the visible addon to Quest Item Tracker Forever in the AddOns list, settings panel, minimap tooltip, and item tooltip header without changing saved-variable keys or addon paths.
+- **Index warm-up:** Reuse the active quest map when matching item relationships before QuestieDB indexing completes.
+- **Completed-quest caching:** Cache completed quest IDs when per-quest completion APIs are unavailable and invalidate the cache on quest-log changes.
+- **Objective matching:** Require exact objective item names to avoid false matches between similarly named items.
+- **Native quest metadata:** Merge matches from all active quests sharing an inventory item instead of stopping at the first association.
+- **Repeatable quests:** Validate numeric quest-frequency flags and preserve QuestieDB repeatable metadata.
+- **Code cleanup:** Remove unused helpers and empty bag/bank event handlers.
+- **Regression coverage:** Add mocked Forever tests for early lookup, multiple quest associations, matching collisions, completed-state caching, repeatables, and branding.
 
 ## [0.2] - 2026-11-11
 
-### Added
-- Faction-aware quest filtering, on by default, with a minimap preference to show both factions.
-- Detection for quest-giver-supplied items, quest-starting items, spell-use items, and other QuestieDB item relationships beyond ordinary collection objectives.
-- QuestieDB handling for repeatable quests and cautious **REVIEW** treatment of uncertain event-linked items.
-- Source-quest information for miscellaneous/quest-category rewards, including **Bloody Map** from **Open the Maw**.
-
-### Improved
-- Improved matching for **Crate of Ghost Magnets** and other items supplied for an active quest.
-- Applied faction filtering to both displayed quests and item KEEP / SAFE TO DELETE decisions.
-- Avoided false requirements for quest rewards and other loosely related items.
-- Added automated Lua checks and an installable test ZIP artifact to the GitHub workflow.
+- **Faction filtering:** Add faction-aware quest filtering, enabled by default, with an option to show both factions.
+- **Quest associations:** Detect supplied items, quest starters, spell-use items, and other QuestieDB item relationships beyond collection objectives.
+- **Repeatable and uncertain uses:** Support QuestieDB repeatables and label uncertain event-linked items for REVIEW rather than assuming a requirement.
+- **Reward provenance:** Show source quests for miscellaneous/quest-category rewards, including Bloody Map from Open the Maw, without treating rewards as required items.
+- **Quest-data corrections:** Improve matching for Crate of Ghost Magnets and other items provided by active quests.
+- **Retention decisions:** Apply faction filtering to both quest listings and KEEP / SAFE TO DELETE advice.
+- **Test and packaging checks:** Add automated Lua checks and an installable test ZIP to the GitHub workflow.
 
 ## [0.1] - 2026-11-11
 
-### Initial release
-- Automatic active/completed quest tracking and character-specific history.
-- QuestieDB-backed quest item detection, quest names, levels, item counts, and NEEDED / KEEP / SAFE TO DELETE guidance.
-- Bag and open-personal-bank inventory counts.
-- Tooltip compatibility for custom inventory interfaces.
-- Draggable minimap settings button and customizable tooltip details.
-- Compact future-quest labels, with GREY QUEST markers preserved.
-- Standalone QuestieDB dependency; full Questie is not required.
+- **Initial release:** Track active and completed quests with character-specific history.
+- **Quest-item tooltips:** Use QuestieDB to show matching quests, levels, item counts, and NEEDED / KEEP / SAFE TO DELETE guidance.
+- **Inventory counts:** Show carried quantities and open personal-bank counts.
+- **UI compatibility:** Support custom inventory tooltips, a draggable minimap settings button, and configurable tooltip details.
+- **Quest labels:** Show compact future-quest status and preserve GREY QUEST markers.
+- **Dependencies:** Require QuestieDB without requiring the full Questie addon.
