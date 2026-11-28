@@ -12,7 +12,7 @@ QITF uses the standalone **QuestieDB** data addon for quest information. **You d
 - **Item guidance:** Show one concise **NEEDED** or **KEEP** decision above matching quests without redundant per-quest NEEDED labels. Where the available data permits, QITF can mark an item **SAFE TO DELETE**, explicitly limited to known quest uses.
 - **More than collection quests:** Recognizes quest starter items, items supplied by quest givers, required source items, spell-use items, and other verified item associations.
 - **Quest reward origins:** For select miscellaneous and quest-category rewards, shows which quest rewarded the item without treating the reward itself as a requirement.
-- **Faction-aware:** Hides quests restricted to the opposite faction by default. Neutral quests and quests already in your log remain visible.
+- **Faction-aware:** Automatically hides quests restricted to the opposing Horde/Alliance faction. Neutral quests and quests already in your log remain visible.
 - **Quest quantities:** Carried stacks drive quest Have/Need progress; bank stacks are reported separately when accessible.
 - **Automatic quest history:** Tracks active and completed quests separately for each character without manual database imports.
 - **Quiet on ordinary items:** Does not fill tooltips with unrelated information.
@@ -55,14 +55,13 @@ Click the book icon near the minimap (drag it to reposition) or enter **`/qit op
 
 | Setting | Default |
 | --- | --- |
-| Only show my faction quests | On |
 | Show IDs (stock UI; recognized custom UI controls its own IDs) | Off |
 | Show quest levels | On |
-| Show bag / bank breakdown | On |
-| Show turn-in NPC and zone | On |
-| Show turn-in coordinates | Off |
+| Show bag and bank counts | On |
+| Show turn-in locations | On |
+| Show coordinates | Off |
 
-Similar quest rows are grouped on the default tooltip. Hover a grouped quest title (such as **5 quests**) for its turn-in locations; hold **Shift** over an item to pin its information and explore those rows independently. Preferences are saved across logins.
+Opposing-faction quests are automatically filtered; there is no setting to manage. Similar quest rows are grouped on the default tooltip. Hover a grouped quest title (such as **5 quests**) for its turn-in locations; hold **Shift** over an item to pin its information and explore those rows independently. Preferences are saved across logins.
 
 ## Optional commands
 
@@ -75,7 +74,7 @@ Similar quest rows are grouped on the default tooltip. Hover a grouped quest tit
 
 ## Known limitations
 
-- Personal bank counts are readable only while it is open; a closed bank is not assumed empty. Remote/account storage is not included.
+- Personal bank counts are live only while it is open. When closed, the last verified counts may be shown as **cached** with a timestamp and may be stale. Remote/account storage is not included.
 - Imported older completed quests do not contain reconstructable original completion dates.
 - Some server-specific quest data may be unavailable or incomplete in QuestieDB.
 - **SAFE TO DELETE** is a database-based recommendation, not a guarantee of no other uses.

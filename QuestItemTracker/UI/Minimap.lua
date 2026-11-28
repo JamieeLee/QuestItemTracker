@@ -28,6 +28,13 @@ local function MinimapDirection()
     end
     local x = tonumber(S.DB.settings.minimapX) or 75
     local y = tonumber(S.DB.settings.minimapY) or -28
+    -- Older saved X/Y fields can be corrupted independently of the modern
+    -- position. Never allow NaN/infinite inputs to poison frame coordinates.
+    if x ~= x or y ~= y or x == math.huge or x == -math.huge
+        or y == math.huge or y == -math.huge or math.abs(x) > 10000
+        or math.abs(y) > 10000 then
+        x, y = 75, -28
+    end
     local length = math.sqrt(x * x + y * y)
     if length < 0.001 then return 1, 0 end
     return x / length, y / length

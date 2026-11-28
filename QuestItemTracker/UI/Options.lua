@@ -187,7 +187,7 @@ local function CreateOptionsPanel()
     if not UIParent or type(CreateFrame) ~= "function" then return nil end
 
     local panel = CreateFrame("Frame", "QITOptionsPanel", UIParent)
-    panel:SetSize(360, 480)
+    panel:SetSize(360, 420)
     RestoreOptionsPanelPosition(panel)
     panel:SetFrameStrata("DIALOG")
     panel:EnableMouse(true)
@@ -240,7 +240,7 @@ local function CreateOptionsPanel()
     end
     local subTitle = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     subTitle:SetPoint("TOPLEFT", panel, "TOPLEFT", 18, -58)
-    subTitle:SetText("Tooltip preferences  |  Saved automatically")
+    subTitle:SetText("Changes save automatically")
     if type(subTitle.SetTextColor) == "function" then
         subTitle:SetTextColor(0.79, 0.75, 0.67, 1)
     end
@@ -291,40 +291,32 @@ local function CreateOptionsPanel()
 
     local entries = {
         {
-            key = "filterByFaction", label = "Only show my faction quests", y = -102,
-            help = "Show your faction and neutral quests. Hide quests explicitly "
-                .. "restricted to the other faction; active quests remain visible.",
-        },
-        {
-            key = "showIDs", label = "Show IDs", y = -163,
+            key = "showIDs", label = "Show IDs", y = -103,
             help = "On stock WoW, show item and spell IDs on tooltips and "
                 .. "quest IDs in QITF's quest lists. When another UI handles "
                 .. "IDs, use that UI's settings instead.",
         },
         {
-            key = "showQuestLevels", label = "Show quest levels", y = -230,
+            key = "showQuestLevels", label = "Show quest levels", y = -170,
             help = "Show each quest's level next to its name.",
         },
         {
-            key = "showInventoryBreakdown", label = "Show bag / bank breakdown", y = -266,
-            help = "Show the number of copies in your bags and bank alongside the total.",
+            key = "showInventoryBreakdown", label = "Show bag and bank counts", y = -206,
+            help = "Show carried and banked quantities separately. Bank counts are labeled cached when the bank is closed.",
         },
         {
-            key = "showTurnInDetails", label = "Show turn-in NPC and zone", y = -338,
-            help = "Show the quest-finisher name and zone from QuestieDB, when known. "
-                .. "No waypoints are created.",
+            key = "showTurnInDetails", label = "Show turn-in locations", y = -278,
+            help = "Show known quest-finisher NPCs and zones from QuestieDB. No waypoints are created.",
         },
         {
-            key = "showTurnInCoordinates", label = "Show turn-in coordinates", y = -374,
-            help = "Display known coordinates when turn-in information is enabled. "
-                .. "Off by default.",
+            key = "showTurnInCoordinates", label = "Show coordinates", y = -314,
+            help = "Include known coordinates with turn-in locations. Requires Show turn-in locations; off by default.",
         },
     }
     local headings = {
-        { title = "FACTION", y = -84 },
-        { title = "IDENTIFIERS", y = -143 },
-        { title = "TOOLTIP DISPLAY", y = -208 },
-        { title = "TURN-IN INFORMATION", y = -316 },
+        { title = "IDENTIFIERS", y = -83 },
+        { title = "TOOLTIP DISPLAY", y = -148 },
+        { title = "TURN-IN INFORMATION", y = -256 },
     }
     for _, heading in ipairs(headings) do
         local label = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -426,7 +418,8 @@ local function CreateOptionsPanel()
     reload:SetText("Reload UI")
 
     local hint = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    hint:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -17, 56)
+    -- Center the hint over its action instead of spanning the entire footer.
+    hint:SetPoint("BOTTOM", reload, "TOP", 0, 12)
     if type(hint.SetTextColor) == "function" then
         hint:SetTextColor(0.63, 0.60, 0.54, 1)
     end
@@ -435,13 +428,13 @@ local function CreateOptionsPanel()
         local owner = ExternalReloadOwner()
         if owner then
             if type(reload.Disable) == "function" then reload:Disable() end
-            hint:SetText("Reload handled by " .. owner .. " (or use /reload)")
+            hint:SetText("Reload via " .. owner)
         elseif type(ReloadUI) ~= "function" then
             if type(reload.Disable) == "function" then reload:Disable() end
             hint:SetText("Reload unavailable on this client")
         else
             if type(reload.Enable) == "function" then reload:Enable() end
-            hint:SetText("Changes apply on next hover")
+            hint:SetText("")
         end
     end
     reload:SetScript("OnEnter", function(self)
@@ -452,7 +445,7 @@ local function CreateOptionsPanel()
         local owner = ExternalReloadOwner()
         GameTooltip:SetText("Reload UI", 0.92, 0.77, 0.49)
         if owner then
-            GameTooltip:AddLine("Handled by " .. owner .. ". Use its reload option, or type /reload.",
+            GameTooltip:AddLine("Use " .. owner .. " to reload, or type /reload.",
                 0.85, 0.85, 0.85, true)
         else
             GameTooltip:AddLine("Reload the game's interface. This doesn't reset your QITF settings.",

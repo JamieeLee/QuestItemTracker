@@ -52,16 +52,8 @@ jobs:
           sudo apt-get install -y lua5.3
       - name: Validate addon Lua and mock Forever behaviors
         run: |
-          set -euo pipefail
-          luac5.3 -p QuestItemTracker/QuestItemTracker.lua
-          luac5.3 -p tests/faction_and_source_items.lua
-          luac5.3 -p tests/minimap_options.lua
-          luac5.3 -p tests/quest_item_pathways.lua
-          luac5.3 -p tests/audit_regressions.lua
-          lua5.3 tests/faction_and_source_items.lua
-          lua5.3 tests/minimap_options.lua
-          lua5.3 tests/quest_item_pathways.lua
-          lua5.3 tests/audit_regressions.lua
+          bash scripts/check_lua.sh syntax
+          bash scripts/check_lua.sh tests
       - name: Test release builder
         run: python3 -m unittest discover -s tests -p 'test_release_builder.py' -v
       - name: Build single installable ZIP + release notes

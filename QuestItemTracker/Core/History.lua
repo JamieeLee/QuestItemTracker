@@ -27,6 +27,9 @@ local function AttachSavedVariables()
     S.DB.characters = type(S.DB.characters) == "table" and S.DB.characters or {}
     -- Preferences are account-wide; quest history stays character-scoped.
     S.DB.settings = type(S.DB.settings) == "table" and S.DB.settings or {}
+    -- The faction toggle was removed in v0.8.1; discard its obsolete value
+    -- without touching any quest history or currently supported preferences.
+    S.DB.settings.filterByFaction = nil
 end
 AttachSavedVariables()
 S.CHARACTER_DATA = nil 
@@ -142,13 +145,22 @@ local function GetActiveQuestMap()
     local result = {}
     if not C_QuestLog or type(C_QuestLog.GetNumQuestLogEntries) ~= "function"
         or type(C_QuestLog.GetInfo) ~= "function" then
-        return result
+        return result, false
     end
 
-    local count = SafeCall(C_QuestLog.GetNumQuestLogEntries) or 0
+    -- An unavailable or partially loaded log is NOT an empty quest log.
+    -- Keep saved active statuses until a complete snapshot can verify them.
+    local count = SafeCall(C_QuestLog.GetNumQuestLogEntries)
+    if type(count) ~= "number" or count < 0 or count > 10000
+        or count ~= math.floor(count) then
+        return result, false
+    end
+    local reliable = true
     for index = 1, count do
         local info = SafeCall(C_QuestLog.GetInfo, index)
-        if info and not info.isHeader and tonumber(info.questID) then
+        if type(info) ~= "table" then
+            reliable = false
+        elseif not info.isHeader and tonumber(info.questID) then
             local id = tonumber(info.questID)
             local entry = {
                 questID = id,
@@ -171,7 +183,7 @@ local function GetActiveQuestMap()
             result[id] = entry
         end
     end
-    return result
+    return result, reliable
 end
 
 local function IsQuestCompleted(questID)
@@ -222,7 +234,7 @@ local function IsRepeatableQuest(quest)
 end
 
 local function SyncActiveQuestLog()
-    local active = GetActiveQuestMap()
+    local active, reliable = GetActiveQuestMap()
     local count = 0
     for id, quest in pairs(active) do
         count = count + 1
@@ -238,10 +250,10 @@ local function SyncActiveQuestLog()
         record.importedFromQuestLog = true
         S.DB.quests[id] = record
     end
-    return count, active
+    return count, active, reliable
 end
 
-local function ImportCompletedQuestList(activeMap)
+local function ImportCompletedQuestList(activeMap, activeReliable)
     local completed = SafeCall(C_QuestLog and C_QuestLog.GetAllCompletedQuestIDs)
     if type(completed) ~= "table" then
         S.completedQuestSnapshot = nil
@@ -265,7 +277,10 @@ local function ImportCompletedQuestList(activeMap)
             record.completionDateUnknown = not record.completedAt
             record.firstSeen = record.firstSeen or "Imported from completed quest list (original date unavailable)"
             -- A repeatable quest can be both in the completed history and active now.
-            if not (activeMap and activeMap[id]) then record.status = "completed" end
+            if not (activeMap and activeMap[id])
+                and (activeReliable or record.status ~= "active") then
+                record.status = "completed"
+            end
             S.DB.quests[id] = record
         end
     end
@@ -296,10 +311,10 @@ end
 
 local function SyncQuestHistory(importCompleted)
     if not S.CHARACTER_DATA then return 0, 0 end
-    local activeCount, activeMap = SyncActiveQuestLog()
+    local activeCount, activeMap, activeReliable = SyncActiveQuestLog()
     if importCompleted then
-        local completedCount, newlyImported, supported = ImportCompletedQuestList(activeMap)
-        if supported then ReconcileMissingActiveQuests(activeMap) end
+        local completedCount, newlyImported, supported = ImportCompletedQuestList(activeMap, activeReliable)
+        if supported and activeReliable then ReconcileMissingActiveQuests(activeMap) end
         return activeCount, completedCount, newlyImported, supported
     end
     return activeCount, S.CHARACTER_DATA.completedQuestImportCount or 0, 0, nil

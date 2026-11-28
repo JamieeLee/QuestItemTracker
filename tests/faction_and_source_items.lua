@@ -1,5 +1,5 @@
 -- Mock Forever regression: faction filtering + quest-provided item recognition.
-_G.QuestItemTrackerDB=nil
+_G.QuestItemTrackerDB={settings={filterByFaction=false}}
 _G.DEFAULT_CHAT_FRAME={AddMessage=function() end}
 _G.SlashCmdList={}
 _G.NUM_BAG_SLOTS=4
@@ -155,6 +155,16 @@ local filtered=tooltip(9001)
 assert(filtered:find('Horde Finished',1,true),'Horde quest absent: '..filtered)
 assert(not filtered:find('Alliance Future',1,true),'Alliance quest leaked into Horde tooltip')
 assert(filtered:find('SAFE TO DELETE',1,true),'opposing unfinished quest incorrectly forced KEEP: '..filtered)
+-- A broken live quest-log API must not turn older completed quests into
+-- an unqualified delete recommendation even after the DB index is ready.
+local originalQuestCount = C_QuestLog.GetNumQuestLogEntries
+C_QuestLog.GetNumQuestLogEntries=function() return nil end
+local unreliable=tooltip(9001)
+assert(not unreliable:find('SAFE TO DELETE',1,true),
+  'unreadable quest log must suppress SAFE TO DELETE: '..unreliable)
+assert(unreliable:find('Quest log unavailable',1,true),
+  'unavailable quest log should explain limited guidance')
+C_QuestLog.GetNumQuestLogEntries=originalQuestCount
 assert(tooltip(9003):find('Neutral Work',1,true),'unrestricted quest must show on both factions')
 local sky=tooltip(9004)
 assert(sky:find('Horde Skyborne',1,true) and not sky:find('Alliance Skyborne',1,true),'high-bit mask intersects incorrectly')
@@ -165,13 +175,18 @@ for _,f in ipairs(frames) do if f.name=='QITOptionsPanel' then panel=f end end
 assert(panel and panel:IsShown(),'settings panel missing')
 local checks={}
 for _,f in ipairs(frames) do if f.kind=='CheckButton' then checks[#checks+1]=f end end
-assert(#checks==6,'expected 6 settings switches, got '..#checks)
-assert(checks[1]:GetChecked()==true,'faction filtering should default on')
-checks[1]:SetChecked(false);checks[1].scripts.OnClick(checks[1])
-local unfiltered=tooltip(9001)
-assert(unfiltered:find('Horde Finished',1,true) and unfiltered:find('Alliance Future',1,true),'filter switch did not restore both quest entries')
-assert(unfiltered:find('KEEP',1,true),'unfiltered future Alliance quest did not keep item')
-checks[1]:SetChecked(true);checks[1].scripts.OnClick(checks[1])
+assert(#checks==5,'faction filtering is automatic: expected 5 settings switches, got '..#checks)
+assert(QuestItemTrackerDB.settings.filterByFaction==nil,'old faction checkbox preference must be cleared during migration')
+-- A player upgrading from an older version might have disabled the old toggle.
+-- The legacy SavedVariables preference must not restore opposing-faction quests.
+QuestItemTrackerDB.settings.filterByFaction=false
+local legacyOff=tooltip(9001)
+assert(legacyOff:find('Horde Finished',1,true) and
+    not legacyOff:find('Alliance Future',1,true),
+    'legacy disabled faction option bypassed the permanent filter')
+assert(legacyOff:find('SAFE TO DELETE',1,true),
+    'opposing faction must not influence the retention recommendation')
+QuestItemTrackerDB.settings.filterByFaction=nil
 faction='Alliance'
 local alliance=tooltip(9001)
 assert(alliance:find('Alliance Future',1,true) and not alliance:find('Horde Finished',1,true),'Alliance view did not filter Horde quest')
