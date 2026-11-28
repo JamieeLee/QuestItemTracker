@@ -165,6 +165,18 @@ assert(not unreliable:find('SAFE TO DELETE',1,true),
 assert(unreliable:find('Quest log unavailable',1,true),
   'unavailable quest log should explain limited guidance')
 C_QuestLog.GetNumQuestLogEntries=originalQuestCount
+-- A table-shaped but incomplete non-header row is just as unreliable as
+-- a fully unavailable quest log for SAFE TO DELETE advice.
+local originalQuestInfo=C_QuestLog.GetInfo
+C_QuestLog.GetInfo=function(i)
+ if i==2 then return {title='Partially loaded',isHeader=false} end
+ return originalQuestInfo(i)
+end
+local malformed=tooltip(9001)
+assert(not malformed:find('SAFE TO DELETE',1,true)
+    and malformed:find('Quest log unavailable',1,true),
+  'malformed quest entry must suppress deletion advice: '..malformed)
+C_QuestLog.GetInfo=originalQuestInfo
 assert(tooltip(9003):find('Neutral Work',1,true),'unrestricted quest must show on both factions')
 local sky=tooltip(9004)
 assert(sky:find('Horde Skyborne',1,true) and not sky:find('Alliance Skyborne',1,true),'high-bit mask intersects incorrectly')

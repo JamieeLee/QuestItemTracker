@@ -57,6 +57,32 @@ assert(not reliable,'unknown inventory bag availability must not claim complete 
 C_Container.GetContainerNumSlots=originalSlots
 partial,_,_,_,_,reliable=count(4894)
 assert(partial==7 and reliable,'normal inventory scan did not recover')
+-- Reject outrageous or nonfinite slot counts without attempting a huge loop.
+for _,invalid in ipairs({math.huge,1000000000,-1,1.5}) do
+ C_Container.GetContainerNumSlots=function(bag)
+  if bag==2 then return invalid end
+  return originalSlots(bag)
+ end
+ partial,_,_,_,_,reliable=count(4894)
+ assert(not reliable,'invalid container slot count accepted: '..tostring(invalid))
+end
+C_Container.GetContainerNumSlots=originalSlots
+local oldIDs=C_Container.GetContainerItemID
+C_Container.GetContainerItemID=function(bag,slot)
+ if bag==0 and slot==2 then error('transient item-slot API failure') end
+ return oldIDs(bag,slot)
+end
+partial,_,_,_,_,reliable=count(4894)
+assert(not reliable,'failed item-slot read treated as empty')
+C_Container.GetContainerItemID=function(bag,slot)
+ if bag==0 and slot==2 then return math.huge end
+ return oldIDs(bag,slot)
+end
+partial,_,_,_,_,reliable=count(4894)
+assert(not reliable,'invalid slot item ID treated as empty')
+C_Container.GetContainerItemID=oldIDs
+partial,_,_,_,_,reliable=count(4894)
+assert(partial==7 and reliable,'item-slot read did not recover')
 _G.C_Container=nil
 carried,bank,known,_,_,reliable=count(4894)
 assert(carried==0 and bank==0 and not known and not reliable,
