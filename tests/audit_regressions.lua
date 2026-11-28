@@ -43,7 +43,7 @@ LibQuestieDB={RequireContract=function() return true end,
     Enum={factionRaceMasks={Alliance=2,Horde=1}}}
 QuestDB={
     GetAllIds=function() return {1001,1003} end,
-    objectives=function(id) if id==1001 then return {[3]={{777,'',3}}} end;return {} end,
+    objectives=function(id) if id==1001 then return {[3]={{777,'',132111}}} end;return {} end,
     name=function(id) return qnames[id] end,
     questLevel=function() return 32 end,
     requiredRaces=function() return 0 end,
@@ -114,8 +114,8 @@ assert(joined:find('Custom Bag Quest',1,true)<repeatHeading,
     'false frequency must not place an ordinary active quest under repeatables')
 assert(joined:find('Iron Claw Quest',1,true)>repeatHeading,
     'active repeatable must remain grouped under REPEATABLE QUESTS')
-assert(not joined:find('Have 1 / Need 3',1,true),
-    'QuestieDB item icon ID was incorrectly interpreted as quantity')
+assert(not joined:find(' / Need ',1,true),
+    'QuestieDB item icon ID incorrectly created a required quantity')
 assert(not joined:find('Have 1 / Need 4',1,true),'different item substring falsely matched')
 assert(not joined:find('Iron Claw Fragment: 1/4',1,true),'different objective detail incorrectly inherited')
 
@@ -140,6 +140,16 @@ assert(joined:find('READY TO TURN IN',1,true),
     'compact status must retain ready-to-turn-in information')
 allActive[1].isComplete=false
 
+-- Corrupt live quest quantities must not slip into a misleading progress line.
+for _,badRequired in ipairs({0,-5,1.5,math.huge}) do
+    activeObjectives[1001] = {{type='item',text='Iron Claw: 1/5',
+        numRequired=badRequired,numFulfilled=1}}
+    tooltip:clear();tooltip.callbacks.OnTooltipSetItem(tooltip)
+    local badCountText=table.concat(tooltip.lines,'\n')
+    assert(not badCountText:find(' / Need ',1,true),
+        'invalid objective quantity became a trusted requirement: '..tostring(badRequired))
+end
+activeObjectives[1001]={{type='item',text='Iron Claw: 1/5',numRequired=5,numFulfilled=1}}
 -- Incomplete slot metadata must not silently turn this stack into one item.
 local oldBagInfo=C_Container.GetContainerItemInfo
 C_Container.GetContainerItemInfo=function()return nil end

@@ -79,7 +79,7 @@ _G.QuestDB={
   specialFlags=function(id) return (id==901 or id==902) and 1 or 0 end,
   objectives=function(id)
     if id==823 then return {nil,nil,{{43002,'Multiple Destinations Item',0}}} end
-    local items={{4894,'Plainstrider Kidney',id==700 and 2 or 5}}
+    local items={{4894,'Plainstrider Kidney',id==700 and 132111 or 132112}}
     if id==821 then items[#items+1]={43000,'Single Turn-in Item',1} end
     if id==822 then items[#items+1]={43001,'Long Turn-in Item',1} end
     return {nil,nil,items}
@@ -1020,19 +1020,43 @@ assert(clean:find('|cff8c8c8cGrey Forager',1,true),
   'low-level quest name did not use WoW native difficulty color')
 assert(clean:find('|cffff8000Chen',1,true),
   'normal quest name did not use WoW native difficulty color')
-assert(not clean:find('Have 3 / Need',1,true),
+assert(not clean:find(' / Need ',1,true),
   'QuestieDB icon field must not be misread as a required quantity')
 assert(clean:find('(Level 15)',1,true),'quest level should appear by default')
 assert(not clean:find('Quest ID:',1,true) and not clean:find('Item ID:',1,true),'IDs visible by default')
 assert(clean:find('Carrying 3  (Bank: 2 | Owned: 5)',1,true),
   'open bank must show banked stacks separately from carried quest progress')
+-- Temporarily unreadable carried data must not be converted into one item
+-- or combined with otherwise valid bank data to invent a total.
+local savedGetContainerInfo=C_Container.GetContainerItemInfo
+C_Container.GetContainerItemInfo=function(bag,slot)
+  if bag==0 then return nil end
+  return savedGetContainerInfo(bag,slot)
+end
+local unreadableOpen=tooltip(4894)
+assert(unreadableOpen:find('Carrying unavailable  (Bank: 2)',1,true),
+  'unreadable carried count should still show known live bank quantity')
+assert(not unreadableOpen:find('Owned:',1,true)
+   and not unreadableOpen:find('Est. owned:',1,true),
+  'unreadable carrying must not produce fabricated combined totals')
+bankWindowOpen=false
+local unreadableClosed=tooltip(4894)
+assert(unreadableClosed:find('Carrying unavailable  (Bank: 2 cached)',1,true),
+  'unreadable carrying should preserve existing cached bank value')
+assert(not unreadableClosed:find('Est. owned:',1,true),
+  'cached bank must not be combined with unreadable carried quantity')
+C_Container.GetContainerItemInfo=savedGetContainerInfo
+bankWindowOpen=true
+local recovered=tooltip(4894)
+assert(recovered:find('Carrying 3  (Bank: 2 | Owned: 5)',1,true),
+  'tooltip must recover exact totals once stack data returns')
 bankWindowOpen=false
 local bankClosed=tooltip(4894)
 assert(bankClosed:find('Carrying 3  (Bank: 2 cached | Est. owned: 5)',1,true),
   'closed bank must preserve last verified quantities and label them cached')
 assert(not bankClosed:find('Bank: 0',1,true),
   'closed bank must not be presented as empty')
-assert(not bankClosed:find('Have 3 / Need',1,true),
+assert(not bankClosed:find(' / Need ',1,true),
   'bank state must not fabricate unverified quest requirements')
 bankWindowOpen=true
 assert(tooltip(6948)=='','ordinary item must not have IDs when off')
@@ -1086,7 +1110,7 @@ end
 local compact=tooltip(4894)
 assert(not compact:find('(Level 15)',1,true),'level-off setting failed')
 assert(not compact:find('Bags:',1,true),'breakdown-off setting failed')
-assert(not compact:find('Have 3 / Need',1,true),
+assert(not compact:find(' / Need ',1,true),
   'compact quest mode must not invent numeric requirements')
 assert(compact:find('Carrying 3',1,true),
   'compact inventory must retain carried quantity')

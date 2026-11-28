@@ -47,6 +47,16 @@ assert(partial==0 and not reliable,'missing stack metadata was assumed one')
 contents[0][1].count=7
 partial,_,_,_,_,reliable=count(4894)
 assert(partial==7 and reliable,'stack count did not recover after valid metadata')
+local originalSlots=C_Container.GetContainerNumSlots
+C_Container.GetContainerNumSlots=function(bag)
+ if bag==2 then return nil end
+ return originalSlots(bag)
+end
+partial,_,_,_,_,reliable=count(4894)
+assert(not reliable,'unknown inventory bag availability must not claim complete totals')
+C_Container.GetContainerNumSlots=originalSlots
+partial,_,_,_,_,reliable=count(4894)
+assert(partial==7 and reliable,'normal inventory scan did not recover')
 _G.C_Container=nil
 carried,bank,known,_,_,reliable=count(4894)
 assert(carried==0 and bank==0 and not known and not reliable,

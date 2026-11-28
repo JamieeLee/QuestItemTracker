@@ -16,7 +16,7 @@ local data = {
  [701] = {name='Item-start via item row'},
  [702] = {name='Spell tool',objectives={[6]={{9220,'Use item',15003}}}},
  [703] = {name='Required quest source',requiredSourceItems={15004}},
- [704] = {name='Collect from enemies',objectives={[3]={{15005,'Claw',5}}}},
+ [704] = {name='Collect from enemies',objectives={[3]={{15005,'Claw',132111}}}},
  [705] = {name='Tool from questgiver',sourceItemId=15006},
  [706] = {name='Event item reference',extraObjectives={{{},3,'A waypoint',0,{{'item',15007}}}}},
  [707] = {name='Rewards an ordinary item'},
@@ -209,7 +209,7 @@ check(15001,{'Item-start via quest row','STARTS QUEST','KEEP'},nil,'Quest starte
 check(15002,{'Item-start via item row','STARTS QUEST','KEEP'},nil,'ItemDB.startQuest')
 check(15003,{'Spell tool','NEEDED'},nil,'Spell-objective item')
 check(15004,{'Required quest source','NEEDED'}, {'START ITEM NO LONGER NEEDED'},'Required source active')
-check(15005,{'Collect from enemies','NEEDED'}, {'Have 1 / Need 5'},'DB item icon is not a quantity')
+check(15005,{'Collect from enemies','NEEDED'}, {' / Need '},'DB item icon is not a quantity')
 check(15006,{'Tool from questgiver','NEEDED'},nil,'Provided quest tool')
 check(15007,{'Event item reference','REVIEW'}, {'NEEDED','SAFE TO DELETE'},'Event reference')
 check(15010,{'Live native bag quest','NEEDED'},nil,'Native bag quest relation')
