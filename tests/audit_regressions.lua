@@ -114,7 +114,8 @@ assert(joined:find('Custom Bag Quest',1,true)<repeatHeading,
     'false frequency must not place an ordinary active quest under repeatables')
 assert(joined:find('Iron Claw Quest',1,true)>repeatHeading,
     'active repeatable must remain grouped under REPEATABLE QUESTS')
-assert(joined:find('Have 1 / Need 3',1,true),'item required count corrupted')
+assert(not joined:find('Have 1 / Need 3',1,true),
+    'QuestieDB item icon ID was incorrectly interpreted as quantity')
 assert(not joined:find('Have 1 / Need 4',1,true),'different item substring falsely matched')
 assert(not joined:find('Iron Claw Fragment: 1/4',1,true),'different objective detail incorrectly inherited')
 
@@ -139,6 +140,21 @@ assert(joined:find('READY TO TURN IN',1,true),
     'compact status must retain ready-to-turn-in information')
 allActive[1].isComplete=false
 
+-- Incomplete slot metadata must not silently turn this stack into one item.
+local oldBagInfo=C_Container.GetContainerItemInfo
+C_Container.GetContainerItemInfo=function()return nil end
+tooltip:clear();tooltip.callbacks.OnTooltipSetItem(tooltip)
+joined=table.concat(tooltip.lines,'\n')
+assert(joined:find('Carrying unavailable',1,true),
+    'missing stack metadata reported a made-up carrying count')
+assert(joined:find('Have ? / Need 5',1,true),
+    'missing carrying count must leave objective progress unknown')
+C_Container.GetContainerItemInfo=oldBagInfo
+tooltip:clear();tooltip.callbacks.OnTooltipSetItem(tooltip)
+joined=table.concat(tooltip.lines,'\n')
+assert(joined:find('Carrying 1',1,true)
+    and joined:find('Have 1 / Need 5',1,true),
+    'normal count did not recover when metadata became readable')
 -- Changing quest history invalidates the cached fallback once, not per quest.
 local oldCompletedCount=completedListCalls
 onEvent(eventFrame,'QUEST_LOG_UPDATE')

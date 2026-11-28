@@ -209,7 +209,7 @@ check(15001,{'Item-start via quest row','STARTS QUEST','KEEP'},nil,'Quest starte
 check(15002,{'Item-start via item row','STARTS QUEST','KEEP'},nil,'ItemDB.startQuest')
 check(15003,{'Spell tool','NEEDED'},nil,'Spell-objective item')
 check(15004,{'Required quest source','NEEDED'}, {'START ITEM NO LONGER NEEDED'},'Required source active')
-check(15005,{'Collect from enemies','NEEDED','Need 5'},nil,'Item objective')
+check(15005,{'Collect from enemies','NEEDED'}, {'Have 1 / Need 5'},'DB item icon is not a quantity')
 check(15006,{'Tool from questgiver','NEEDED'},nil,'Provided quest tool')
 check(15007,{'Event item reference','REVIEW'}, {'NEEDED','SAFE TO DELETE'},'Event reference')
 check(15010,{'Live native bag quest','NEEDED'},nil,'Native bag quest relation')

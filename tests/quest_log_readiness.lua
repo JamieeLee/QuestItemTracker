@@ -13,14 +13,22 @@ C_QuestLog={
   if state=='missing' then error('Quest log not ready') end
   if state=='badcount' then return 'NaN' end
   if state=='overflow' then return math.huge end
-  if state=='partial' then return 2 end
+  if state=='partial' or state=='noid' or state=='badid'
+    or state=='fractionalid' or state=='header' then return 2 end
   if state=='empty' then return 0 end
   return 1
  end,
  GetInfo=function(i)
   if state=='partial' and i==2 then return nil end
+  if (state=='partial' or state=='noid' or state=='badid'
+      or state=='fractionalid' or state=='header') and i==1 then
+    return {questID=100,title='Keep active',isHeader=false}
+  end
+  if state=='noid' and i==2 then return {title='Still loading',isHeader=false} end
+  if state=='badid' and i==2 then return {questID=-9,title='Invalid',isHeader=false} end
+  if state=='fractionalid' and i==2 then return {questID=100.5,isHeader=false} end
+  if state=='header' and i==2 then return {title='Zone category',isHeader=true} end
   if state=='valid' then return {questID=200,title='Also active',isHeader=false} end
-  if state=='partial' and i==1 then return {questID=100,title='Keep active',isHeader=false} end
  end,
  GetQuestObjectives=function() return {} end,
  GetAllCompletedQuestIDs=function() return completedIDs end,
@@ -33,10 +41,14 @@ local function check(expected,ctx)
  assert(q[100].status==expected[1],ctx..' record100 became '..q[100].status)
  assert(q[200].status==expected[2],ctx..' record200 became '..q[200].status)
 end
-for _,mode in ipairs({'missing','badcount','overflow','partial'}) do
+for _,mode in ipairs({'missing','badcount','overflow','partial','noid','badid','fractionalid'}) do
  state=mode; a.SyncQuestHistory(true)
  check({'active','active'},mode..' snapshot must not reconcile')
 end
+-- Ordinary headers are allowed to have no quest ID.
+state='header'
+local headerMap, headerReliable=a.GetActiveQuestMap()
+assert(headerReliable and headerMap[100], 'legitimate header marked incomplete')
 -- A completed-ID import alone cannot declare a previously active quest
 -- completed when the current quest log is unreadable.
 completedIDs={200}

@@ -33,8 +33,22 @@ contents[0][1].count=1
 carried,bank,known=count(4894)
 assert(carried==1 and bank==2 and known==true,
  'carried count must update independently from the bank')
+-- Unknown stack amounts must be marked unknown, even with a valid item ID.
+local partial,reliable
+for _,invalid in ipairs({0,-1,1.5,math.huge}) do
+ contents[0][1].count=invalid
+ partial,_,_,_,_,reliable=count(4894)
+ assert(partial==0 and not reliable,
+  'invalid stack metadata became a known quantity: '..tostring(invalid))
+end
+contents[0][1].count=nil
+partial,_,_,_,_,reliable=count(4894)
+assert(partial==0 and not reliable,'missing stack metadata was assumed one')
+contents[0][1].count=7
+partial,_,_,_,_,reliable=count(4894)
+assert(partial==7 and reliable,'stack count did not recover after valid metadata')
 _G.C_Container=nil
-carried,bank,known=count(4894)
-assert(carried==0 and bank==0 and known==false,
- 'missing container API must not report readable bank contents')
+carried,bank,known,_,_,reliable=count(4894)
+assert(carried==0 and bank==0 and not known and not reliable,
+ 'missing container API must not report known quantities')
 print('INVENTORY QUANTITIES TESTS PASSED')

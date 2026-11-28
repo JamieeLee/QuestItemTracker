@@ -56,7 +56,7 @@ _G.GetQuestDifficultyColor=function(level)
   if level == 6 then return {r=0.55,g=0.55,b=0.55} end
   return {r=1,g=0.5,b=0}
 end
-_G.C_Item={GetItemName=function(id) return ({[4894]='Plainstrider Kidney',[6948]='Hearthstone',[43000]='Single Turn-in Item',[43001]='Long Turn-in Item'})[id] end}
+_G.C_Item={GetItemName=function(id) return ({[4894]='Plainstrider Kidney',[6948]='Hearthstone',[43000]='Single Turn-in Item',[43001]='Long Turn-in Item',[43002]='Multiple Destinations Item'})[id] end}
 _G.GetItemInfo=function(id) return C_Item.GetItemName(id) end
 _G.LibQuestieDB={
   RequireContract=function(v) return v==4 end,
@@ -66,11 +66,11 @@ _G.LibQuestieDB={
   end},
 }
 _G.QuestDB={
-  GetAllIds=function() return {821,822,700,701,901,902,1001,1002,1003,1004,1005} end,
+  GetAllIds=function() return {821,822,823,700,701,901,902,1001,1002,1003,1004,1005} end,
   name=function(id)
     return ({[700]="Grey Forager",[701]="Grey Farmer",[901]="Repeatable Hunt",
       [902]="Repeatable Offering",[821]="Chen's Empty Keg",
-      [822]="Long Turn-In",
+      [822]="Long Turn-In",[823]="Multi-destination Turn-In",
       [1001]="A Donation of Wool",[1002]="A Donation of Wool",
       [1003]="A Donation of Wool",[1004]="A Donation of Wool",
       [1005]="A Donation of Wool"})[id]
@@ -78,6 +78,7 @@ _G.QuestDB={
   questLevel=function(id) return (id>=1001 and id<=1005) and 60 or ((id==700 or id==701) and 6 or 15) end,
   specialFlags=function(id) return (id==901 or id==902) and 1 or 0 end,
   objectives=function(id)
+    if id==823 then return {nil,nil,{{43002,'Multiple Destinations Item',0}}} end
     local items={{4894,'Plainstrider Kidney',id==700 and 2 or 5}}
     if id==821 then items[#items+1]={43000,'Single Turn-in Item',1} end
     if id==822 then items[#items+1]={43001,'Long Turn-in Item',1} end
@@ -88,28 +89,35 @@ _G.QuestDB={
     if id>=1001 and id<=1005 then return {{3000+id-1000}} end
     if id==821 then return {{2001}} end
     if id==822 then return {{2002}} end
+    if id==823 then return {{2003,2004,2005}} end
   end,
 }
 _G.ItemDB={relatedQuests=function(id)
   if id==4894 then return {821,700,701,901,902,1001,1002,1003,1004,1005} end
   if id==43000 then return {821} end
   if id==43001 then return {822} end
+  if id==43002 then return {823} end
 end}
 _G.C_Map={GetAreaInfo=function(area) return ({[12]='Elwynn Forest',[17]='The Barrens',[1637]='Orgrimmar',[1519]='Stormwind City'})[area] end}
 _G.NpcDB={
   name=function(id)
     if id==2001 then return 'Brewmaster Test' end
     if id==2002 then return 'Brewmaster Drohn' end
+    if id==2003 then return 'First Courier' end
+    if id==2004 then return 'Second Courier' end
+    if id==2005 then return 'Third Courier' end
     if id>=3001 and id<=3005 then return 'Quartermaster '..(id-3000) end
   end,
   zoneID=function(id)
     if id==2001 then return 12 end
     if id==2002 then return 17 end
+    if id>=2003 and id<=2005 then return 12 end
     return 1637
   end,
   spawns=function(id)
     if id==2001 then return {[12]={{42.5,67.2}}} end
     if id==2002 then return {[17]={{40.0,60.0}}} end
+    if id>=2003 and id<=2005 then return {[12]={{40+id-2000,60.0}}} end
     if id>=3001 and id<=3005 then
       local n=id-3000
       return {[1637]={{10+15*n,10+15*n}}}
@@ -603,6 +611,31 @@ for _, line in ipairs(GameTooltip.lines) do
 end
 assert(sawNpcLine and sawZoneLine,'long turn-in wrapping lines missing')
 
+-- A SINGLE quest can also offer three turn-ins: keep the native inline summary
+-- while making all remaining destinations available on the quest-row hover.
+local multi=tooltip(43002)
+assert(multi:find('(+2 other locations)',1,true) and multi:find('Turn in:',1,true),
+  'single multi-finisher quest must show short inline detail')
+local multiRow
+for index,line in ipairs(GameTooltip.lines) do
+  if line:find('Multi-destination Turn-In',1,true) then multiRow=index;break end
+end
+assert(multiRow,'missing quest row for multiple finishers')
+cursorX,cursorY=300,593-(multiRow-1)*16
+GameTooltip.scripts.OnUpdate(GameTooltip,0.2)
+local multiBubble
+for _,f in ipairs(frames) do
+  if f.name=='QITTurnInHoverBubble' then multiBubble=f end
+end
+assert(multiBubble and multiBubble.shown,
+  'single quest omitted destinations must be inspectable')
+local multiText=table.concat(multiBubble.qitLines,' ')
+for _,name in ipairs({'First Courier','Second Courier','Third Courier'}) do
+  assert(multiText:find(name,1,true),'missing omitted turn-in: '..name)
+end
+cursorX,cursorY=100,500
+GameTooltip.scripts.OnUpdate(GameTooltip,0.2)
+assert(not multiBubble.shown,'multi-turn-in bubble must hide on leave')
 -- Three or more quest associations: destinations live in a side bubble,
 -- not stacked on the item tooltip. The five donation quests stay grouped.
 local busy=tooltip(4894)
@@ -987,8 +1020,8 @@ assert(clean:find('|cff8c8c8cGrey Forager',1,true),
   'low-level quest name did not use WoW native difficulty color')
 assert(clean:find('|cffff8000Chen',1,true),
   'normal quest name did not use WoW native difficulty color')
-assert(clean:find('Have 3 / Need 5',1,true),
-  'banked items must not falsely complete a carried quest requirement')
+assert(not clean:find('Have 3 / Need',1,true),
+  'QuestieDB icon field must not be misread as a required quantity')
 assert(clean:find('(Level 15)',1,true),'quest level should appear by default')
 assert(not clean:find('Quest ID:',1,true) and not clean:find('Item ID:',1,true),'IDs visible by default')
 assert(clean:find('Carrying 3  (Bank: 2 | Owned: 5)',1,true),
@@ -999,8 +1032,8 @@ assert(bankClosed:find('Carrying 3  (Bank: 2 cached | Est. owned: 5)',1,true),
   'closed bank must preserve last verified quantities and label them cached')
 assert(not bankClosed:find('Bank: 0',1,true),
   'closed bank must not be presented as empty')
-assert(bankClosed:find('Have 3 / Need 5',1,true),
-  'closed bank must not change carried progress')
+assert(not bankClosed:find('Have 3 / Need',1,true),
+  'bank state must not fabricate unverified quest requirements')
 bankWindowOpen=true
 assert(tooltip(6948)=='','ordinary item must not have IDs when off')
 GameTooltip:ClearLines()
@@ -1053,8 +1086,8 @@ end
 local compact=tooltip(4894)
 assert(not compact:find('(Level 15)',1,true),'level-off setting failed')
 assert(not compact:find('Bags:',1,true),'breakdown-off setting failed')
-assert(compact:find('Have 3 / Need 5',1,true),
-  'compact quest progress must not count banked stacks')
+assert(not compact:find('Have 3 / Need',1,true),
+  'compact quest mode must not invent numeric requirements')
 assert(compact:find('Carrying 3',1,true),
   'compact inventory must retain carried quantity')
 assert(QuestItemTrackerDB.settings.showIDs==true,'unified setting not persisted')
