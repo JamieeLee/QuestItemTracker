@@ -4,6 +4,14 @@ All notable changes to **Quest Item Tracker Forever (QIT)** are recorded **in th
 
 **Maintenance rule:** On every new release, add a section to **this existing `CHANGELOG.md`**. Do not create `CHANGELOG-vX.md`, `RELEASE_NOTES-vX.md`, `vX.md`, or per-version Markdown files. Keep `README.md` focused on what the addon does and how to use it. Every merged addon-code or `.toc` update must advance the `QuestItemTracker/QuestItemTracker.toc` version and add its notes to this same changelog. Pure documentation/build workflow PRs do not require a version bump. A versioned merge into `main` automatically publishes the tested ZIP and notes to GitHub and CurseForge after CI passes (using the configured CurseForge credentials).
 
+## [0.8-beta.1] - 2026-11-27
+
+- **Quest quantity accuracy:** Per-quest Have/Need progress now counts carried items only; banked stacks never count as carried quest progress.
+- **Inventory visibility:** Show the personal bank separately when open, and identify closed-bank quantities as not checked rather than zero. Preserve the compact default tooltip.
+- **QuestieDB and live-client safety:** Cover quest-item metadata without a native quest ID; unknown relationships do not produce invented associations or destructive recommendations.
+- **Read-only turn-in navigation:** Fix C_Map return-value handling and remove dependence on an unused TomTom API method. Only display a closest finisher when all candidates have comparable world coordinates on the same instance. No waypoint creation or mutation.
+- **Regression coverage:** Add inventory and navigation tests while retaining existing Shift pin, quest-grouping, ID ownership, history and retention behavior. This is a development beta, not a stable release.
+
 ## [0.7] - 2026-11-18
 
 - **Quest turn-in guidance:** Show known QuestieDB finisher NPCs/objects and zones beneath quest items linked to one or two quests. For items with three or more matching quests, hover a quest row to see its destinations in a separate bubble without overcrowding the item tooltip. Unknown destinations are omitted rather than guessed.

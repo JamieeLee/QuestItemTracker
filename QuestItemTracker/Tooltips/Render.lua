@@ -114,8 +114,7 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
     end
     ClearTurnInHover(tooltip)
 
-    local bags, bank = CountItemInventory(itemID)
-    local totalHave = bags + bank
+    local bags, bank, bankVisible = CountItemInventory(itemID)
     local ids, names = {}, {}
     for questID in pairs(matches) do
         ids[#ids + 1] = questID
@@ -152,10 +151,18 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
     if SettingEnabled("showIDs") then
         AddCapturedLine("Item ID: " .. itemID, 0.75, 0.75, 0.75, nil, false)
     end
+    -- The pinned panel reuses this compact summary. Only carried items
+    -- contribute to quest progress; a closed bank is not an empty bank.
     if SettingEnabled("showInventoryBreakdown") then
-        AddCapturedLine("Have " .. totalHave .. "  (Bags: " .. bags .. " | Bank: " .. bank .. ")", 0.75, 0.9, 0.75)
+        if bankVisible then
+            AddCapturedLine("Carrying " .. bags .. "  (Bank: " .. bank
+                .. " | Owned: " .. (bags + bank) .. ")", 0.75, 0.9, 0.75)
+        else
+            AddCapturedLine("Carrying " .. bags .. "  (Bank: not checked)",
+                0.75, 0.9, 0.75)
+        end
     else
-        AddCapturedLine("Have " .. totalHave, 0.75, 0.9, 0.75)
+        AddCapturedLine("Carrying " .. bags, 0.75, 0.9, 0.75)
     end
 
     local recommendation, recommendationColor = AssessItemRetention(matches, activeMap)
@@ -351,7 +358,7 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
 
         local entry = row.entry
         if entry.required and entry.required > 0 and not IsInformationalOnly(entry) then
-            AddCapturedLine(indent .. "Have " .. totalHave .. " / Need " .. entry.required, 0.75, 0.9, 0.75)
+            AddCapturedLine(indent .. "Have " .. bags .. " / Need " .. entry.required, 0.75, 0.9, 0.75)
         elseif entry.detail then
             AddCapturedLine(indent .. entry.detail, 0.7, 0.7, 0.7, true)
         end

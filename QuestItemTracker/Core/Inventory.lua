@@ -45,7 +45,9 @@ end
 
 local function CountItemInventory(itemID)
     local bags, bank = 0, 0
-    if not C_Container then return bags, bank end
+    -- Bank amounts are readable only with the bank open; closed is unknown.
+    local bankVisible = IsBankOpen()
+    if not C_Container then return bags, bank, false end
 
     for bag = 0, (NUM_BAG_SLOTS or 4) do
         bags = bags + CountItemInContainer(itemID, bag)
@@ -54,7 +56,7 @@ local function CountItemInventory(itemID)
     -- The personal bank is only readable while the bank window is open.
     -- Classic/Forever uses container -1 for the main bank and bag IDs after
     -- the player's normal bags for purchased bank bags.
-    if IsBankOpen() then
+    if bankVisible then
         bank = bank + CountItemInContainer(itemID, BANK_CONTAINER or -1)
         local firstBankBag = (NUM_BAG_SLOTS or 4) + 1
         local bankBagCount = NUM_BANKBAGSLOTS or 7
@@ -62,7 +64,7 @@ local function CountItemInventory(itemID)
             bank = bank + CountItemInContainer(itemID, bag)
         end
     end
-    return bags, bank
+    return bags, bank, bankVisible
 end
 
 api.GetItemIDFromLink = GetItemIDFromLink

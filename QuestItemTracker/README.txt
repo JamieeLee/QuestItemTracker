@@ -21,7 +21,8 @@ WHAT QITF RECOGNIZES
 - Select miscellaneous quest rewards: shows where you earned them, without
   falsely labeling them required or disposable.
 - Faction-appropriate future/repeatable quests, and your active quests.
-- Inventory quantities in bags and the personal bank while it is open.
+- Quest progress uses carried items only. Bank stacks are listed separately
+  while the personal bank is open; closed bank contents are "not checked".
 
 TOOLTIP PRESENTATION
 - Quest names use the game's level-based difficulty colors.
@@ -44,9 +45,9 @@ V0.7 TURN-IN INFORMATION
   the cursor away from the item; releasing Shift closes the panel.
 - Long NPC / zone names wrap onto readable lines.
 - Show turn-in NPC and zone is ON by default. Show coordinates is OFF.
-- If a compatible TomTom position API is available, QITF may show the closest
-  known comparable faction turn-in as an optional read-only hint.
-  This does not create, move, clear, or replace waypoints.
+- With TomTom installed, QITF may show a read-only closest turn-in hint
+  when every known finisher can be compared using HereBeDragons or C_Map
+  world coordinates on the same world instance. No waypoints are modified.
 - Missing QuestieDB finisher data is omitted instead of guessed.
 
 V0.7 IDENTIFIERS AND UI COMPATIBILITY

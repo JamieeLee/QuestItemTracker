@@ -13,7 +13,7 @@ QITF uses the standalone **QuestieDB** data addon for quest information. **You d
 - **More than collection quests:** Recognizes quest starter items, items supplied by quest givers, required source items, spell-use items, and other verified item associations.
 - **Quest reward origins:** For select miscellaneous and quest-category rewards, shows which quest rewarded the item without treating the reward itself as a requirement.
 - **Faction-aware:** Hides quests restricted to the opposite faction by default. Neutral quests and quests already in your log remain visible.
-- **Live item totals:** Counts carried items and includes the personal bank while its window is open.
+- **Quest quantities:** Carried stacks drive quest Have/Need progress; bank stacks are reported separately when accessible.
 - **Automatic quest history:** Tracks active and completed quests separately for each character without manual database imports.
 - **Quiet on ordinary items:** Does not fill tooltips with unrelated information.
 - **Minimap settings:** Open preferences with the movable minimap button or `/qit options`. Hover over settings for explanations; changes save automatically. The settings window remembers where you moved it.
@@ -56,14 +56,13 @@ Click the book icon near the minimap (drag it to reposition) or enter **`/qit op
 | Setting | Default |
 | --- | --- |
 | Only show my faction quests | On |
-| Hide IDs from other addons | Off |
-| Show QITF quest IDs | Off |
-| Show QITF item IDs | Off |
+| Show IDs (stock UI; recognized custom UI controls its own IDs) | Off |
 | Show quest levels | On |
 | Show bag / bank breakdown | On |
-| Show future quest labels | Off |
+| Show turn-in NPC and zone | On |
+| Show turn-in coordinates | Off |
 
-Quest names stay visible when extra future-quest labels are hidden, and trivial quests keep their **GREY QUEST** marker. Preferences are saved across logins.
+Similar quest rows are grouped on the default tooltip. Hold **Shift** over a relevant item to pin the information and hover quest rows for detailed turn-in locations. Preferences are saved across logins.
 
 ## Optional commands
 
@@ -76,7 +75,7 @@ Quest names stay visible when extra future-quest labels are hidden, and trivial 
 
 ## Known limitations
 
-- Personal bank counts are available only while the bank is open; remote/account storage is not included.
+- Personal bank counts are readable only while it is open; a closed bank is not assumed empty. Remote/account storage is not included.
 - Imported older completed quests do not contain reconstructable original completion dates.
 - Some server-specific quest data may be unavailable or incomplete in QuestieDB.
 - **SAFE TO DELETE** is a database-based recommendation, not a guarantee of no other uses.

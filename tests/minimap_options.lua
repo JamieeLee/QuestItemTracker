@@ -22,7 +22,7 @@ _G.C_AddOns = {
   end,
   GetAddOnMetadata=function(addon,key)
   assert(addon=='QuestItemTracker','version metadata must target the internal addon name')
-  if key=='Version' then return '0.7' end
+  if key=='Version' then return '0.8-beta.1' end
 end}
 _G.DEFAULT_CHAT_FRAME = {AddMessage=function(_, message) print('CHAT: '..message) end}
 _G.SlashCmdList = {}
@@ -108,7 +108,8 @@ _G.C_QuestLog={
   GetQuestDifficultyLevel=function() return 15 end,
   GetTitleForQuestID=function() return "Chen's Empty Keg" end,
 }
-_G.BankFrame={IsShown=function() return true end}
+local bankWindowOpen=true
+_G.BankFrame={IsShown=function() return bankWindowOpen end}
 local contents={[0]={[1]={id=4894,count=3}},[-1]={[1]={id=4894,count=2}}}
 _G.C_Container={
  GetContainerNumSlots=function(b) return contents[b] and #contents[b] or 0 end,
@@ -422,7 +423,7 @@ local seenTitle, versionLabel, panelVersionCount = false, nil, 0
 for _, f in ipairs(frames) do
   if f.kind=='FontString' and f.parent==panel then
     if f.text=='Quest Item Tracker Forever' then seenTitle=true end
-    if f.text=='v0.7' then versionLabel=f; panelVersionCount=panelVersionCount+1 end
+    if f.text=='v0.8-beta.1' then versionLabel=f; panelVersionCount=panelVersionCount+1 end
   end
 end
 assert(seenTitle, 'settings title changed unexpectedly')
@@ -574,6 +575,31 @@ assert(withNavigation:find('Quartermaster 2 — Orgrimmar',1,true),
   'nearest hint should choose the actually nearest known NPC and city')
 assert(not withNavigation:find('Turn in:',1,true),
   'nearest hint must not expand the busy tooltip')
+_G.TomTom.GetCurrentPlayerPosition=nil
+assert(tooltip(4894):find('Closest:',1,true),
+  'nearest hint must not depend on unused TomTom position method')
+local originalFinishers=QuestDB.finishedBy
+local originalNpcName=NpcDB.name
+QuestDB.finishedBy=function(id)
+  if id==1001 then return {{3001,3999}} end
+  return originalFinishers(id)
+end
+NpcDB.name=function(id)
+  if id==3999 then return 'Unmapped Quartermaster' end
+  return originalNpcName(id)
+end
+assert(not tooltip(4894):find('Closest:',1,true),
+  'unknown candidate must suppress closest claim')
+QuestDB.finishedBy=originalFinishers
+NpcDB.name=originalNpcName
+local originalWorldCoords=hbd.GetWorldCoordinatesFromZone
+hbd.GetWorldCoordinatesFromZone=function(_,x,y,map)
+  if map==1454 and x<0.3 then return x*1000,y*1000,2 end
+  return originalWorldCoords(hbd,x,y,map)
+end
+assert(not tooltip(4894):find('Closest:',1,true),
+  'mixed world instances must suppress nearest')
+hbd.GetWorldCoordinatesFromZone=originalWorldCoords
 _G.TomTom=nil
 assert(not tooltip(4894):find('Closest:',1,true),
   'removing the navigation provider should remove the nearest hint')
@@ -831,10 +857,21 @@ assert(clean:find('|cff8c8c8cGrey Forager',1,true),
   'low-level quest name did not use WoW native difficulty color')
 assert(clean:find('|cffff8000Chen',1,true),
   'normal quest name did not use WoW native difficulty color')
-assert(clean:find('Have 5 / Need 5',1,true),'Have/Need was lost')
+assert(clean:find('Have 3 / Need 5',1,true),
+  'banked items must not falsely complete a carried quest requirement')
 assert(clean:find('(Level 15)',1,true),'quest level should appear by default')
 assert(not clean:find('Quest ID:',1,true) and not clean:find('Item ID:',1,true),'IDs visible by default')
-assert(clean:find('Bags: 3 | Bank: 2',1,true),'default bank counts missing')
+assert(clean:find('Carrying 3  (Bank: 2 | Owned: 5)',1,true),
+  'open bank must show banked stacks separately from carried quest progress')
+bankWindowOpen=false
+local bankClosed=tooltip(4894)
+assert(bankClosed:find('Carrying 3  (Bank: not checked)',1,true),
+  'closed bank must be marked not checked')
+assert(not bankClosed:find('Bank: 0',1,true),
+  'closed bank must not be presented as empty')
+assert(bankClosed:find('Have 3 / Need 5',1,true),
+  'closed bank must not change carried progress')
+bankWindowOpen=true
 assert(tooltip(6948)=='','ordinary item must not have IDs when off')
 GameTooltip:ClearLines()
 GameTooltip:AddLine('Arcane Shot')
@@ -884,7 +921,10 @@ end
 local compact=tooltip(4894)
 assert(not compact:find('(Level 15)',1,true),'level-off setting failed')
 assert(not compact:find('Bags:',1,true),'breakdown-off setting failed')
-assert(compact:find('Have 5 / Need 5',1,true),'essential Have/Need changed')
+assert(compact:find('Have 3 / Need 5',1,true),
+  'compact quest progress must not count banked stacks')
+assert(compact:find('Carrying 3',1,true),
+  'compact inventory must retain carried quantity')
 assert(QuestItemTrackerDB.settings.showIDs==true,'unified setting not persisted')
 button.scripts.OnClick(button,'LeftButton')
 assert(not panel:IsShown(),'minimap click did not close settings')
@@ -905,7 +945,8 @@ typedHooks[333](GameTooltip,{id=3044,type=333})
 assert(table.concat(GameTooltip.lines,'\n')=='Arcane Shot',
   'reset must hide stock spell identifiers too')
 assert(restored:find('(Level 15)',1,true),'reset did not show quest levels')
-assert(restored:find('Bags: 3 | Bank: 2',1,true),'reset did not show breakdown')
+assert(restored:find('Carrying 3  (Bank: 2 | Owned: 5)',1,true),
+  'reset must restore current inventory breakdown')
 assert(not restored:find('FUTURE QUEST',1,true),'reset did not hide future labels')
 assert(restored:find('LOW-LEVEL QUESTS',1,true),'reset did not keep low-level group')
 -- Cursor drag follows the minimap rim live, and the direction persists.
