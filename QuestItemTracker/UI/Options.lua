@@ -9,6 +9,7 @@ local AddonVersion = assert(api.AddonVersion, "QIT load order: AddonVersion")
 local QuestieDBReady = assert(api.QuestieDBReady, "QIT load order: QuestieDBReady")
 local SettingEnabled = assert(api.SettingEnabled, "QIT load order: SettingEnabled")
 local ExternalIDOwner = assert(api.ExternalIDOwner, "QIT load order: ExternalIDOwner")
+local ExternalReloadOwner = assert(api.ExternalReloadOwner, "QIT load order: ExternalReloadOwner")
 local DEFAULT_SETTINGS = assert(NS.defaults)
 
 local optionsPanel
@@ -109,6 +110,63 @@ local function QuestieDBStatus()
             .. "then reload WoW. " .. tostring(detail or "")
 end
 
+-- This is informational only. TomTom enables optional read-only nearest
+-- hints; unavailable navigation must never turn the required QuestieDB light
+-- red or interfere with normal quest-finisher information.
+local function TomTomStatus()
+    if type(TomTom) == "table" then
+        return "Available",
+            "Closest hints appear where known turn-in positions can be compared.", true
+    end
+
+    local exists = SafeCall(C_AddOns and C_AddOns.DoesAddOnExist, "TomTom")
+    local getInfo = (C_AddOns and C_AddOns.GetAddOnInfo) or GetAddOnInfo
+    local infoName, reason
+    if type(getInfo) == "function" then
+        local ok, name, _, _, _, infoReason = pcall(getInfo, "TomTom")
+        if ok then infoName, reason = name, infoReason end
+    end
+    if exists == false or reason == "MISSING"
+        or (exists == nil and type(getInfo) == "function" and not infoName) then
+        return "Not installed", "Optional; normal quest turn-ins still work.", false
+    end
+
+    -- A global enable-state query can return 1 ("some characters"), even
+    -- while TomTom is disabled for this character. Query the player's
+    -- character first, using the proper namespaced/legacy argument order.
+    local character = SafeCall(UnitGUID, "player") or SafeCall(UnitName, "player")
+    local state
+    if character then
+        state = SafeCall(C_AddOns and C_AddOns.GetAddOnEnableState,
+            "TomTom", character)
+        if state == nil then
+            state = SafeCall(GetAddOnEnableState, character, "TomTom")
+        end
+    end
+    if state == nil then
+        state = SafeCall(C_AddOns and C_AddOns.GetAddOnEnableState, "TomTom")
+        if state == nil then
+            state = SafeCall(GetAddOnEnableState, nil, "TomTom")
+        end
+    end
+    if reason == "DISABLED" or state == 0 or state == false then
+        return "Disabled", "Enable TomTom in AddOns and reload for closest hints.", false
+    end
+
+    local loaded = SafeCall(C_AddOns and C_AddOns.IsAddOnLoaded, "TomTom")
+    if loaded == nil then loaded = SafeCall(IsAddOnLoaded, "TomTom") end
+    if loaded == true then
+        -- The addon may report loaded before its public API is available.
+        return "Not active", "TomTom's navigation API is unavailable; try reloading.", false
+    end
+    if state == 2 then
+        return "Not loaded", "TomTom is enabled but not running; try reloading.", false
+    end
+    -- A global state of 1 means enabled for SOME characters, not necessarily
+    -- the current one. Do not mistake that or missing API results for enabled.
+    return "Unavailable", "Check TomTom in AddOns, then reload for closest hints.", false
+end
+
 local function UpdateQuestieDBStatusLight()
     if not questieDBStatusLight then return end
     local dot = questieDBStatusLight.dot
@@ -187,8 +245,8 @@ local function CreateOptionsPanel()
         subTitle:SetTextColor(0.79, 0.75, 0.67, 1)
     end
 
-    -- Only a small green/red dot, not another label or block in the menu.
-    -- Hovering it explains whether QuestieDB is working and what to fix.
+    -- One light reports required QuestieDB readiness. Optional TomTom
+    -- information stays in its hover, never as a second indicator.
     local statusLight = CreateFrame("Button", "QITQuestieDBStatus", panel)
     statusLight:SetSize(20, 20)
     statusLight:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -19, -52)
@@ -204,9 +262,19 @@ local function CreateOptionsPanel()
             or type(GameTooltip.SetText) ~= "function"
             or type(GameTooltip.AddLine) ~= "function" then return end
         local ready, title, explanation = QuestieDBStatus()
+        local tomTomState, tomTomHelp, tomTomReady = TomTomStatus()
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(title, ready and 0.28 or 1, ready and 0.9 or 0.3, ready and 0.4 or 0.3)
-        GameTooltip:AddLine(explanation, 0.95, 0.95, 0.95, true)
+        GameTooltip:AddLine("QuestieDB (required): " .. (ready and "Ready" or "Needs attention"),
+            ready and 0.45 or 1, ready and 0.92 or 0.45, ready and 0.55 or 0.4, true)
+        if not ready then
+            GameTooltip:AddLine(explanation, 0.85, 0.85, 0.85, true)
+        end
+        GameTooltip:AddLine("TomTom (optional): " .. tomTomState,
+            tomTomReady and 0.52 or 0.74,
+            tomTomReady and 0.86 or 0.74,
+            tomTomReady and 0.85 or 0.74, true)
+        GameTooltip:AddLine(tomTomHelp, 0.76, 0.76, 0.76, true)
         GameTooltip:Show()
     end)
     statusLight:SetScript("OnLeave", function(self)
@@ -349,18 +417,69 @@ local function CreateOptionsPanel()
         RefreshIDControl()
     end)
 
+    -- Keep reload beside Reset rather than routing through another UI's menu.
+    -- A known EllesmereUI owner intentionally disables our duplicate control.
+    -- The native /reload command remains available regardless of UI pack.
+    local reload = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+    reload:SetSize(125, 24)
+    reload:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -18, 19)
+    reload:SetText("Reload UI")
+
     local hint = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    hint:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -17, 23)
-    hint:SetText("Changes apply on next hover")
+    hint:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -17, 56)
     if type(hint.SetTextColor) == "function" then
         hint:SetTextColor(0.63, 0.60, 0.54, 1)
     end
+
+    local function RefreshReloadControl()
+        local owner = ExternalReloadOwner()
+        if owner then
+            if type(reload.Disable) == "function" then reload:Disable() end
+            hint:SetText("Reload handled by " .. owner .. " (or use /reload)")
+        elseif type(ReloadUI) ~= "function" then
+            if type(reload.Disable) == "function" then reload:Disable() end
+            hint:SetText("Reload unavailable on this client")
+        else
+            if type(reload.Enable) == "function" then reload:Enable() end
+            hint:SetText("Changes apply on next hover")
+        end
+    end
+    reload:SetScript("OnEnter", function(self)
+        if not GameTooltip or type(GameTooltip.SetOwner) ~= "function"
+            or type(GameTooltip.SetText) ~= "function"
+            or type(GameTooltip.AddLine) ~= "function" then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        local owner = ExternalReloadOwner()
+        GameTooltip:SetText("Reload UI", 0.92, 0.77, 0.49)
+        if owner then
+            GameTooltip:AddLine("Handled by " .. owner .. ". Use its reload option, or type /reload.",
+                0.85, 0.85, 0.85, true)
+        else
+            GameTooltip:AddLine("Reload the game's interface. This doesn't reset your QITF settings.",
+                0.95, 0.95, 0.95, true)
+        end
+        GameTooltip:Show()
+    end)
+    reload:SetScript("OnLeave", function(self)
+        if GameTooltip and type(GameTooltip.GetOwner) == "function"
+            and GameTooltip:GetOwner() == self then
+            GameTooltip:Hide()
+        end
+    end)
+    reload:SetScript("OnClick", function()
+        -- Recheck at click time as a UI can initialize after this panel.
+        if ExternalReloadOwner() then RefreshReloadControl(); return end
+        if type(ReloadUI) == "function" then ReloadUI() end
+    end)
+    RefreshReloadControl()
+
     panel:SetScript("OnShow", function()
         UpdateQuestieDBStatusLight()
         for _, row in ipairs(checkboxes) do
             row.frame:SetChecked(SettingEnabled(row.key))
         end
         RefreshIDControl()
+        RefreshReloadControl()
     end)
     panel:Hide()
     optionsPanel = panel

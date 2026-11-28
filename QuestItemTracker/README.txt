@@ -21,12 +21,17 @@ WHAT QITF RECOGNIZES
 - Select miscellaneous quest rewards: shows where you earned them, without
   falsely labeling them required or disposable.
 - Faction-appropriate future/repeatable quests, and your active quests.
-- Inventory quantities in bags and the personal bank while it is open.
+- Quest progress uses carried items only. Bank stacks are scanned separately.
+  While the personal bank is open, counts are live. After it closes or /reload,
+  the last scanned bank counts are shown as cached with a check timestamp.
+  Cached bank data may be stale if items change without another bank visit.
 
 TOOLTIP PRESENTATION
 - Quest names use the game's level-based difficulty colors.
-- NEEDED / KEEP / SAFE TO DELETE decisions emphasize the action while keeping
-  the explanation readable. These are suggestions, not item-management actions.
+- One concise NEEDED or teal KEEP decision appears above associated quests,
+  without repeating ordinary active-quest status on each quest row.
+  SAFE TO DELETE and uncertain decisions retain their data limitations.
+  These are suggestions, not item-management actions.
 - Known seasonal quests have a separate orange heading.
 - Repeatable quests have a soft lavender heading; low-level quests are grouped.
 - Matching city cloth quests share a compact FACTION TURN-INS row without
@@ -37,16 +42,19 @@ TOOLTIP PRESENTATION
 V0.7 TURN-IN INFORMATION
 - For quest items with one or two matching quests, show known QuestieDB
   quest-finisher NPC/object names and zones beneath the quest.
-- With three or more matching quests, hover a quest row to see known turn-ins
-  in an unobtrusive side bubble, rather than filling the main item tooltip.
+- With three or more matching quests, hover the quest title row (including
+  grouped "5 quests" text) to see known turn-ins in a side bubble without
+  filling the main item tooltip.
 - Holding Shift while hovering a quest item opens a separate Pinned panel
   beside the original tooltip. Its quest rows remain interactive as you move
   the cursor away from the item; releasing Shift closes the panel.
 - Long NPC / zone names wrap onto readable lines.
 - Show turn-in NPC and zone is ON by default. Show coordinates is OFF.
-- If a compatible TomTom position API is available, QITF may show the closest
-  known comparable faction turn-in as an optional read-only hint.
-  This does not create, move, clear, or replace waypoints.
+- With TomTom installed, QITF may show a read-only "Closest (continent)"
+  hint, comparing known QuestieDB finisher positions on the player's
+  continent using HereBeDragons or C_Map. Locations on other continents
+  are ignored; incomplete location data suppresses the hint.
+  QITF never creates or changes TomTom or RestedXP waypoints.
 - Missing QuestieDB finisher data is omitted instead of guessed.
 
 V0.7 IDENTIFIERS AND UI COMPATIBILITY
@@ -70,7 +78,14 @@ Click the draggable minimap button, or type /qit options.
 - Show turn-in NPC and zone (ON by default).
 - Show turn-in coordinates (OFF by default).
 Settings save automatically. The settings window remembers its position.
-A green/red light indicates whether QuestieDB is ready; hover for details.
+A Reload UI button appears beside Reset defaults. QITF greys it out when
+EllesmereUI's known handler is detected, deferring to that UI's controls;
+/reload is always an alternative. QITF does not modify other UI settings.
+The single green/red status light reports required QuestieDB readiness.
+Hover it to see QuestieDB and optional TomTom availability; disabled status
+uses the current character where possible. An uncertain addon state is
+reported as Unavailable rather than guessed. Optional TomTom never changes
+QITF's green/red readiness or hides normal quest turn-in details.
 
 OPTIONAL DIAGNOSTIC COMMANDS
 /qit db          Database/index diagnostics
@@ -86,7 +101,9 @@ QITF never deletes, sells, or moves items.
 SAFE TO DELETE is based only on currently known quest uses. Missing,
 server-specific, or non-quest uses cannot be ruled out. When uncertain,
 keep the item. QITF does not show SAFE TO DELETE until the full quest item
-index is ready. Personal bank quantities are visible while the bank is open.
+index is ready. Saved bank snapshots are per-character, Base64-encoded,
+validated, and checksummed to discourage casual edits. This is obfuscation,
+not proof of ownership or protection from deliberate tampering.
 Quest history is character-specific; older completed quest dates may be
 unknown when imported.
 
@@ -94,3 +111,4 @@ DOCUMENTATION / CHANGE HISTORY
 https://github.com/JamieeLee/QuestItemTracker
 All release changes belong in the repository's single CHANGELOG.md.
 The README explains what QITF does; it is not the release history.
+

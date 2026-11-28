@@ -364,7 +364,8 @@ end
 
 local function GetQuestStatus(questID, matchesEntry, activeMap)
     local active = activeMap[questID]
-    local record = S.DB.quests[questID]
+    local oldRecord = S.DB.quests[questID]
+    local record = type(oldRecord) == "table" and oldRecord or nil
     if IsInformationalOnly(matchesEntry) then
         if (matchesEntry.sources or {})["database quest reward"] then
             return "QUEST REWARD · FUTURE USE UNKNOWN", "|cff88ccff"
@@ -374,7 +375,7 @@ local function GetQuestStatus(questID, matchesEntry, activeMap)
     local starterOnly = IsQuestStarterOnly(matchesEntry)
     if active and starterOnly then
         if IsRepeatableQuest(active) or IsQuestRepeatableByID(questID) then
-            return "REPEATABLE — KEEP FOR NEXT TIME", "|cffffcc66"
+            return "REPEATABLE — KEEP FOR NEXT TIME", "|cff71cbd0"
         end
         return "QUEST STARTED · STARTER ITEM", "|cff66ccff"
     end
@@ -408,11 +409,11 @@ end
 
 local function RecordItem(itemID, itemName, matches)
     if not itemID then return end
-    local record = S.DB.items[itemID] or {}
+    local record = type(S.DB.items[itemID]) == "table" and S.DB.items[itemID] or {}
     record.itemID = itemID
     record.name = itemName or record.name
     record.lastSeen = Now()
-    record.questIDs = record.questIDs or {}
+    record.questIDs = type(record.questIDs) == "table" and record.questIDs or {}
     for questID in pairs(matches) do
         record.questIDs[questID] = true
     end
@@ -431,8 +432,9 @@ local function AssessItemRetention(matches, activeMap)
         else
             confirmed = true
             local active = activeMap[questID]
+            local prior = S.DB.quests[questID]
             local completed = IsQuestCompleted(questID)
-                or (S.DB.quests[questID] and S.DB.quests[questID].status == "completed")
+                or (type(prior) == "table" and prior.status == "completed")
             local repeatable = IsQuestRepeatableByID(questID)
                 or (active and IsRepeatableQuest(active))
             local starterOnly = IsQuestStarterOnly(entry)
@@ -454,10 +456,10 @@ local function AssessItemRetention(matches, activeMap)
         return "NEEDED — a current quest uses this item", "|cff33dd77", "needed"
     end
     if repeatableUse then
-        return "KEEP — a repeatable quest can use this item", "|cffffcc66", "keep"
+        return "KEEP — a repeatable quest can use this item", "|cff71cbd0", "keep"
     end
     if futureUse then
-        return "KEEP — another quest can use this item", "|cffffcc66", "keep"
+        return "KEEP — another quest can use this item", "|cff71cbd0", "keep"
     end
     if uncertainUse then
         return "REVIEW — referenced by a quest event; item need is unconfirmed", "|cffffcc66", "review"

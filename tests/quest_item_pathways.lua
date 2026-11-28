@@ -113,6 +113,7 @@ _G.C_Container={
  GetContainerItemQuestInfo=function(b,slot)
   local id=b==0 and bag[slot] and bag[slot].id
   if id==15010 or id==15022 then return {questID=709,isQuestItem=true} end
+  if id==15011 or id==15016 then return {isQuestItem=true} end
  end,
 }
 local frames={}
@@ -194,6 +195,10 @@ check(271745,{'Reward from: Open the Maw','QUEST REWARD','FUTURE USE UNKNOWN'},
 assert(tooltip(15101)=='','Opposite-faction reward is excluded on Horde')
 assert(tooltip(15008)=='','Ordinary equipment reward must not appear')
 assert(tooltip(15009)=='','Generic relatedQuests must not be proof')
+-- An orphaned native quest flag is not an authenticated quest relationship.
+-- Item 15011 retains a separate validated active-objective match.
+assert(tooltip(15016)=='',
+  'quest-item flag without a quest ID or active objective must not create a quest')
 assert(tooltip(6948)=='','Normal item must stay invisible')
 for _,f in ipairs(frames) do
  if f~=main and f.scripts.OnUpdate then

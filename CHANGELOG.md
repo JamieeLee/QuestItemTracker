@@ -4,6 +4,70 @@ All notable changes to **Quest Item Tracker Forever (QIT)** are recorded **in th
 
 **Maintenance rule:** On every new release, add a section to **this existing `CHANGELOG.md`**. Do not create `CHANGELOG-vX.md`, `RELEASE_NOTES-vX.md`, `vX.md`, or per-version Markdown files. Keep `README.md` focused on what the addon does and how to use it. Every merged addon-code or `.toc` update must advance the `QuestItemTracker/QuestItemTracker.toc` version and add its notes to this same changelog. Pure documentation/build workflow PRs do not require a version bump. A versioned merge into `main` automatically publishes the tested ZIP and notes to GitHub and CurseForge after CI passes (using the configured CurseForge credentials).
 
+## [0.8-beta.10] - 2026-11-27
+
+- **Reload UI option:** Add a Reload UI button beside Reset defaults. On the stock interface, it invokes WoW's native ReloadUI function; with the recognized EllesmereUI handler, QITF greys out the duplicate control and explains that /reload remains available.
+- **Regression coverage:** Verify enable/disable transitions and that the button cannot trigger a reload while delegated to the external UI. Preserve the validated beta.9 inventory and tooltip behavior.
+- **Release control:** Development beta only. No main merge, GitHub release, or CurseForge publication without explicit approval.
+
+## [0.8-beta.9] - 2026-11-27
+
+- **Final audit:** Avoid rescanning and re-encoding bank contents on every tooltip hover. Cache live counts in memory, refresh on bank changes, and use a bounded fallback refresh for clients with unreliable bank events.
+- **Startup and data safety:** Harden malformed history and SavedVariables records, preserve verified snapshots during incomplete bank loads, and invalidate stale live counts when a bank reopens.
+- **Regression coverage:** Recheck startup with unsupported bank events, bank deposits/withdrawals, multiple stacks, reload persistence, character isolation, and malformed or corrupted snapshots.
+
+## [0.8-beta.8] - 2026-11-27
+
+- **Compatibility hotfix:** Guard optional bank event registrations so unsupported WoW Forever events cannot stop QITF's bootstrap from loading.
+- **Safer startup:** Initialize the visible minimap and tooltip features independently so optional bank cache and quest-index failures do not hide the addon.
+- **Regression tests:** Simulate unsupported bank events and verify that the minimap still initializes.
+
+## [0.8-beta.7] - 2026-11-27
+
+- **Persistent bank snapshot:** Remember the last verified bank quantities across bank closure, /reload, and relog. Show the time last scanned and clearly distinguish cached quantities from live bank data.
+- **Obfuscation and integrity:** Store a per-character Base64-encoded snapshot with validation and a noncryptographic checksum to deter casual SavedVariables edits. Cached quantities are informational, not proof of ownership.
+- **Quest accuracy:** Never count cached bank items toward carried quest progress; refresh stored quantities after bank deposits and withdrawals.
+
+## [0.8-beta.6] - 2026-11-27
+
+- **Accurate optional TomTom status:** Check enablement for the current character before relying on WoW's all-character status. The global "some characters" state no longer masks a disabled addon as merely "Not loaded".
+- **Conservative fallback:** Report "Unavailable" if addon enablement cannot be verified; reserve "Not loaded" for a confirmed enabled addon without a running API.
+- **Regression cases:** Simulate different per-character and all-character addon states, missing reason metadata, and the legacy GetAddOnEnableState argument order. Keep required QuestieDB readiness separate and unchanged.
+
+## [0.8-beta.5] - 2026-11-27
+
+- **Single status light, richer hover:** Keep the existing green/red QuestieDB readiness indicator. Its hover now distinguishes required QuestieDB from optional TomTom, without adding lights, settings, or permanent labels.
+- **Optional navigation diagnostics:** Report TomTom as available, disabled, not installed, not loaded, or not active based on addon metadata and the API QITF actually uses. Explain that missing optional navigation does not affect normal turn-in locations and that closest hints require comparable known coordinates.
+- **Regression tests:** Exercise optional-addon states and ensure the light remains green when QuestieDB is working; preserve red/error behavior when QuestieDB is unavailable.
+
+## [0.8-beta.4] - 2026-11-27
+
+- **Readable KEEP guidance:** Use muted teal for KEEP recommendations and explicit keep-for-next-time status to distinguish item decisions from golden quest names and third-party tooltip text.
+- **Correct grouped turn-in hover:** Anchor native and Shift-pinned hover targets to the grouped quest title row (including "(5 quests)"), not an optional closest-location/city line inserted afterward.
+- **Regression coverage:** Exercise the real failure case with a wrapped "Closest (continent)" destination below five grouped quests; confirm hovering the quest name reveals every finisher while hovering the city does not. Preserve existing quest matching, navigation, and tooltip behavior.
+
+## [0.8-beta.3] - 2026-11-27
+
+- **Simplified quest-item decisions:** Display one concise **NEEDED** or **KEEP** recommendation, then the associated quests, instead of repeating "a current quest uses this item" and "NEEDED NOW".
+- **Retained distinct context:** Keep **READY TO TURN IN**, repeatable grouping, item-starter states, and explanatory qualifications for **SAFE TO DELETE** and **REVIEW**.
+- **Unchanged matching logic:** QuestieDB associations, completed history, item retention, inventory quantities, TomTom navigation, and independent Shift-pinned panels are unaffected.
+- **Regression coverage:** Check concise labels, repeatable grouping, displayed quests, optional quest IDs, ready-to-turn-in status, and quantity progress.
+
+## [0.8-beta.2] - 2026-11-27
+
+- **Current-continent turn-in hint:** Only rank verified quest finishers on the player's current continent; completely resolved destinations on other continents no longer suppress useful local guidance.
+- **Conservative incomplete-data handling:** Missing or invalid spawn coordinates still suppress a potentially misleading nearest hint. The tooltip explicitly labels the result **Closest (continent)**.
+- **Navigation coexistence:** QITF uses read-only QuestieDB and HereBeDragons/C_Map data; no TomTom or RestedXP waypoint state is read, created, overwritten, or removed.
+- **Regression tests:** Cover cross-continent faction turn-ins, no-local-finisher results, unknown coordinates, and simultaneous navigation-addon presence.
+
+## [0.8-beta.1] - 2026-11-27
+
+- **Quest quantity accuracy:** Per-quest Have/Need progress now counts carried items only; banked stacks never count as carried quest progress.
+- **Inventory visibility:** Show the personal bank separately when open, and identify closed-bank quantities as not checked rather than zero. Preserve the compact default tooltip.
+- **QuestieDB and live-client safety:** Cover quest-item metadata without a native quest ID; unknown relationships do not produce invented associations or destructive recommendations.
+- **Read-only turn-in navigation:** Fix C_Map return-value handling and remove dependence on an unused TomTom API method. Only display a closest finisher when all candidates have comparable world coordinates on the same instance. No waypoint creation or mutation.
+- **Regression coverage:** Add inventory and navigation tests while retaining existing Shift pin, quest-grouping, ID ownership, history and retention behavior. This is a development beta, not a stable release.
+
 ## [0.7] - 2026-11-18
 
 - **Quest turn-in guidance:** Show known QuestieDB finisher NPCs/objects and zones beneath quest items linked to one or two quests. For items with three or more matching quests, hover a quest row to see its destinations in a separate bubble without overcrowding the item tooltip. Unknown destinations are omitted rather than guessed.

@@ -9,6 +9,7 @@ local IsQuestCompleted = assert(api.IsQuestCompleted, "QIT load order: IsQuestCo
 local IsRepeatableQuest = assert(api.IsRepeatableQuest, "QIT load order: IsRepeatableQuest")
 local GetItemName = assert(api.GetItemName, "QIT load order: GetItemName")
 local CountItemInventory = assert(api.CountItemInventory, "QIT load order: CountItemInventory")
+local FormatBankLastChecked = assert(api.FormatBankLastChecked, "QIT load order: FormatBankLastChecked")
 local AddAssociation = assert(api.AddAssociation, "QIT load order: AddAssociation")
 local LookupItemDuringIndex = assert(api.LookupItemDuringIndex, "QIT load order: LookupItemDuringIndex")
 local AddRewardProvenance = assert(api.AddRewardProvenance, "QIT load order: AddRewardProvenance")
@@ -114,8 +115,7 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
     end
     ClearTurnInHover(tooltip)
 
-    local bags, bank = CountItemInventory(itemID)
-    local totalHave = bags + bank
+    local bags, bank, bankVisible, bankCached, bankCheckedAt = CountItemInventory(itemID)
     local ids, names = {}, {}
     for questID in pairs(matches) do
         ids[#ids + 1] = questID
@@ -152,26 +152,46 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
     if SettingEnabled("showIDs") then
         AddCapturedLine("Item ID: " .. itemID, 0.75, 0.75, 0.75, nil, false)
     end
+    -- The pinned panel reuses this compact summary. Only carried items
+    -- contribute to quest progress; a closed bank is not an empty bank.
     if SettingEnabled("showInventoryBreakdown") then
-        AddCapturedLine("Have " .. totalHave .. "  (Bags: " .. bags .. " | Bank: " .. bank .. ")", 0.75, 0.9, 0.75)
+        if bankVisible then
+            AddCapturedLine("Carrying " .. bags .. "  (Bank: " .. bank
+                .. " | Owned: " .. (bags + bank) .. ")", 0.75, 0.9, 0.75)
+        elseif bankCached then
+            AddCapturedLine("Carrying " .. bags .. "  (Bank: " .. bank
+                .. " cached | Est. owned: " .. (bags + bank) .. ")", 0.75, 0.9, 0.75)
+            AddCapturedLine("Bank last checked: " .. FormatBankLastChecked(bankCheckedAt),
+                0.65, 0.68, 0.7)
+        else
+            AddCapturedLine("Carrying " .. bags .. "  (Bank: not checked)",
+                0.75, 0.9, 0.75)
+        end
     else
-        AddCapturedLine("Have " .. totalHave, 0.75, 0.9, 0.75)
+        AddCapturedLine("Carrying " .. bags, 0.75, 0.9, 0.75)
     end
 
-    local recommendation, recommendationColor = AssessItemRetention(matches, activeMap)
+    local recommendation, recommendationColor, retentionKind = AssessItemRetention(matches, activeMap)
     -- Before the scan completes, this list can be incomplete: don't promise
     -- the item is disposable or that no future use exists.
     if partial and recommendation and string.find(recommendation, "SAFE TO DELETE", 1, true) then
         recommendation = nil
     end
     if recommendation then
-        -- The decision is the attention color; its explanation is quiet ivory.
+        -- Actionable, self-explanatory recommendations need only the label:
+        -- the associated quest rows explain why. Keep caveats on ambiguous
+        -- or destructive decisions such as REVIEW and SAFE TO DELETE.
         local separator = string.find(recommendation, " — ", 1, true)
         if separator then
             local decision = string.sub(recommendation, 1, separator - 1)
-            local explanation = string.sub(recommendation, separator)
-            AddCapturedLine(recommendationColor .. decision .. "|r|cffd8dee8"
-                .. explanation .. "|r", 0.9, 0.9, 0.9, true)
+            if retentionKind == "needed" or retentionKind == "keep" then
+                AddCapturedLine(recommendationColor .. decision .. "|r",
+                    0.9, 0.9, 0.9, true)
+            else
+                local explanation = string.sub(recommendation, separator)
+                AddCapturedLine(recommendationColor .. decision .. "|r|cffd8dee8"
+                    .. explanation .. "|r", 0.9, 0.9, 0.9, true)
+            end
         else
             AddCapturedLine(recommendationColor .. recommendation .. "|r", 0.9, 0.9, 0.9, true)
         end
@@ -286,18 +306,21 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
             nameLine = nameLine .. "  |cff95a9b8(" .. #row.ids .. " quests)|r"
         end
         AddCapturedLine(nameLine)
+        -- Capture the actual quest row before optional closest-location lines
+        -- are appended. Native and pinned hover targets must agree.
+        local questLine = SafeCall(tooltip.NumLines, tooltip)
+        local questCaptureLine = #capture.lines
         if grouped == "faction" and #row.ids >= 2 then
             local nearest = ClosestFactionTurnIn(row)
             if nearest then
-                AddLocationDetailLine(AddCapturedLine, indent, "Closest", nearest)
+                AddLocationDetailLine(AddCapturedLine, indent, "Closest (continent)", nearest)
             end
         end
         if row.turnIns and #row.turnIns > 0 then
             if crowded then
-                local line = SafeCall(tooltip.NumLines, tooltip)
-                if line then
+                if questLine then
                     hoverRows[#hoverRows + 1] = {
-                        line = line, captureLine = #capture.lines,
+                        line = questLine, captureLine = questCaptureLine,
                         title = row.name, destinations = row.turnIns,
                     }
                 end
@@ -328,6 +351,17 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
             -- One low-level heading replaces every repeated GREY QUEST line.
             status = nil
         end
+        -- Item-level NEEDED already conveys ordinary active-quest status.
+        -- Preserve distinct states like READY TO TURN IN, including when
+        -- duplicate statuses are omitted from the independent pinned panel.
+        if retentionKind == "needed" then
+            if status == "NEEDED NOW" then
+                status = nil
+            elseif status == "NEEDED · REPEATABLE" then
+                -- Seasonal repeatables may not use the REPEATABLE QUESTS group.
+                status = "REPEATABLE"
+            end
+        end
         -- Future-quest boilerplate was retired; current statuses stay visible.
         if status == "FUTURE USE · GREY QUEST" then
             status = "GREY QUEST"
@@ -351,7 +385,7 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
 
         local entry = row.entry
         if entry.required and entry.required > 0 and not IsInformationalOnly(entry) then
-            AddCapturedLine(indent .. "Have " .. totalHave .. " / Need " .. entry.required, 0.75, 0.9, 0.75)
+            AddCapturedLine(indent .. "Have " .. bags .. " / Need " .. entry.required, 0.75, 0.9, 0.75)
         elseif entry.detail then
             AddCapturedLine(indent .. entry.detail, 0.7, 0.7, 0.7, true)
         end

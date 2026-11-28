@@ -1,28 +1,41 @@
 -- Standalone simulated WoW Forever client for the QIT minimap settings UI.
 _G.QuestItemTrackerDB = nil
 local questieInstalled, questieEnabled, questieLoaded = true, true, true
+local tomTomInstalled, tomTomEnabled, tomTomLoaded = false, false, false
+local tomTomOtherCharactersEnabled = false
+local tomTomReasonAvailable, tomTomStateAvailable = true, true
 _G.C_AddOns = {
   DoesAddOnExist=function(name)
-    assert(name=='QuestieDB')
-    return questieInstalled
+    assert(name=='QuestieDB' or name=='TomTom')
+    return name=='QuestieDB' and questieInstalled or tomTomInstalled
   end,
-  GetAddOnEnableState=function(name)
-    assert(name=='QuestieDB')
-    return questieEnabled and 2 or 0
+  GetAddOnEnableState=function(name,character)
+    assert(name=='QuestieDB' or name=='TomTom')
+    assert(character==nil or character=='Player-Tester')
+    if name=='TomTom' and not tomTomStateAvailable then return nil end
+    local enabled=name=='QuestieDB' and questieEnabled or tomTomEnabled
+    if name=='TomTom' and character==nil
+      and not enabled and tomTomOtherCharactersEnabled then
+      return 1 -- only enabled for OTHER characters
+    end
+    return enabled and 2 or 0
   end,
   IsAddOnLoaded=function(name)
-    assert(name=='QuestieDB')
-    return questieLoaded
+    assert(name=='QuestieDB' or name=='TomTom')
+    return name=='QuestieDB' and questieLoaded or tomTomLoaded
   end,
   GetAddOnInfo=function(name)
-    assert(name=='QuestieDB')
-    local reason=not questieInstalled and 'MISSING'
-      or (not questieEnabled and 'DISABLED' or nil)
-    return name,'QuestieDB','',questieEnabled,reason,'INSECURE'
+    assert(name=='QuestieDB' or name=='TomTom')
+    local installed=name=='QuestieDB' and questieInstalled or tomTomInstalled
+    local enabled=name=='QuestieDB' and questieEnabled or tomTomEnabled
+    local reason=not installed and 'MISSING'
+      or (not enabled and 'DISABLED' or nil)
+    if name=='TomTom' and not tomTomReasonAvailable then reason=nil end
+    return installed and name or nil,name,'',enabled,reason,'INSECURE'
   end,
   GetAddOnMetadata=function(addon,key)
   assert(addon=='QuestItemTracker','version metadata must target the internal addon name')
-  if key=='Version' then return '0.7' end
+  if key=='Version' then return '0.8-beta.6' end
 end}
 _G.DEFAULT_CHAT_FRAME = {AddMessage=function(_, message) print('CHAT: '..message) end}
 _G.SlashCmdList = {}
@@ -30,6 +43,10 @@ _G.NUM_BAG_SLOTS = 4
 _G.NUM_BANKBAGSLOTS = 7
 _G.BANK_CONTAINER = -1
 _G.UnitName=function() return 'Tester' end
+_G.UnitGUID=function(unit)
+  assert(unit=='player')
+  return 'Player-Tester'
+end
 _G.GetRealmName=function() return 'Forever' end
 _G.GetBuildInfo=function() return '1.60','x','x',16001 end
 _G.GetQuestDifficultyColor=function(level)
@@ -108,7 +125,8 @@ _G.C_QuestLog={
   GetQuestDifficultyLevel=function() return 15 end,
   GetTitleForQuestID=function() return "Chen's Empty Keg" end,
 }
-_G.BankFrame={IsShown=function() return true end}
+local bankWindowOpen=true
+_G.BankFrame={IsShown=function() return bankWindowOpen end}
 local contents={[0]={[1]={id=4894,count=3}},[-1]={[1]={id=4894,count=2}}}
 _G.C_Container={
  GetContainerNumSlots=function(b) return contents[b] and #contents[b] or 0 end,
@@ -369,7 +387,58 @@ local function testStatusHover(title,needle)
   statusLight.scripts.OnLeave(statusLight)
   assert(not GameTooltip.shown,'dependency help must close on mouse leave')
 end
-testStatusHover('Quest Item Tracker Forever is ready','QuestieDB: Installed and enabled')
+testStatusHover('Quest Item Tracker Forever is ready','QuestieDB (required): Ready')
+testStatusHover('Quest Item Tracker Forever is ready','TomTom (optional): Not installed')
+testStatusHover('Quest Item Tracker Forever is ready','normal quest turn-ins still work')
+
+-- Optional addon states belong under the same hover; none change the dot.
+tomTomInstalled,tomTomEnabled,tomTomLoaded=true,false,false
+testStatusHover('Quest Item Tracker Forever is ready','TomTom (optional): Disabled')
+testStatusHover('Quest Item Tracker Forever is ready','Enable TomTom in AddOns')
+assert(statusLight.dot.vertexColor[2]>0.8,
+  'disabled optional TomTom must never turn the QITF ready dot red')
+
+-- Reproduce a client showing Disabled in its addon list while the GLOBAL
+-- state is "some characters enabled" and GetAddOnInfo has no DISABLED reason.
+tomTomOtherCharactersEnabled=true
+tomTomReasonAvailable=false
+assert(C_AddOns.GetAddOnEnableState('TomTom')==1,
+  'fixture must report enabled for SOME characters globally')
+assert(C_AddOns.GetAddOnEnableState('TomTom','Player-Tester')==0,
+  'fixture must report disabled for THIS character')
+testStatusHover('Quest Item Tracker Forever is ready','TomTom (optional): Disabled')
+
+-- Legacy addon API reverses the argument order.
+local modernEnableState=C_AddOns.GetAddOnEnableState
+C_AddOns.GetAddOnEnableState=nil
+_G.GetAddOnEnableState=function(character,name)
+  assert(name=='TomTom' and (character==nil or character=='Player-Tester'),
+    'legacy API must receive character FIRST, addon SECOND')
+  return character==nil and 1 or 0
+end
+testStatusHover('Quest Item Tracker Forever is ready','TomTom (optional): Disabled')
+_G.GetAddOnEnableState=nil
+C_AddOns.GetAddOnEnableState=modernEnableState
+
+-- If no enable-state or reason can be verified, say Unavailable, not
+-- "Not loaded", which incorrectly suggests TomTom is enabled.
+tomTomStateAvailable=false
+testStatusHover('Quest Item Tracker Forever is ready','TomTom (optional): Unavailable')
+tomTomStateAvailable=true
+tomTomOtherCharactersEnabled=false
+tomTomReasonAvailable=true
+tomTomEnabled=true
+testStatusHover('Quest Item Tracker Forever is ready','TomTom (optional): Not loaded')
+tomTomLoaded=true
+testStatusHover('Quest Item Tracker Forever is ready','TomTom (optional): Not active')
+_G.TomTom={}
+testStatusHover('Quest Item Tracker Forever is ready','TomTom (optional): Available')
+testStatusHover('Quest Item Tracker Forever is ready','where known turn-in positions can be compared')
+assert(statusLight.dot.vertexColor[2]>0.8,
+  'available optional TomTom must not alter the required QuestieDB state')
+_G.TomTom=nil
+tomTomInstalled,tomTomEnabled,tomTomLoaded=false,false,false
+testStatusHover('Quest Item Tracker Forever is ready','TomTom (optional): Not installed')
 
 local previousLib,previousQuestDB=LibQuestieDB,QuestDB
 
@@ -402,7 +471,7 @@ testStatusHover('Quest Item Tracker Forever needs attention','compatible version
 LibQuestieDB,QuestDB=previousLib,previousQuestDB
 main.scripts.OnEvent(main,'ADDON_LOADED','QuestieDB')
 assert(statusLight.dot.vertexColor[2]>0.8,'light did not turn green when QuestieDB loaded')
-testStatusHover('Quest Item Tracker Forever is ready','QuestieDB: Installed and enabled')
+testStatusHover('Quest Item Tracker Forever is ready','QuestieDB (required): Ready')
 
 local toc=assert(io.open('QuestItemTracker/QuestItemTracker.toc','r'))
 local tocText=toc:read('*a'); toc:close()
@@ -422,7 +491,7 @@ local seenTitle, versionLabel, panelVersionCount = false, nil, 0
 for _, f in ipairs(frames) do
   if f.kind=='FontString' and f.parent==panel then
     if f.text=='Quest Item Tracker Forever' then seenTitle=true end
-    if f.text=='v0.7' then versionLabel=f; panelVersionCount=panelVersionCount+1 end
+    if f.text=='v0.8-beta.6' then versionLabel=f; panelVersionCount=panelVersionCount+1 end
   end
 end
 assert(seenTitle, 'settings title changed unexpectedly')
@@ -526,7 +595,7 @@ local busy=tooltip(4894)
 assert(not busy:find('Turn in:',1,true),
   'crowded item must not add inline turn-in lines')
 assert(busy:find('(5 quests)',1,true),'five faction quests should stay collapsed')
-assert(not busy:find('Closest:',1,true),
+assert(not busy:find('Closest (continent):',1,true),
   'no installed navigation addon must mean no nearest turn-in hint')
 local donationLine
 for index, line in ipairs(GameTooltip.lines) do
@@ -568,14 +637,68 @@ _G.TomTom={
   SetCrazyArrow=function() error('QIT must never change navigation') end,
 }
 local withNavigation=tooltip(4894)
-assert(withNavigation:find('Closest:',1,true),
+assert(withNavigation:find('Closest (continent):',1,true),
   'TomTom with usable world coordinates should show a nearest hint')
-assert(withNavigation:find('Quartermaster 2 — Orgrimmar',1,true),
-  'nearest hint should choose the actually nearest known NPC and city')
+assert(withNavigation:find('Quartermaster 2',1,true)
+  and withNavigation:find('Orgrimmar',1,true),
+  'nearest hint must retain the closest NPC and city when the line wraps')
 assert(not withNavigation:find('Turn in:',1,true),
   'nearest hint must not expand the busy tooltip')
+
+-- Adding a closest hint (and its wrapped city) must not move the clickable
+-- target away from the '(5 quests)' row. Reproduce the live mis-targeting.
+local navQuestLine, navCityLine
+for index, line in ipairs(GameTooltip.lines) do
+  if line:find('A Donation of Wool',1,true)
+    and line:find('(5 quests)',1,true) then
+    navQuestLine=index
+  elseif line:find('Orgrimmar',1,true) then
+    navCityLine=index
+  end
+end
+assert(navQuestLine and navCityLine and navCityLine>navQuestLine,
+  'test must contain a five-quest row followed by a wrapped location')
+cursorX,cursorY=300,593-(navQuestLine-1)*16
+GameTooltip.scripts.OnUpdate(GameTooltip,0.2)
+assert(bubble.shown,
+  'hovering the five-quest label must open all destination details even with a closest hint')
+local navBubble=table.concat(bubble.qitLines,' ')
+for i=1,5 do
+  assert(navBubble:find('Quartermaster '..i,1,true),
+    'hovering five-quest label lost destination '..i)
+end
+cursorY=593-(navCityLine-1)*16
+GameTooltip.scripts.OnUpdate(GameTooltip,0.2)
+assert(not bubble.shown,
+  'wrapped city line must not be the clickable quest target')
+cursorX,cursorY=100,500
+_G.TomTom.GetCurrentPlayerPosition=nil
+assert(tooltip(4894):find('Closest (continent):',1,true),
+  'nearest hint must not depend on unused TomTom position method')
+local originalFinishers=QuestDB.finishedBy
+local originalNpcName=NpcDB.name
+QuestDB.finishedBy=function(id)
+  if id==1001 then return {{3001,3999}} end
+  return originalFinishers(id)
+end
+NpcDB.name=function(id)
+  if id==3999 then return 'Unmapped Quartermaster' end
+  return originalNpcName(id)
+end
+assert(not tooltip(4894):find('Closest (continent):',1,true),
+  'unknown candidate must suppress closest claim')
+QuestDB.finishedBy=originalFinishers
+NpcDB.name=originalNpcName
+local originalWorldCoords=hbd.GetWorldCoordinatesFromZone
+hbd.GetWorldCoordinatesFromZone=function(_,x,y,map)
+  if map==1454 and x<0.3 then return x*1000,y*1000,2 end
+  return originalWorldCoords(hbd,x,y,map)
+end
+assert(tooltip(4894):find('Closest (continent):',1,true),
+  'valid foreign-continent candidates must not suppress local nearest')
+hbd.GetWorldCoordinatesFromZone=originalWorldCoords
 _G.TomTom=nil
-assert(not tooltip(4894):find('Closest:',1,true),
+assert(not tooltip(4894):find('Closest (continent):',1,true),
   'removing the navigation provider should remove the nearest hint')
 _G.LibStub=nil
 
@@ -793,6 +916,14 @@ assert(checks[2]:IsEnabled()==true and not checks[2]:GetChecked(),
 -- This toggle changes only tooltip presentation, never quest-matching logic.
 local clean=tooltip(4894)
 assert(clean:find("Chen's Empty Keg",1,true),'quest name not shown')
+-- This fixture contains future and repeatable quests, not an active quest.
+-- A concise KEEP is correct; active-quest NEEDED is covered separately.
+assert(clean:find('|cff71cbd0KEEP|r',1,true),
+  'future and repeatable quests must show one distinct teal KEEP recommendation')
+assert(not clean:find('|cffffcc66KEEP|r',1,true),
+  'KEEP must not use the quest-name-like gold action color')
+assert(not clean:find('KEEP —',1,true),
+  'future quest rows already explain the item-level KEEP decision')
 assert(clean:find('Grey Forager',1,true),'grey quest name must remain visible')
 assert(clean:find('LOW-LEVEL QUESTS',1,true),'low-level group heading missing')
 assert(clean:find('FACTION TURN-INS',1,true),'faction donation heading missing')
@@ -831,10 +962,21 @@ assert(clean:find('|cff8c8c8cGrey Forager',1,true),
   'low-level quest name did not use WoW native difficulty color')
 assert(clean:find('|cffff8000Chen',1,true),
   'normal quest name did not use WoW native difficulty color')
-assert(clean:find('Have 5 / Need 5',1,true),'Have/Need was lost')
+assert(clean:find('Have 3 / Need 5',1,true),
+  'banked items must not falsely complete a carried quest requirement')
 assert(clean:find('(Level 15)',1,true),'quest level should appear by default')
 assert(not clean:find('Quest ID:',1,true) and not clean:find('Item ID:',1,true),'IDs visible by default')
-assert(clean:find('Bags: 3 | Bank: 2',1,true),'default bank counts missing')
+assert(clean:find('Carrying 3  (Bank: 2 | Owned: 5)',1,true),
+  'open bank must show banked stacks separately from carried quest progress')
+bankWindowOpen=false
+local bankClosed=tooltip(4894)
+assert(bankClosed:find('Carrying 3  (Bank: 2 cached | Est. owned: 5)',1,true),
+  'closed bank must preserve last verified quantities and label them cached')
+assert(not bankClosed:find('Bank: 0',1,true),
+  'closed bank must not be presented as empty')
+assert(bankClosed:find('Have 3 / Need 5',1,true),
+  'closed bank must not change carried progress')
+bankWindowOpen=true
 assert(tooltip(6948)=='','ordinary item must not have IDs when off')
 GameTooltip:ClearLines()
 GameTooltip:AddLine('Arcane Shot')
@@ -846,6 +988,8 @@ assert(not tooltip(4894):find('FUTURE QUEST',1,true),
 checks[2]:SetChecked(true);checks[2].scripts.OnClick(checks[2])
 local detailed=tooltip(4894)
 assert(detailed:find('Quest ID: 821',1,true),'quest ID setting failed')
+assert(not detailed:find('NEEDED NOW',1,true),
+  'redundant status suppression must preserve optional quest IDs')
 assert(detailed:find('Quest IDs: 1001, 1002, 1003, 1004, 1005',1,true),
   'collapsed quest IDs must remain accessible when enabled')
 assert(detailed:find('Item ID: 4894',1,true),'item ID setting failed')
@@ -884,7 +1028,10 @@ end
 local compact=tooltip(4894)
 assert(not compact:find('(Level 15)',1,true),'level-off setting failed')
 assert(not compact:find('Bags:',1,true),'breakdown-off setting failed')
-assert(compact:find('Have 5 / Need 5',1,true),'essential Have/Need changed')
+assert(compact:find('Have 3 / Need 5',1,true),
+  'compact quest progress must not count banked stacks')
+assert(compact:find('Carrying 3',1,true),
+  'compact inventory must retain carried quantity')
 assert(QuestItemTrackerDB.settings.showIDs==true,'unified setting not persisted')
 button.scripts.OnClick(button,'LeftButton')
 assert(not panel:IsShown(),'minimap click did not close settings')
@@ -905,7 +1052,8 @@ typedHooks[333](GameTooltip,{id=3044,type=333})
 assert(table.concat(GameTooltip.lines,'\n')=='Arcane Shot',
   'reset must hide stock spell identifiers too')
 assert(restored:find('(Level 15)',1,true),'reset did not show quest levels')
-assert(restored:find('Bags: 3 | Bank: 2',1,true),'reset did not show breakdown')
+assert(restored:find('Carrying 3  (Bank: 2 | Owned: 5)',1,true),
+  'reset must restore current inventory breakdown')
 assert(not restored:find('FUTURE QUEST',1,true),'reset did not hide future labels')
 assert(restored:find('LOW-LEVEL QUESTS',1,true),'reset did not keep low-level group')
 -- Cursor drag follows the minimap rim live, and the direction persists.

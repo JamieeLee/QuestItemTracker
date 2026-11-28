@@ -105,9 +105,9 @@ local function TurnInUiMapID(areaID)
 end
 
 local function TomTomReadOnlyPosition()
-    if type(TomTom) ~= "table" or type(TomTom.GetCurrentPlayerPosition) ~= "function" then
-        return nil
-    end
+    -- TomTom makes this an opt-in hint; the geometry is read from HBD/C_Map.
+    -- Do not require a TomTom method that the integration does not call.
+    if type(TomTom) ~= "table" then return nil end
     local hbd = SafeCall(LibStub, "HereBeDragons-2.0", true)
     if type(hbd) == "table"
         and type(hbd.GetPlayerWorldPosition) == "function"
@@ -127,69 +127,93 @@ local function TomTomReadOnlyPosition()
         or type(CreateVector2D) ~= "function" then return nil end
     local uiMapID = SafeCall(C_Map.GetBestMapForUnit, "player")
     local localPos = uiMapID and SafeCall(C_Map.GetPlayerMapPosition, uiMapID, "player")
-    local instance, world = localPos
-        and SafeCall(C_Map.GetWorldPosFromMapPos, uiMapID, localPos)
-    local px, py = world and SafeCall(world.GetXY, world)
+    -- Lua's 'and' expression collapses multiple returns; preserve the pair.
+    local instance, world
+    if localPos then instance, world = SafeCall(C_Map.GetWorldPosFromMapPos, uiMapID, localPos) end
+    local px, py
+    if world then px, py = SafeCall(world.GetXY, world) end
     if not px or not py or not instance then return nil end
     return px, py, instance, function(mapID, x, y)
         local vec = SafeCall(CreateVector2D, x / 100, y / 100)
         if not vec then return nil end
         local continent, point = SafeCall(C_Map.GetWorldPosFromMapPos, mapID, vec)
-        local wx, wy = point and SafeCall(point.GetXY, point)
+        local wx, wy
+        if point then wx, wy = SafeCall(point.GetXY, point) end
         return wx, wy, continent
     end
 end
 
+local function FiniteNumber(n)
+    return type(n) == "number" and n == n and n ~= math.huge and n ~= -math.huge
+end
+
 local function ClosestFactionTurnIn(row)
-    if #row.ids < 2 or not SettingEnabled("showTurnInDetails") then return nil end
+    if not row or type(row.ids) ~= "table" or #row.ids < 2
+        or not SettingEnabled("showTurnInDetails") then return nil end
     local px, py, instance, toWorld = TomTomReadOnlyPosition()
-    if not (px and py and instance and toWorld) then return nil end
+    if not (FiniteNumber(px) and FiniteNumber(py)
+        and FiniteNumber(instance) and type(toWorld) == "function") then return nil end
+
     local best, bestSquared
-    -- Require a valid map coordinate for *every* grouped quest before
-    -- claiming closest. Otherwise we might omit an unindexed nearer NPC.
+    -- "Closest" is restricted to the player's current world continent.
+    -- Fully resolved destinations on other continents do not compete.
+    -- An unresolvable destination may be local, so suppress the hint
+    -- rather than guessing or silently overlooking a closer turn-in.
     for _, questID in ipairs(row.ids) do
         local finishers = SafeCall(QuestDB and QuestDB.finishedBy, questID)
-        local foundAny = false
         if type(finishers) ~= "table" then return nil end
+        local questHasFinisher = false
         for kind = 1, 2 do
             local provider = kind == 1 and NpcDB or ObjectDB
-            local ids = finishers[kind]
-            if type(ids) == "table" and type(provider) == "table" then
-                for _, id in ipairs(ids) do
+            local entries = finishers[kind]
+            if type(entries) == "table" then
+                if type(provider) ~= "table" then return nil end
+                for _, rawID in pairs(entries) do
+                    local id = tonumber(rawID)
+                    if not id or id <= 0 then return nil end
+                    questHasFinisher = true
                     local name = SafeCall(provider.name, id)
                     local spawns = SafeCall(provider.spawns, id)
-                    if type(name) == "string" and type(spawns) == "table" then
-                        for areaID, points in pairs(spawns) do
-                            local area = tonumber(areaID)
-                            local zoneName = area and TurnInZoneName(area)
-                            local uiMapID = zoneName and TurnInUiMapID(area)
-                            if uiMapID and uiMapID > 0 and type(points) == "table" then
-                                for _, point in ipairs(points) do
-                                    local x = type(point) == "table" and tonumber(point[1])
-                                    local y = type(point) == "table" and tonumber(point[2])
-                                    if x and y and x >= 0 and x <= 100 and y >= 0 and y <= 100 then
-                                        local wx, wy, placeInstance = toWorld(uiMapID, x, y)
-                                        if wx and wy and placeInstance then
-                                            foundAny = true
-                                            if placeInstance == instance then
-                                                local squared = (wx - px)^2 + (wy - py)^2
-                                                if not bestSquared or squared < bestSquared then
-                                                    bestSquared = squared
-                                                    best = name .. " — " .. zoneName
-                                                end
-                                            end
-                                        end
-                                    end
+                    if type(name) ~= "string" or name == ""
+                        or type(spawns) ~= "table" then return nil end
+                    local hasResolvedSpawn = false
+                    for rawArea, points in pairs(spawns) do
+                        local area = tonumber(rawArea)
+                        local zoneName = area and TurnInZoneName(area)
+                        local uiMapID = zoneName and TurnInUiMapID(area)
+                        if not (uiMapID and uiMapID > 0
+                            and type(points) == "table") then return nil end
+                        local pointCount = 0
+                        for _, point in ipairs(points) do
+                            pointCount = pointCount + 1
+                            local x = type(point) == "table" and tonumber(point[1])
+                            local y = type(point) == "table" and tonumber(point[2])
+                            if not (FiniteNumber(x) and FiniteNumber(y)
+                                and x >= 0 and x <= 100 and y >= 0 and y <= 100) then
+                                return nil
+                            end
+                            local wx, wy, placeInstance = toWorld(uiMapID, x, y)
+                            if not (FiniteNumber(wx) and FiniteNumber(wy)
+                                and FiniteNumber(placeInstance)) then return nil end
+                            hasResolvedSpawn = true
+                            if placeInstance == instance then
+                                local squared = (wx - px)^2 + (wy - py)^2
+                                if not bestSquared or squared < bestSquared then
+                                    bestSquared = squared
+                                    best = name .. " — " .. zoneName
                                 end
                             end
                         end
+                        if pointCount == 0 then return nil end
                     end
+                    if not hasResolvedSpawn then return nil end
                 end
             end
         end
-        if not foundAny then return nil end
+        if not questHasFinisher then return nil end
     end
-    -- Straight-line world distance on the same continent only; no route claims.
+    -- Nil when no local-continent finisher is known, or geometry is incomplete.
+    -- A non-nil result is the closest verified finisher on this continent.
     return best
 end
 

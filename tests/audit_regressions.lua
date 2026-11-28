@@ -91,7 +91,7 @@ assert(eventFrame and eventFrame.scripts.OnEvent,'addon event handler missing')
 local onEvent=eventFrame.scripts.OnEvent
 onEvent(eventFrame,'PLAYER_LOGIN')
 assert(QuestItemTrackerDB.activeCharacterKey=='ForeverMock::QA')
-assert(not eventFrame.events.BAG_UPDATE_DELAYED, 'unnecessary BAG_UPDATE_DELAYED event still registered')
+assert(eventFrame.events.BAG_UPDATE_DELAYED, 'bank cache should listen for deferred bag updates when the client supports them')
 assert(completedListCalls==1, 'snapshot importer should run once on login')
 
 -- While index is warming, use the quest log only once for a tooltip, not twice.
@@ -103,10 +103,17 @@ assert(completedListCalls==beforeCompleted,'full completed quest list must be ca
 local joined=table.concat(tooltip.lines,'\n')
 assert(joined:find('Iron Claw Quest',1,true),'indexed/related active quest missing')
 assert(joined:find('Custom Bag Quest',1,true),'second active quest missing from native metadata')
-assert(joined:match('Custom Bag Quest[^\n]*\n%s*NEEDED NOW'), 'false frequency must not count as repeatable')
-assert(joined:find('REPEATABLE QUESTS',1,true),'repeatable group heading missing')
-assert(joined:match('Iron Claw Quest[^\n]*\n%s*NEEDED NOW'),
-    'active repeatable should retain its NEEDED state under the group')
+assert(joined:find('|cff33dd77NEEDED|r',1,true),
+    'active quests must yield a single clear item-level recommendation')
+assert(not joined:find('NEEDED NOW',1,true)
+    and not joined:find('NEEDED · REPEATABLE',1,true),
+    'per-quest text must not repeat the existing NEEDED recommendation')
+local repeatHeading=assert(joined:find('REPEATABLE QUESTS',1,true),
+    'repeatable group heading missing')
+assert(joined:find('Custom Bag Quest',1,true)<repeatHeading,
+    'false frequency must not place an ordinary active quest under repeatables')
+assert(joined:find('Iron Claw Quest',1,true)>repeatHeading,
+    'active repeatable must remain grouped under REPEATABLE QUESTS')
 assert(joined:find('Have 1 / Need 3',1,true),'item required count corrupted')
 assert(not joined:find('Have 1 / Need 4',1,true),'different item substring falsely matched')
 assert(not joined:find('Iron Claw Fragment: 1/4',1,true),'different objective detail incorrectly inherited')
@@ -124,6 +131,13 @@ activeObjectives[1001] = {{type='item',text='Iron Claw: 1/5',numRequired=5,numFu
 tooltip:clear();tooltip.callbacks.OnTooltipSetItem(tooltip)
 joined=table.concat(tooltip.lines,'\n')
 assert(joined:find('Have 1 / Need 5',1,true),'exact objective did not update required count')
+-- READY TO TURN IN conveys a distinct quest state and must remain visible.
+allActive[1].isComplete=true
+tooltip:clear();tooltip.callbacks.OnTooltipSetItem(tooltip)
+joined=table.concat(tooltip.lines,'\n')
+assert(joined:find('READY TO TURN IN',1,true),
+    'compact status must retain ready-to-turn-in information')
+allActive[1].isComplete=false
 
 -- Changing quest history invalidates the cached fallback once, not per quest.
 local oldCompletedCount=completedListCalls
