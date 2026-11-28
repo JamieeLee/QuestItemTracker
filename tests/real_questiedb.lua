@@ -5,7 +5,11 @@
 -- Never replace real QuestDB/ItemDB with fabricated source records.
 local client = dofile("emulator/client.lua")
 local emulator = dofile("emulator/metadata.lua")
-client.install({expansion="Forever",faction="Horde",raceName="Orc",raceId=2})
+local faction=os.getenv("QIT_TEST_FACTION") or "Horde"
+assert(faction=="Horde" or faction=="Alliance", "invalid test persona")
+client.install({expansion="Forever",faction=faction,
+    raceName=faction=="Horde" and "Orc" or "Human",
+    raceId=faction=="Horde" and 2 or 1})
 local lib = emulator.loadAddon("QuestieDB.toc","QuestieDB")
 assert(lib.RequireContract(4), "real QuestieDB must support QITF contract 4")
 assert(type(QuestDB)=="table" and type(ItemDB)=="table"
@@ -146,7 +150,7 @@ for itemID in pairs(expected) do itemIDs[#itemIDs+1]=itemID end
 table.sort(itemIDs)
 local scenarios=0
 local cases=0
-local target=math.min(1000,#itemIDs)
+local target=#itemIDs -- test every real quest-associated item, not just a sample
 for n=1,target do
     local itemID=itemIDs[1+math.floor((n-1)*#itemIDs/target)]
     local quests=ns.state.itemQuestIndex[itemID]
@@ -179,8 +183,34 @@ for n=1,target do
         scenarios=scenarios+1
     end
 end
-assert(cases>=400,"under 400 real quest-item state fixtures: "..cases)
+assert(cases>=3000,"too few real quest-item state fixtures: "..cases)
+-- Real Forever race masks, not synthetic faction fixtures. Accepted quests
+-- must be visible even when their database race masks exclude this faction.
+ns.api.GetItemIDFromLink=function() return nil end
+assert(loadfile("../QuestItemTracker/Core/Settings.lua"))("QuestItemTracker",ns)
+local visible=ns.api.QuestMatchesPlayerFaction
+local exclusive,eligible,neutral,accepted=0,0,0,0
+for _,qid in ipairs(ids) do
+    local mask=QuestDB.requiredRaces(qid)
+    local allowed=visible(qid,{})
+    if mask==0 or mask==nil then
+        assert(allowed, "unrestricted quest hidden by faction filter: "..qid)
+        neutral=neutral+1
+    elseif allowed then
+        eligible=eligible+1
+    else
+        exclusive=exclusive+1
+        assert(visible(qid,{[qid]={questID=qid}}),
+            "accepted opposing-race quest was hidden: "..qid)
+        accepted=accepted+1
+    end
+end
+assert(exclusive>=100 and eligible>=100 and neutral>=100,
+    "real faction data did not exercise sufficient eligibility branches")
+
 print(("REAL QUESTIEDB PASS: %d total Forever quests indexed in %d worker ticks; "
     .."%d item IDs, %d quest links, %d relation records; %d real-item "
-    .."progress fixtures, %d simulated player states"):format(
-    #ids,ticks,itemCount,links,relations,cases,scenarios))
+    .."progress fixtures, %d simulated player states; %s faction: "
+    .."%d restricted, %d eligible, %d neutral, %d accepted overrides"):format(
+    #ids,ticks,itemCount,links,relations,cases,scenarios,
+    faction,exclusive,eligible,neutral,accepted))

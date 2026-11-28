@@ -30,9 +30,12 @@ jobs:
       - name: Real Forever QuestieDB integration (all quests + live-state fixtures)
         working-directory: QuestieDB
         run: |
-          for pass in 1 2 3; do
-            echo "=== Real corrected QuestieDB integration pass $pass ==="
-            lua5.1 ../tests/real_questiedb.lua
+          for faction in Horde Alliance; do
+            export QIT_TEST_FACTION="$faction"
+            for pass in 1 2 3; do
+              echo "=== Real QuestieDB $faction integration pass $pass ==="
+              lua5.1 ../tests/real_questiedb.lua
+            done
           done
       - name: Mutation canaries (verify regressions catch known bugs)
         run: python3 scripts/mutation_canaries.py
