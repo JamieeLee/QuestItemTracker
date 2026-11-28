@@ -17,7 +17,7 @@ QITF requires the standalone **[QuestieDB](https://www.curseforge.com/wow/addons
 - **Turn-in locations:** Shows known NPC/object finishers and zones. Groups related faction turn-ins without losing their distinct destinations.
 - **Shift-pinned details:** Hold **Shift** while hovering a quest item to keep its information open in a separate interactive panel. Hover a quest row to inspect additional turn-in locations.
 - **Optional location hints:** Show coordinates or a read-only **Closest (continent)** hint when supported position data is available. QITF never changes TomTom or RestedXP waypoints.
-- **Minimal settings:** Five options, a movable minimap button, and a small required-dependency status light. Unrelated items are left alone.
+- **Minimal settings:** Five options, a movable minimap button, and a small required-dependency status light. Unrelated items are left alone. No slash commands are required for normal use.
 
 ## Understanding the recommendations
 
@@ -60,7 +60,7 @@ While hovering an item, hold **Shift** to open its separate **Pinned** panel. Th
 
 ## Settings
 
-Click the movable book icon by the minimap or type `/qit options`.
+Click the movable book icon by the minimap to open QITF settings.
 
 | Option | Default |
 | --- | --- |
@@ -78,22 +78,6 @@ A **Reload UI** button is available on the stock UI. When the recognized Ellesme
 
 The settings light reports **QuestieDB** readiness (green/red). Hover for dependency details and optional **TomTom** status. Missing TomTom does not prevent ordinary item tooltips or turn-in location listings. Opposing-faction filtering is automatic and has no separate checkbox.
 
-## Optional diagnostic commands
-
-Normal use does not require commands beyond opening the settings panel.
-
-| Command | Purpose |
-| --- | --- |
-| `/qit` or `/qit options` | Toggle settings |
-| `/qit db` | QuestieDB readiness, index, and API diagnostics |
-| `/qit quests` | List active quests |
-| `/qit completed [text]` | List completed quests, optionally filtered |
-| `/qit history [text]` | Show recorded quest events, optionally filtered |
-| `/qit items` | List seen item records |
-| `/qit scan` | Inspect native bag quest-item metadata |
-| `/qit pin` | Shift-pinning diagnostics |
-| `/qit import` | Refresh quest history manually if needed |
-
 ## Limitations
 
 - QITF depends on the coverage and accuracy of the installed QuestieDB and the APIs exposed by your Forever client. Server-specific quests or unusual item uses may not be fully represented.
@@ -106,6 +90,7 @@ Normal use does not require commands beyond opening the settings panel.
 
 - [CurseForge — Quest Item Tracker Forever](https://www.curseforge.com/wow/addons/quest-item-tracker-forever)
 - [Changelog](CHANGELOG.md) — complete version history
+- [Optional commands](COMMANDS.md) — troubleshooting and advanced diagnostics; not needed for normal play
 - [GitHub releases](https://github.com/JamieeLee/QuestItemTracker/releases) — downloadable builds
 - [Issues](https://github.com/JamieeLee/QuestItemTracker/issues) — bug reports and suggestions
 

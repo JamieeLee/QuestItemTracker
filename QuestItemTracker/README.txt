@@ -68,7 +68,8 @@ TOOLTIPS AND TURN-IN LOCATIONS
   QITF never creates, modifies, or removes navigation waypoints.
 
 SETTINGS AND UI COMPATIBILITY
-Open settings using the movable minimap book icon or /qit options.
+Open settings with the movable minimap book icon. No slash commands
+are required for normal use.
 Defaults:
   Show IDs                 OFF
   Show quest levels        ON
@@ -78,7 +79,7 @@ Defaults:
 
 Settings save automatically, with hover explanations and Reset defaults.
 The options window remembers its position. Reload UI is available on
-stock WoW; /reload is always an alternative.
+stock WoW, with another UI's control taking precedence when detected.
 
 Stock Show IDs adds QITF-owned item, spell, and quest identifiers. When
 EllesmereUI's known ID handler is present, its own controls take priority
@@ -90,17 +91,6 @@ One green/red indicator reports required QuestieDB readiness; hover it
 for diagnostics and optional TomTom status. TomTom is never required
 for normal tooltip information. Faction filtering is automatic.
 
-OPTIONAL COMMANDS
-/qit options      Settings (also /qit, /qit settings, /qit config)
-/qit db           Database/index/API diagnostics
-/qit quests       Active quests
-/qit completed    Completed quests (optional text filter)
-/qit history      Quest history events (optional text filter)
-/qit items        Seen item records
-/qit scan         Native bag quest-item metadata
-/qit pin          Shift-pin diagnostics
-/qit import       Manual quest history refresh
-
 LIMITATIONS
 QITF never sells, deletes, or moves items. SAFE TO DELETE refers only
 to known quest uses; crafting, collection, trading, custom server data,
@@ -111,3 +101,5 @@ PROJECT / RELEASE HISTORY
 https://github.com/JamieeLee/QuestItemTracker
 https://www.curseforge.com/wow/addons/quest-item-tracker-forever
 Release history is maintained in the repository's CHANGELOG.md.
+Advanced troubleshooting commands are documented in COMMANDS.md at
+https://github.com/JamieeLee/QuestItemTracker/blob/main/COMMANDS.md
