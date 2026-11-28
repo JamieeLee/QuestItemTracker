@@ -321,21 +321,35 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
             end
         end
         if row.turnIns and #row.turnIns > 0 then
-            if crowded then
-                if questLine then
-                    hoverRows[#hoverRows + 1] = {
-                        line = questLine, captureLine = questCaptureLine,
-                        title = row.name, destinations = row.turnIns,
-                    }
-                end
-            else
+            local overflow = #row.turnIns > 2
+            if (crowded or overflow) and questLine then
+                hoverRows[#hoverRows + 1] = {
+                    line = questLine, captureLine = questCaptureLine,
+                    title = row.name, destinations = row.turnIns,
+                }
+            end
+            if not crowded then
                 local place = row.turnIns[1]
                 if #row.turnIns == 2 then
                     place = place .. " / " .. row.turnIns[2]
-                elseif #row.turnIns > 2 then
+                elseif overflow then
                     place = place .. " (+" .. (#row.turnIns - 1) .. " other locations)"
                 end
                 AddLocationDetailLine(AddCapturedLine, indent, "Turn in", place)
+                if overflow and questLine then
+                    -- Make the abbreviated location itself hoverable too; a
+                    -- player should not need to discover Shift or a hidden row.
+                    local lastLine = SafeCall(tooltip.NumLines, tooltip)
+                    if lastLine then
+                        for line = questLine + 1, lastLine do
+                            hoverRows[#hoverRows + 1] = {
+                                line = line,
+                                captureLine = questCaptureLine + line - questLine,
+                                title = row.name, destinations = row.turnIns,
+                            }
+                        end
+                    end
+                end
             end
         end
 
@@ -432,7 +446,7 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
     elseif activeCount == 0 and futureCount == 0 and completedCount > 0 then
         AddCapturedLine("No remaining known quest uses.", 0.65, 0.85, 1, true)
     end
-    if crowded and #hoverRows > 0 then S.turnInHoverRows[tooltip] = hoverRows end
+    if #hoverRows > 0 then S.turnInHoverRows[tooltip] = hoverRows end
     capture.hoverRows = hoverRows
     S.qitCaptures[tooltip] = capture
     -- The owner/client decides when to Show and reflow the tooltip.
