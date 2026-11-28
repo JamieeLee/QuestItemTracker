@@ -2,6 +2,17 @@
 
 Release history for **Quest Item Tracker Forever (QIT)**, newest first.
 
+## [0.8.2] - 2026-11-28
+
+- **Character-appropriate quests:** Automatically exclude future quests that explicitly require the opposing faction, another race, or another class. Keep unrestricted quests and quests already accepted by your character visible. Unavailable restriction data does not hide potentially valid quest uses.
+- **Accurate quest quantities:** Stop interpreting QuestieDB item icons as required quantities. Show **Have / Need** only for validated live quest objectives, including objectives written with the count before or after the item name.
+- **Safer item guidance:** Preserve active quest history when the quest log is incomplete; suppress **SAFE TO DELETE** if a quest snapshot or item count cannot be trusted. Ineligible quests no longer influence an item's KEEP/DELETE recommendation.
+- **Inventory and bank:** Reject invalid bag counts and incomplete bank scans instead of inventing item quantities. Keep personal-bank snapshots intact; clearly label cached values rather than treating a closed bank as empty.
+- **Inventory display choices:** Choose **Bags + Bank** (default), **Bags only**, or **Hide counts**. Older disabled bag/bank breakdown settings retain their carrying-only appearance. All choices preserve cached bank data and quest progress.
+- **Turn-in details and pinning:** Reveal every known turn-in location for quests with multiple finishers, and use matching aged-gold borders for pinned and turn-in detail panels.
+- **Settings polish:** Four consistent gold section headings and three subtle bronze dividers, with enough padding for clear grouping and no changes to existing gameplay settings.
+- **Validation:** Automated regression suites cover 6,087 genuine corrected Forever QuestieDB quests, 4,040 item IDs, ten race/class profiles, 120,000 simulated quest-item states, repeated UI/inventory stress cases, and 14 mutation tests that deliberately introduce known regressions.
+
 ## [0.8.2-beta.1] - 2026-11-28
 
 - **Quest-item requirements:** Correct QuestieDB objective parsing so icon IDs are never mistaken for required quantities. Show numerical Have/Need progress only when a valid live quest objective supplies the requirement.
