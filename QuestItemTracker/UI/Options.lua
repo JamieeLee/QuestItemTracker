@@ -130,8 +130,24 @@ local function TomTomStatus()
         return "Not installed", "Optional; normal quest turn-ins still work.", false
     end
 
-    local state = SafeCall(C_AddOns and C_AddOns.GetAddOnEnableState, "TomTom")
-    if state == nil then state = SafeCall(GetAddOnEnableState, "TomTom") end
+    -- A global enable-state query can return 1 ("some characters"), even
+    -- while TomTom is disabled for this character. Query the player's
+    -- character first, using the proper namespaced/legacy argument order.
+    local character = SafeCall(UnitGUID, "player") or SafeCall(UnitName, "player")
+    local state
+    if character then
+        state = SafeCall(C_AddOns and C_AddOns.GetAddOnEnableState,
+            "TomTom", character)
+        if state == nil then
+            state = SafeCall(GetAddOnEnableState, character, "TomTom")
+        end
+    end
+    if state == nil then
+        state = SafeCall(C_AddOns and C_AddOns.GetAddOnEnableState, "TomTom")
+        if state == nil then
+            state = SafeCall(GetAddOnEnableState, nil, "TomTom")
+        end
+    end
     if reason == "DISABLED" or state == 0 or state == false then
         return "Disabled", "Enable TomTom in AddOns and reload for closest hints.", false
     end
@@ -142,10 +158,12 @@ local function TomTomStatus()
         -- The addon may report loaded before its public API is available.
         return "Not active", "TomTom's navigation API is unavailable; try reloading.", false
     end
-    if exists == true or infoName or loaded == false then
-        return "Not loaded", "Check that TomTom is enabled, then reload WoW.", false
+    if state == 2 then
+        return "Not loaded", "TomTom is enabled but not running; try reloading.", false
     end
-    return "Not detected", "Optional; normal quest turn-ins still work.", false
+    -- A global state of 1 means enabled for SOME characters, not necessarily
+    -- the current one. Do not mistake that or missing API results for enabled.
+    return "Unavailable", "Check TomTom in AddOns, then reload for closest hints.", false
 end
 
 local function UpdateQuestieDBStatusLight()

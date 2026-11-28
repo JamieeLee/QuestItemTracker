@@ -77,8 +77,10 @@ Click the draggable minimap button, or type /qit options.
 - Show turn-in coordinates (OFF by default).
 Settings save automatically. The settings window remembers its position.
 The single green/red status light reports required QuestieDB readiness.
-Hover it to see QuestieDB and optional TomTom availability; a disabled or
-missing TomTom does not mark QITF as broken or hide normal turn-in details.
+Hover it to see QuestieDB and optional TomTom availability; disabled status
+uses the current character where possible. An uncertain addon state is
+reported as Unavailable rather than guessed. Optional TomTom never changes
+QITF's green/red readiness or hides normal quest turn-in details.
 
 OPTIONAL DIAGNOSTIC COMMANDS
 /qit db          Database/index diagnostics

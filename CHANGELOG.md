@@ -4,6 +4,12 @@ All notable changes to **Quest Item Tracker Forever (QIT)** are recorded **in th
 
 **Maintenance rule:** On every new release, add a section to **this existing `CHANGELOG.md`**. Do not create `CHANGELOG-vX.md`, `RELEASE_NOTES-vX.md`, `vX.md`, or per-version Markdown files. Keep `README.md` focused on what the addon does and how to use it. Every merged addon-code or `.toc` update must advance the `QuestItemTracker/QuestItemTracker.toc` version and add its notes to this same changelog. Pure documentation/build workflow PRs do not require a version bump. A versioned merge into `main` automatically publishes the tested ZIP and notes to GitHub and CurseForge after CI passes (using the configured CurseForge credentials).
 
+## [0.8-beta.6] - 2026-11-27
+
+- **Accurate optional TomTom status:** Check enablement for the current character before relying on WoW's all-character status. The global "some characters" state no longer masks a disabled addon as merely "Not loaded".
+- **Conservative fallback:** Report "Unavailable" if addon enablement cannot be verified; reserve "Not loaded" for a confirmed enabled addon without a running API.
+- **Regression cases:** Simulate different per-character and all-character addon states, missing reason metadata, and the legacy GetAddOnEnableState argument order. Keep required QuestieDB readiness separate and unchanged.
+
 ## [0.8-beta.5] - 2026-11-27
 
 - **Single status light, richer hover:** Keep the existing green/red QuestieDB readiness indicator. Its hover now distinguishes required QuestieDB from optional TomTom, without adding lights, settings, or permanent labels.

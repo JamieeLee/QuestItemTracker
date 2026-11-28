@@ -2,14 +2,22 @@
 _G.QuestItemTrackerDB = nil
 local questieInstalled, questieEnabled, questieLoaded = true, true, true
 local tomTomInstalled, tomTomEnabled, tomTomLoaded = false, false, false
+local tomTomOtherCharactersEnabled = false
+local tomTomReasonAvailable, tomTomStateAvailable = true, true
 _G.C_AddOns = {
   DoesAddOnExist=function(name)
     assert(name=='QuestieDB' or name=='TomTom')
     return name=='QuestieDB' and questieInstalled or tomTomInstalled
   end,
-  GetAddOnEnableState=function(name)
+  GetAddOnEnableState=function(name,character)
     assert(name=='QuestieDB' or name=='TomTom')
+    assert(character==nil or character=='Player-Tester')
+    if name=='TomTom' and not tomTomStateAvailable then return nil end
     local enabled=name=='QuestieDB' and questieEnabled or tomTomEnabled
+    if name=='TomTom' and character==nil
+      and not enabled and tomTomOtherCharactersEnabled then
+      return 1 -- only enabled for OTHER characters
+    end
     return enabled and 2 or 0
   end,
   IsAddOnLoaded=function(name)
@@ -22,11 +30,12 @@ _G.C_AddOns = {
     local enabled=name=='QuestieDB' and questieEnabled or tomTomEnabled
     local reason=not installed and 'MISSING'
       or (not enabled and 'DISABLED' or nil)
+    if name=='TomTom' and not tomTomReasonAvailable then reason=nil end
     return installed and name or nil,name,'',enabled,reason,'INSECURE'
   end,
   GetAddOnMetadata=function(addon,key)
   assert(addon=='QuestItemTracker','version metadata must target the internal addon name')
-  if key=='Version' then return '0.8-beta.5' end
+  if key=='Version' then return '0.8-beta.6' end
 end}
 _G.DEFAULT_CHAT_FRAME = {AddMessage=function(_, message) print('CHAT: '..message) end}
 _G.SlashCmdList = {}
@@ -34,6 +43,10 @@ _G.NUM_BAG_SLOTS = 4
 _G.NUM_BANKBAGSLOTS = 7
 _G.BANK_CONTAINER = -1
 _G.UnitName=function() return 'Tester' end
+_G.UnitGUID=function(unit)
+  assert(unit=='player')
+  return 'Player-Tester'
+end
 _G.GetRealmName=function() return 'Forever' end
 _G.GetBuildInfo=function() return '1.60','x','x',16001 end
 _G.GetQuestDifficultyColor=function(level)
@@ -384,6 +397,36 @@ testStatusHover('Quest Item Tracker Forever is ready','TomTom (optional): Disabl
 testStatusHover('Quest Item Tracker Forever is ready','Enable TomTom in AddOns')
 assert(statusLight.dot.vertexColor[2]>0.8,
   'disabled optional TomTom must never turn the QITF ready dot red')
+
+-- Reproduce a client showing Disabled in its addon list while the GLOBAL
+-- state is "some characters enabled" and GetAddOnInfo has no DISABLED reason.
+tomTomOtherCharactersEnabled=true
+tomTomReasonAvailable=false
+assert(C_AddOns.GetAddOnEnableState('TomTom')==1,
+  'fixture must report enabled for SOME characters globally')
+assert(C_AddOns.GetAddOnEnableState('TomTom','Player-Tester')==0,
+  'fixture must report disabled for THIS character')
+testStatusHover('Quest Item Tracker Forever is ready','TomTom (optional): Disabled')
+
+-- Legacy addon API reverses the argument order.
+local modernEnableState=C_AddOns.GetAddOnEnableState
+C_AddOns.GetAddOnEnableState=nil
+_G.GetAddOnEnableState=function(character,name)
+  assert(name=='TomTom' and (character==nil or character=='Player-Tester'),
+    'legacy API must receive character FIRST, addon SECOND')
+  return character==nil and 1 or 0
+end
+testStatusHover('Quest Item Tracker Forever is ready','TomTom (optional): Disabled')
+_G.GetAddOnEnableState=nil
+C_AddOns.GetAddOnEnableState=modernEnableState
+
+-- If no enable-state or reason can be verified, say Unavailable, not
+-- "Not loaded", which incorrectly suggests TomTom is enabled.
+tomTomStateAvailable=false
+testStatusHover('Quest Item Tracker Forever is ready','TomTom (optional): Unavailable')
+tomTomStateAvailable=true
+tomTomOtherCharactersEnabled=false
+tomTomReasonAvailable=true
 tomTomEnabled=true
 testStatusHover('Quest Item Tracker Forever is ready','TomTom (optional): Not loaded')
 tomTomLoaded=true
@@ -448,7 +491,7 @@ local seenTitle, versionLabel, panelVersionCount = false, nil, 0
 for _, f in ipairs(frames) do
   if f.kind=='FontString' and f.parent==panel then
     if f.text=='Quest Item Tracker Forever' then seenTitle=true end
-    if f.text=='v0.8-beta.5' then versionLabel=f; panelVersionCount=panelVersionCount+1 end
+    if f.text=='v0.8-beta.6' then versionLabel=f; panelVersionCount=panelVersionCount+1 end
   end
 end
 assert(seenTitle, 'settings title changed unexpectedly')
