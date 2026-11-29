@@ -76,6 +76,21 @@ local function ClearTooltipState(tooltip)
     ClearTurnInHover(tooltip)
 end
 
+-- Reset and hover hooks can succeed even when every item hook fails.
+-- Track successful auxiliary registrations per frame so retries do not stack them.
+local auxiliaryHooks = setmetatable({}, { __mode = "k" })
+local function HookAuxiliaryOnce(tooltip, key, installer, ...)
+    local installed = auxiliaryHooks[tooltip]
+    if not installed then
+        installed = {}
+        auxiliaryHooks[tooltip] = installed
+    end
+    if installed[key] then return true end
+    local ok = pcall(installer, tooltip, ...)
+    if ok then installed[key] = true end
+    return ok
+end
+
 local function HookTooltipFrame(tooltip)
     if not tooltip then return false end
     local hooked = false
@@ -87,15 +102,15 @@ local function HookTooltipFrame(tooltip)
         end)
         if ok then hooked = true; S.hookStats.legacy = true end
 
-        pcall(tooltip.HookScript, tooltip, "OnTooltipCleared", ClearTooltipState)
-        pcall(tooltip.HookScript, tooltip, "OnHide", ClearTooltipState)
+        HookAuxiliaryOnce(tooltip, "OnTooltipCleared", tooltip.HookScript, "OnTooltipCleared", ClearTooltipState)
+        HookAuxiliaryOnce(tooltip, "OnHide", tooltip.HookScript, "OnHide", ClearTooltipState)
         ok = pcall(tooltip.HookScript, tooltip, "OnShow", function(self)
             RunTooltipHook(self)
         end)
         if ok then hooked = true end
         -- Native quest-row hover tracking only; no identifier polling.
         local hoverElapsed = 0
-        pcall(tooltip.HookScript, tooltip, "OnUpdate", function(self, elapsed)
+        HookAuxiliaryOnce(tooltip, "OnUpdate", tooltip.HookScript, "OnUpdate", function(self, elapsed)
             if not S.pinnedInfo and S.turnInHoverRows[self] then
                 hoverElapsed = hoverElapsed + (tonumber(elapsed) or 0)
                 if hoverElapsed >= 0.05 then
@@ -113,7 +128,7 @@ local function HookTooltipFrame(tooltip)
         -- Custom bag UIs may reuse a visible tooltip and call ClearLines()
         -- without hiding it or firing OnTooltipCleared.
         if type(tooltip.ClearLines) == "function" then
-            pcall(hooksecurefunc, tooltip, "ClearLines", ClearTooltipState)
+            HookAuxiliaryOnce(tooltip, "ClearLines", hooksecurefunc, "ClearLines", ClearTooltipState)
         end
         if type(tooltip.SetBagItem) == "function" then
             local ok = pcall(hooksecurefunc, tooltip, "SetBagItem", function(self, bag, slot)
