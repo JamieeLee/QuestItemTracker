@@ -56,6 +56,7 @@ local function QueueBankScan(bankOpening)
 end
 
 -- A broken optional subsystem must not hide the minimap button on login.
+-- Character initialization is required: do not proceed with unscoped history.
 local function ProtectedStartupCall(label, fn, ...)
     local ok, err = pcall(fn, ...)
     if not ok and DEFAULT_CHAT_FRAME and type(DEFAULT_CHAT_FRAME.AddMessage) == "function" then
