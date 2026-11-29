@@ -26,8 +26,9 @@ QUEST ITEMS AND RECOMMENDATIONS
   required source items, and items used by quest-related spells.
 - Uncertain event associations are marked REVIEW. Select quest rewards
   show their origin without being treated as required items.
-- Automatically excludes quests explicitly restricted to the opposing
-  faction. Neutral quests and quests already accepted remain visible.
+- Automatically excludes future quests explicitly restricted to another
+  faction, race, or class. Unrestricted quests and quests already accepted
+  remain visible. Missing restriction data does not hide quests.
 - NEEDED means a current quest uses the item; KEEP means a known future
   or repeatable quest can use it.
 - SAFE TO DELETE only applies when all known quests requiring the item
@@ -102,7 +103,7 @@ addons' text or change their saved settings.
 
 One green/red indicator reports required QuestieDB readiness; hover it
 for diagnostics and optional TomTom status. TomTom is never required
-for normal tooltip information. Faction filtering is automatic.
+for normal tooltip information. Faction, race, and class filtering is automatic.
 
 LIMITATIONS
 QITF never sells, deletes, or moves items. SAFE TO DELETE refers only
