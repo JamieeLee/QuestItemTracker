@@ -2,6 +2,11 @@
 
 Release history for **Quest Item Tracker Forever (QIT)**, newest first.
 
+## [0.8.3-beta.1] - 2026-11-28
+
+- **Maintenance:** Clarify required character initialization, remove a redundant history assignment, and document automatic faction, race, and class filtering and the manual import command.
+- **Tooltip compatibility:** Make auxiliary tooltip hook registration idempotent across failed initialization attempts while retaining all existing item and spell hook paths.
+
 ## [0.8.2] - 2026-11-28
 
 - **Character-appropriate quests:** Automatically exclude future quests that explicitly require the opposing faction, another race, or another class. Keep unrestricted quests and quests already accepted by your character visible. Unavailable restriction data does not hide potentially valid quest uses.
