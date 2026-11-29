@@ -304,7 +304,6 @@ local function ReconcileMissingActiveQuests(activeMap)
         if type(record) == "table" and record.status == "active" and not activeMap[id] then
             if IsQuestCompleted(id) then
                 record.status = "completed"
-                record.completedAt = record.completedAt or nil
                 record.importedCompleted = true
                 record.completionDateUnknown = not record.completedAt
             else
