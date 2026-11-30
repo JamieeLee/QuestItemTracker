@@ -34,8 +34,18 @@ case "$mode" in
       done
     done
     ;;
+  real)
+    cd QuestieDB
+    personas="$(lua5.1 ../tests/real_questiedb.lua --list-personas)"
+    test -n "$personas"
+    while IFS= read -r persona; do
+      [[ -n "$persona" ]] || continue
+      echo "=== Real QuestieDB Forever integration: $persona ==="
+      QIT_TEST_PERSONA="$persona" lua5.1 ../tests/real_questiedb.lua
+    done <<< "$personas"
+    ;;
   *)
-    echo "Usage: bash scripts/check_lua.sh {syntax|tests}" >&2
+    echo "Usage: bash scripts/check_lua.sh {syntax|tests|real}" >&2
     exit 2
     ;;
 esac

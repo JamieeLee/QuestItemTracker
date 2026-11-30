@@ -44,6 +44,13 @@ jobs:
           python3 scripts/release_builder.py validate --tag "$RELEASE_TAG"
           echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
           echo "version=${RELEASE_TAG#v}" >> "$GITHUB_OUTPUT"
+      - name: Checkout tested QuestieDB Forever source
+        uses: actions/checkout@v4
+        with:
+          repository: Questie/QuestieDB
+          ref: 0288caa3f15f8639540d5d90ffe90db25d350033
+          path: QuestieDB
+          persist-credentials: false
       # A tag can be pushed without going through a PR. Validate the actual
       # tagged addon source and all regression suites BEFORE either upload.
       - name: Install Lua for release gate
@@ -53,7 +60,11 @@ jobs:
       - name: Validate addon Lua and mock Forever behaviors
         run: |
           bash scripts/check_lua.sh syntax
-          bash scripts/check_lua.sh tests
+          QIT_TEST_PASSES=3 bash scripts/check_lua.sh tests
+      - name: Real Forever QuestieDB integration (all supported classes)
+        run: bash scripts/check_lua.sh real
+      - name: Mutation canaries (verify regressions catch known bugs)
+        run: python3 scripts/mutation_canaries.py
       - name: Test release builder
         run: python3 -m unittest discover -s tests -p 'test_release_builder.py' -v
       - name: Build single installable ZIP + release notes

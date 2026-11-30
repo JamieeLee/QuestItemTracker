@@ -3,8 +3,7 @@
 -- Invoked from the QuestieDB checkout directory on Lua 5.1:
 --   lua5.1 ../tests/real_questiedb.lua
 -- Never replace real QuestDB/ItemDB with fabricated source records.
-local client = dofile("emulator/client.lua")
-local emulator = dofile("emulator/metadata.lua")
+-- Keep the persona definitions and CI enumeration in one place.
 -- A fresh emulator per test persona makes corrections and gates realistic.
 local personas={
     ["orc-warrior"]={faction="Horde",raceName="Orc",raceId=2,classFile="WARRIOR",classId=1},
@@ -15,10 +14,26 @@ local personas={
     ["nightelf-druid"]={faction="Alliance",raceName="NightElf",raceId=4,classFile="DRUID",classId=11},
     ["undead-warlock"]={faction="Horde",raceName="Undead",raceId=5,classFile="WARLOCK",classId=9},
     ["dwarf-paladin"]={faction="Alliance",raceName="Dwarf",raceId=3,classFile="PALADIN",classId=2},
+    -- Additional synthetic profiles exercise every supported class bit.
+    ["orc-hunter"]={faction="Horde",raceName="Orc",raceId=2,classFile="HUNTER",classId=3},
+    ["human-rogue"]={faction="Alliance",raceName="Human",raceId=1,classFile="ROGUE",classId=4},
+    ["undead-priest"]={faction="Horde",raceName="Undead",raceId=5,classFile="PRIEST",classId=5},
+    ["human-deathknight"]={faction="Alliance",raceName="Human",raceId=1,classFile="DEATHKNIGHT",classId=6},
+    ["tauren-shaman"]={faction="Horde",raceName="Tauren",raceId=6,classFile="SHAMAN",classId=7},
+    ["dwarf-monk"]={faction="Alliance",raceName="Dwarf",raceId=3,classFile="MONK",classId=10},
     -- Synthetic character combination only: exercise Forever's high-bit race encoding.
     ["skyborne-horde"]={faction="Horde",raceName="Skyborne",raceId=96,classFile="WARRIOR",classId=1},
     ["skyborne-alliance"]={faction="Alliance",raceName="Skyborne",raceId=95,classFile="WARRIOR",classId=1},
 }
+if arg and arg[1]=="--list-personas" then
+    local names={}
+    for name in pairs(personas) do names[#names+1]=name end
+    table.sort(names)
+    for _,name in ipairs(names) do print(name) end
+    return
+end
+local client = dofile("emulator/client.lua")
+local emulator = dofile("emulator/metadata.lua")
 local personaName=os.getenv("QIT_TEST_PERSONA") or "orc-warrior"
 local persona=assert(personas[personaName],"unknown character test persona: "..personaName)
 local faction=persona.faction
@@ -198,6 +213,144 @@ for n=1,target do
     end
 end
 assert(cases>=3000,"too few real quest-item state fixtures: "..cases)
+
+-- Positive and negative completion decisions on every real indexed item.
+-- Derive expected outcomes from the raw schema walk, not QITF's helpers.
+local deletionCases,repeatableCases,reviewCases=0,0,0
+local repeatableProbe
+for _,itemID in ipairs(itemIDs) do
+    local raw=expected[itemID]
+    local confirmed,repeatable,eventOnly=false,false,false
+    completed={}
+    for qid,sources in pairs(raw) do
+        completed[qid]=true
+        local requirement=sources["database objective"] or sources["database spell item"]
+            or sources["database source item"] or sources["database provided item"]
+            or sources["database quest starter"]
+        if requirement then
+            confirmed=true
+            local flags=QuestDB.specialFlags(qid)
+            if type(flags)=="number" and flags%2==1 then repeatable=true end
+        elseif sources["database event item reference"] then
+            eventOnly=true
+        end
+    end
+    local decision=select(3,ns.api.AssessItemRetention(ns.state.itemQuestIndex[itemID],{}))
+    local expectedDecision=repeatable and "keep" or eventOnly and "review"
+        or confirmed and "delete" or "unknown"
+    assert(decision==expectedDecision,("real completed-item retention mismatch: item %s expected %s got %s")
+        :format(itemID,expectedDecision,tostring(decision)))
+    if expectedDecision=="delete" then
+        deletionCases=deletionCases+1
+        repeatableProbe=repeatableProbe or itemID
+    elseif expectedDecision=="keep" then repeatableCases=repeatableCases+1
+    elseif expectedDecision=="review" then reviewCases=reviewCases+1 end
+end
+assert(deletionCases>0 and repeatableCases>0 and reviewCases>0,
+    "real completion oracle must exercise delete, repeatable keep and event review")
+-- Client repeatable/replayable signals must independently protect a real
+-- completed requirement even when the database does not flag it repeatable.
+local probe=assert(repeatableProbe)
+local probeQuests=ns.state.itemQuestIndex[probe]
+local probeQuest
+completed={}
+for qid in pairs(probeQuests) do
+    completed[qid]=true
+    probeQuest=qid
+end
+for _,method in ipairs({"IsRepeatableQuest","IsQuestReplayable"}) do
+    local original=C_QuestLog[method]
+    C_QuestLog[method]=function(id) return id==probeQuest end
+    assert(select(3,ns.api.AssessItemRetention(probeQuests,{}))=="keep",
+        "real completed item not protected by client "..method)
+    C_QuestLog[method]=original
+end
+print(("PASS: real completion oracle: %d delete, %d repeatable keep, %d event review; client repeatable signals verified")
+    :format(deletionCases,repeatableCases,reviewCases))
+
+-- Item-side relations are a distinct API surface. Candidate hints alone
+-- are not requirements; direct starters and qualified reward provenance
+-- must remain available even when the quest-side index omits them.
+local starters,starterDisagreements,hints,uncorroborated,rewards=0,0,0,0,0
+local allItems=assert(ItemDB.GetAllIds(),"real item IDs unavailable")
+assert(#allItems>=itemCount,"real item enumeration unexpectedly small")
+for _,itemID in ipairs(allItems) do
+    local raw=expected[itemID] or {}
+    local candidates,fastExpected={},{}
+    local related=ItemDB.relatedQuests(itemID)
+    if type(related)=="table" then
+        for _,qid in ipairs(related) do
+            qid=tonumber(qid)
+            if qid and qid>0 and not candidates[qid] then
+                candidates[qid]=true
+                hints=hints+1
+                if not raw[qid] then uncorroborated=uncorroborated+1 end
+            end
+        end
+    end
+    local starter=tonumber(ItemDB.startQuest(itemID))
+    if starter and starter>0 then
+        starters=starters+1
+        candidates[starter]=true
+        if not raw[starter] or not raw[starter]["database quest starter"] then
+            starterDisagreements=starterDisagreements+1
+        end
+    else starter=nil end
+    for qid in pairs(candidates) do
+        if raw[qid] then
+            fastExpected[qid]={}
+            for source in pairs(raw[qid]) do fastExpected[qid][source]=true end
+        end
+    end
+    if starter then
+        fastExpected[starter]=fastExpected[starter] or {}
+        fastExpected[starter]["database quest starter"]=true
+    end
+    if next(candidates) then
+        local actual=ns.api.LookupItemDuringIndex(itemID,{}) or {}
+        for qid,sources in pairs(fastExpected) do
+            assert(actual[qid],"missing real item-side candidate: "..itemID.."/"..qid)
+            for source in pairs(sources) do
+                assert(actual[qid].sources[source],"missing real item-side source: "..itemID.."/"..qid.."/"..source)
+            end
+        end
+        for qid,entry in pairs(actual) do
+            assert(fastExpected[qid],"uncorroborated item hint became a quest match: "..itemID.."/"..qid)
+            for source in pairs(entry.sources) do
+                assert(fastExpected[qid][source],"unexpected item-side source: "..itemID.."/"..qid.."/"..source)
+            end
+        end
+    end
+    local rewardExpected={}
+    local class,subclass=ItemDB.class(itemID),ItemDB.subClass(itemID)
+    if tonumber(class)==12 or (tonumber(class)==15 and tonumber(subclass)==0) then
+        local origins=ItemDB.questRewards(itemID)
+        if type(origins)=="table" then
+            for _,qid in ipairs(origins) do
+                qid=tonumber(qid)
+                local title=qid and QuestDB.name(qid)
+                if qid and qid>0 and type(title)=="string" and title~="" then
+                    rewardExpected[qid]=true
+                    rewards=rewards+1
+                end
+            end
+        end
+    end
+    local actualRewards={}
+    ns.api.AddRewardProvenance(itemID,actualRewards)
+    for qid in pairs(rewardExpected) do
+        assert(actualRewards[qid] and actualRewards[qid].sources["database quest reward"],
+            "missing real reward provenance: "..itemID.."/"..qid)
+    end
+    for qid,entry in pairs(actualRewards) do
+        assert(rewardExpected[qid],"unexpected real reward provenance: "..itemID.."/"..qid)
+        assert(select(3,ns.api.AssessItemRetention({[qid]=entry},{}))=="reward",
+            "reward provenance became a required item: "..itemID.."/"..qid)
+    end
+end
+assert(starters>0 and hints>0 and rewards>0,"real item-side fixture coverage unexpectedly empty")
+print(("PASS: real item-side oracle: %d starters (%d quest-side disagreements), %d hints (%d uncorroborated), %d reward origins")
+    :format(starters,starterDisagreements,hints,uncorroborated,rewards))
 -- Real Forever race AND class masks: verify the character's own gates,
 -- not merely whether some race on their faction could accept the quest.
 ns.api.GetItemIDFromLink=function() return nil end
@@ -205,6 +358,17 @@ assert(loadfile("../QuestItemTracker/Core/Settings.lua"))("QuestItemTracker",ns)
 local visible=ns.api.QuestMatchesPlayerEligibility
 local _, _, raceID=UnitRace("player")
 local _, classFile=UnitClass("player")
+local coveredClasses,coveredRaces={},{}
+for _,profile in pairs(personas) do
+    coveredClasses[profile.classFile]=true
+    coveredRaces[profile.raceId]=true
+end
+for class in pairs(lib.Enum.classKeys) do
+    -- Only named class keys are relevant to the supported character classes.
+    if type(class)=="string" and class:match("^[A-Z]+$") then
+        assert(coveredClasses[class],"missing real-data class persona: "..class)
+    end
+end
 local raceMask=lib.Enum.raceMaskById[raceID]
 local classMask=lib.Enum.classKeys[classFile]
 assert(type(raceMask)=="number" and type(classMask)=="number",
