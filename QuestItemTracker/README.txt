@@ -33,7 +33,8 @@ QUEST ITEMS AND RECOMMENDATIONS
   or repeatable quest can use it.
 - SAFE TO DELETE only applies when all known quests requiring the item
   are complete, the QuestieDB item index is ready, and the current quest
-  log is readable. It is NOT a guarantee of no other item uses.
+  log is readable, including the names needed to check active item
+  objectives. It is NOT a guarantee of no other item uses.
 - QuestieDB relationships do not specify a reliable required quantity
   by themselves. Have/Need appears only for verified live objectives.
 - Quest history and bank snapshots are saved separately for each character.

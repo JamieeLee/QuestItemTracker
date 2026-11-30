@@ -29,7 +29,7 @@ QITF requires the standalone **[QuestieDB](https://www.curseforge.com/wow/addons
 | **REVIEW** | A quest/event reference exists, but the item requirement is unconfirmed. |
 | **QUEST REWARD** | The item is associated with a quest reward; that alone does not mean it must be kept. |
 
-**SAFE TO DELETE is limited to known quest uses.** It does not guarantee that an item has no crafting, trading, collection, or server-specific purpose. If the quest index is still building or the quest log cannot be read reliably, QITF withholds deletion advice.
+**SAFE TO DELETE is limited to known quest uses.** It does not guarantee that an item has no crafting, trading, collection, or server-specific purpose. If the quest index is incomplete, the quest log cannot be read reliably, or active item objectives cannot be compared with a resolved item name, QITF withholds deletion advice.
 
 **Have/Need quantities** are displayed only when a valid live quest objective provides the required amount. QuestieDB item associations identify *which* quests use an item; they do not establish a numerical requirement by themselves.
 

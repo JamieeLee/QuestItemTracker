@@ -76,19 +76,21 @@ local function ClearTooltipState(tooltip)
     ClearTurnInHover(tooltip)
 end
 
--- Reset and hover hooks can succeed even when every item hook fails.
--- Track successful auxiliary registrations per frame so retries do not stack them.
-local auxiliaryHooks = setmetatable({}, { __mode = "k" })
-local function HookAuxiliaryOnce(tooltip, key, installer, ...)
-    local installed = auxiliaryHooks[tooltip]
+-- Track successful registrations independently, including typed callbacks.
+-- A partial failure must not stack working hooks or prevent retrying failures.
+local registeredHooks = setmetatable({}, { __mode = "k" })
+local retryNeeded = false
+local retryScheduled = false
+local function HookOnce(owner, key, installer, ...)
+    local installed = registeredHooks[owner]
     if not installed then
         installed = {}
-        auxiliaryHooks[tooltip] = installed
+        registeredHooks[owner] = installed
     end
-    if installed[key] then return true end
-    local ok = pcall(installer, tooltip, ...)
-    if ok then installed[key] = true end
-    return ok
+    if installed[key] then return true, false end
+    local ok = pcall(installer, owner, ...)
+    if ok then installed[key] = true else retryNeeded = true end
+    return ok, ok
 end
 
 local function HookTooltipFrame(tooltip)
@@ -97,20 +99,20 @@ local function HookTooltipFrame(tooltip)
     if type(tooltip.HookScript) == "function" then
         -- Both legacy and typed hooks can exist in Forever. Register BOTH:
         -- some bag UI implementations use only one of the two mechanisms.
-        local ok = pcall(tooltip.HookScript, tooltip, "OnTooltipSetItem", function(self)
+        local ok = HookOnce(tooltip, "OnTooltipSetItem", tooltip.HookScript, "OnTooltipSetItem", function(self)
             RunTooltipHook(self)
         end)
         if ok then hooked = true; S.hookStats.legacy = true end
 
-        HookAuxiliaryOnce(tooltip, "OnTooltipCleared", tooltip.HookScript, "OnTooltipCleared", ClearTooltipState)
-        HookAuxiliaryOnce(tooltip, "OnHide", tooltip.HookScript, "OnHide", ClearTooltipState)
-        ok = pcall(tooltip.HookScript, tooltip, "OnShow", function(self)
+        HookOnce(tooltip, "OnTooltipCleared", tooltip.HookScript, "OnTooltipCleared", ClearTooltipState)
+        HookOnce(tooltip, "OnHide", tooltip.HookScript, "OnHide", ClearTooltipState)
+        ok = HookOnce(tooltip, "OnShow", tooltip.HookScript, "OnShow", function(self)
             RunTooltipHook(self)
         end)
         if ok then hooked = true end
         -- Native quest-row hover tracking only; no identifier polling.
         local hoverElapsed = 0
-        HookAuxiliaryOnce(tooltip, "OnUpdate", tooltip.HookScript, "OnUpdate", function(self, elapsed)
+        HookOnce(tooltip, "OnUpdate", tooltip.HookScript, "OnUpdate", function(self, elapsed)
             if not S.pinnedInfo and S.turnInHoverRows[self] then
                 hoverElapsed = hoverElapsed + (tonumber(elapsed) or 0)
                 if hoverElapsed >= 0.05 then
@@ -128,37 +130,43 @@ local function HookTooltipFrame(tooltip)
         -- Custom bag UIs may reuse a visible tooltip and call ClearLines()
         -- without hiding it or firing OnTooltipCleared.
         if type(tooltip.ClearLines) == "function" then
-            HookAuxiliaryOnce(tooltip, "ClearLines", hooksecurefunc, "ClearLines", ClearTooltipState)
+            HookOnce(tooltip, "ClearLines", hooksecurefunc, "ClearLines", ClearTooltipState)
         end
         if type(tooltip.SetBagItem) == "function" then
-            local ok = pcall(hooksecurefunc, tooltip, "SetBagItem", function(self, bag, slot)
+            local ok, added = HookOnce(tooltip, "SetBagItem", hooksecurefunc, "SetBagItem", function(self, bag, slot)
                 local id = SafeCall(C_Container and C_Container.GetContainerItemID, bag, slot)
                 RunTooltipHook(self, nil, id)
             end)
-            if ok then hooked = true; S.hookStats.setters = S.hookStats.setters + 1 end
+            if ok then hooked = true end
+            if added then S.hookStats.setters = S.hookStats.setters + 1 end
         end
         if type(tooltip.SetHyperlink) == "function" then
-            local ok = pcall(hooksecurefunc, tooltip, "SetHyperlink", function(self, link)
+            local ok, added = HookOnce(tooltip, "SetHyperlink", hooksecurefunc, "SetHyperlink", function(self, link)
                 RunTooltipHook(self, nil, GetItemIDFromLink(link))
             end)
-            if ok then hooked = true; S.hookStats.setters = S.hookStats.setters + 1 end
+            if ok then hooked = true end
+            if added then S.hookStats.setters = S.hookStats.setters + 1 end
         end
         if type(tooltip.SetItemByID) == "function" then
-            local ok = pcall(hooksecurefunc, tooltip, "SetItemByID", function(self, id)
+            local ok, added = HookOnce(tooltip, "SetItemByID", hooksecurefunc, "SetItemByID", function(self, id)
                 RunTooltipHook(self, nil, id)
             end)
-            if ok then hooked = true; S.hookStats.setters = S.hookStats.setters + 1 end
+            if ok then hooked = true end
+            if added then S.hookStats.setters = S.hookStats.setters + 1 end
         end
     end
     return hooked
 end
 
 local function InstallTooltipHook()
-    if S.tooltipHooked then return true end
+    retryNeeded = false
     local hooked = false
     if TooltipDataProcessor and type(TooltipDataProcessor.AddTooltipPostCall) == "function"
         and Enum and Enum.TooltipDataType and Enum.TooltipDataType.Item then
-        local ok = pcall(TooltipDataProcessor.AddTooltipPostCall,
+        local function RegisterTyped(processor, ...)
+            processor.AddTooltipPostCall(...)
+        end
+        local ok = HookOnce(TooltipDataProcessor, "Item", RegisterTyped,
             Enum.TooltipDataType.Item,
             function(tooltip, tooltipData)
                 RunTooltipHook(tooltip, tooltipData)
@@ -167,7 +175,7 @@ local function InstallTooltipHook()
         -- Forever exposes spell data in the same typed tooltip API as items.
         -- No global font hooks, OnUpdate scans, or spell-tooltip rebuilding.
         if Enum.TooltipDataType.Spell then
-            local spellOk = pcall(TooltipDataProcessor.AddTooltipPostCall,
+            local spellOk = HookOnce(TooltipDataProcessor, "Spell", RegisterTyped,
                 Enum.TooltipDataType.Spell,
                 RunSpellTooltipHook)
             if spellOk then hooked = true end
@@ -177,6 +185,13 @@ local function InstallTooltipHook()
     if HookTooltipFrame(GameTooltip) then hooked = true end
     if ItemRefTooltip ~= GameTooltip and HookTooltipFrame(ItemRefTooltip) then hooked = true end
     S.tooltipHooked = hooked
+    -- A single deferred attempt handles temporarily unavailable scripts
+    -- without polling or repeatedly retrying unsupported client APIs.
+    -- Explicit login/dependency initialization can also retry later.
+    if retryNeeded and not retryScheduled and C_Timer and type(C_Timer.After) == "function" then
+        retryScheduled = true
+        pcall(C_Timer.After, 0.5, InstallTooltipHook)
+    end
     return hooked
 end
 

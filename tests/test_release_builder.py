@@ -160,6 +160,30 @@ class ReleaseBuilderTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Required UI artwork missing"):
             rb.create_package(self.root, self.root, "0.2")
 
+    def test_status_texture_validated_without_minimap_badge(self):
+        addon = self.root / "QuestItemTracker"
+        (addon / "QuestItemTracker.lua").write_text("-- QIT_STATUS_TEXTURE")
+        with self.assertRaisesRegex(ValueError, "Required UI artwork missing: .*StatusCircle"):
+            rb.create_package(self.root, self.root, "0.2")
+        (addon / "Media").mkdir()
+        (addon / "Media/StatusCircle.tga").write_bytes(b"invalid")
+        with self.assertRaisesRegex(ValueError, "Invalid 32x32 BGRA UI artwork: .*StatusCircle"):
+            rb.create_package(self.root, self.root, "0.2")
+
+    def test_toc_icon_validated_without_lua_artwork_references(self):
+        addon = self.root / "QuestItemTracker"
+        (addon / "QuestItemTracker.toc").write_text(
+            "## Version: 0.2\n"
+            r"## IconTexture: Interface\AddOns\QuestItemTracker\Media\QITIcon"
+            "\nQuestItemTracker.lua\n"
+        )
+        with self.assertRaisesRegex(ValueError, "Required UI artwork missing: .*QITIcon"):
+            rb.create_package(self.root, self.root, "0.2")
+        (addon / "Media").mkdir()
+        (addon / "Media/QITIcon.tga").write_bytes(b"invalid")
+        with self.assertRaisesRegex(ValueError, "Invalid 64x64 BGRA UI artwork: .*QITIcon"):
+            rb.create_package(self.root, self.root, "0.2")
+
     def test_missing_toc_module_blocks_package(self):
         addon = self.root / "QuestItemTracker"
         (addon / "QuestItemTracker.toc").write_text(

@@ -330,4 +330,42 @@ drainIndex()
 assert(ns.state.dbIndexReady and not ns.state.dbIndexFailed,'ID-list recovery failed')
 assert(tooltip(9300):find('SAFE TO DELETE',1,true),'healthy guidance did not recover')
 print('PASS: objective and index fault injection, conservative advice, and recovery')
+-- Active item objectives may be the only evidence of a custom quest use.
+local originalName, originalInfo = C_Item.GetItemName, GetItemInfo
+local liveText = "Class quest item: 0/1"
+local liveType = "item"
+C_QuestLog.GetQuestObjectives = function(id)
+ if id == 6134 then return {{type=liveType,text=liveText,numFulfilled=0,numRequired=1}} end
+ return {}
+end
+assert(tooltip(9300):find('NEEDED',1,true),'resolved fallback did not identify active item use')
+C_Item.GetItemName = function(id) if id ~= 9300 then return originalName(id) end end
+GetItemInfo = function(id) if id ~= 9300 then return originalInfo(id) end end
+local missingName = noDelete('unresolved item name')
+assert(missingName:find('Active item objectives incomplete',1,true),'missing name warning absent')
+assert(not missingName:find('No remaining known quest uses',1,true),'uncertain name falsely ruled out active use')
+assert(tooltip(9102):find('NEEDED',1,true),'unrelated verified use lost')
+-- The synthetic display label must not be treated as an objective name.
+liveText = 'Item 9300: 0/1'
+assert(not noDelete('placeholder item name'):find('NEEDED',1,true),'placeholder matched a live objective')
+-- Uncached names alone do not disable deletion when only non-item objectives exist.
+liveType = 'monster'
+assert(tooltip(9300):find('SAFE TO DELETE',1,true),'non-item objective unnecessarily blocked deletion')
+C_Item.GetItemName, GetItemInfo = originalName, originalInfo
+liveType = 'item'
+for _,badText in ipairs({false, '', '   ', 123}) do
+ liveText = badText
+ local lines = noDelete('unreadable item objective text')
+ assert(lines:find('Active item objectives incomplete',1,true),'unreadable objective warning absent')
+ assert(not lines:find('No remaining known quest uses',1,true),'unreadable text falsely ruled out active use')
+end
+liveText = nil
+noDelete('missing item objective text')
+liveText = "Class quest item: 0/1"
+assert(tooltip(9300):find('NEEDED',1,true),'resolved objective did not recover active use')
+liveText = "Unrelated item: 0/1"
+assert(tooltip(9300):find('SAFE TO DELETE',1,true),'readable unrelated objective did not restore guidance')
+C_QuestLog.GetQuestObjectives = originalObjectives
+assert(tooltip(9300):find('SAFE TO DELETE',1,true),'empty objectives did not restore guidance')
+print('PASS: active objective name reliability, conservative advice, and recovery')
 print('CHARACTER ELIGIBILITY + PROVIDED-ITEM TESTS PASSED')

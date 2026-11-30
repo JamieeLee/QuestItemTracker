@@ -89,8 +89,19 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
     -- Reward links exist on ItemDB rather than QuestDB. Show only provenance.
     AddRewardProvenance(itemID, matches)
 
-    local itemNameResolved = GetItemName(itemID, itemName)
-    ActiveObjectiveMatches(itemNameResolved, activeMap, matches)
+    local itemNameResolved, nameKnown = GetItemName(itemID, itemName)
+    -- The live objective fallback can only rule out a match when both
+    -- names are readable. Keep verified associations even when it cannot.
+    local objectiveNamesReliable = true
+    for _, quest in pairs(activeMap) do
+        for _, objective in ipairs(quest.objectives or {}) do
+            if objective.type == "item" and (not nameKnown
+                or type(objective.text) ~= "string" or not string.find(objective.text, "%S")) then
+                objectiveNamesReliable = false
+            end
+        end
+    end
+    if nameKnown then ActiveObjectiveMatches(itemNameResolved, activeMap, matches) end
 
     -- Always consider native bag metadata: one item may belong to multiple
     -- active quests, including a custom quest absent from QuestieDB. Only
@@ -178,9 +189,9 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
     -- KEEP/DELETE logic are identical for all three choices.
 
     local recommendation, recommendationColor, retentionKind = AssessItemRetention(matches, activeMap)
-    -- Before the index completes OR while the live quest log is unreadable,
-    -- do not advise deletion based only on stale completed-quest data.
-    if (partial or questLogReliable == false) and recommendation
+    -- Incomplete database, quest log, or objective-name evidence cannot
+    -- establish that all remaining item uses are known.
+    if (partial or questLogReliable == false or not objectiveNamesReliable) and recommendation
         and string.find(recommendation, "SAFE TO DELETE", 1, true) then
         recommendation = nil
     end
@@ -436,6 +447,8 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
         AddCapturedLine("Checking remaining quests...", 0.7, 0.8, 1, true)
     elseif questLogReliable == false then
         AddCapturedLine("Quest log unavailable; item advice limited.", 0.7, 0.8, 1, true)
+    elseif not objectiveNamesReliable then
+        AddCapturedLine("Active item objectives incomplete; item advice limited.", 0.7, 0.8, 1, true)
     elseif activeCount == 0 and futureCount == 0 and completedCount > 0 then
         AddCapturedLine("No remaining known quest uses.", 0.65, 0.85, 1, true)
     end

@@ -7,12 +7,13 @@ case "$mode" in
     count=0
     while IFS= read -r module; do
       [[ -z "$module" ]] && continue
+      luac5.1 -p "QuestItemTracker/$module"
       luac5.3 -p "QuestItemTracker/$module"
       count=$((count + 1))
     done < <(sed -n '/\.lua$/p' QuestItemTracker/QuestItemTracker.toc)
     test "$count" -ge 10
     for test in tests/*.lua; do luac5.3 -p "$test"; done
-    echo "Syntax checked $count addon modules and all Lua tests"
+    echo "Syntax checked $count addon modules under Lua 5.1 and 5.3; all Lua tests under 5.3"
     ;;
   tests)
     passes="${QIT_TEST_PASSES:-1}"
