@@ -1,7 +1,7 @@
 -- QITF / TurnIns/Locations.lua: owns turnins responsibilities.
 local addonName, NS = ...
 assert(type(NS) == "table", "QIT requires WoW's addon namespace")
-local S = assert(NS.state, "QIT Core/History.lua must load first")
+assert(NS.state, "QIT Core/History.lua must load first")
 local api = assert(NS.api)
 local SafeCall = assert(api.SafeCall, "QIT load order: SafeCall")
 local SettingEnabled = assert(api.SettingEnabled, "QIT load order: SettingEnabled")

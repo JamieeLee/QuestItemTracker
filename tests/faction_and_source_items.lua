@@ -248,4 +248,124 @@ assert(event:find('Event reference',1,true) and event:find('REVIEW',1,true) and 
 assert(tooltip(9106)=='','reward-only item should not be decorated')
 local repeatable=tooltip(9107)
 assert(repeatable:find('KEEP',1,true) and not repeatable:find('SAFE TO DELETE',1,true),'QuestieDB repeatable flag was ignored')
+-- Fault injection against the real tooltip renderer and indexing worker.
+-- A completed Warrior quest provides the baseline for the deletion gate.
+local function drainIndex()
+ local passes=0
+ while ns.state.dbIndexRunning do
+  passes=passes+1
+  assert(passes<20,'index worker did not terminate')
+  for _,f in ipairs(frames) do
+   if f~=main and f.scripts.OnUpdate then f.scripts.OnUpdate(f,0.016) end
+  end
+ end
+end
+local function noDelete(context)
+ local lines=tooltip(9300)
+ assert(not lines:find('SAFE TO DELETE',1,true),context..' must suppress deletion advice')
+ return lines
+end
+assert(tooltip(9300):find('SAFE TO DELETE',1,true),'healthy baseline missing')
+local originalObjectives=C_QuestLog.GetQuestObjectives
+local badObjectives={
+ function() error('simulated objective failure') end,
+ function() return nil end,
+ function() return false end,
+ function() return {false} end,
+ function() return {[2]={type='item',text='Other item'}} end,
+}
+for _,bad in ipairs(badObjectives) do
+ C_QuestLog.GetQuestObjectives=bad
+ local lines=noDelete('objective read failure')
+ assert(lines:find('Quest log unavailable',1,true),'objective failure status missing')
+ assert(tooltip(9102):find('NEEDED',1,true),'verified active use lost during objective failure')
+end
+C_QuestLog.GetQuestObjectives=nil
+noDelete('missing objective accessor')
+C_QuestLog.GetQuestObjectives=originalObjectives
+assert(tooltip(9300):find('SAFE TO DELETE',1,true),'valid empty objectives did not recover')
+local fields={'objectives','requiredSourceItems','sourceItemId','startedBy','extraObjectives'}
+local function rebuildIndex()
+ ns.state.dbIndexReady=false
+ ns.api.BuildQuestItemIndex()
+ drainIndex()
+end
+for _,field in ipairs(fields) do
+ local original=QuestDB[field]
+ QuestDB[field]=function(id)
+  if id==700 then error('simulated relation lookup failure') end
+  return original(id)
+ end
+ rebuildIndex()
+ assert(not ns.state.dbIndexReady and ns.state.dbIndexFailed,'failed index lookup must not establish readiness')
+ local lines=noDelete('failed index lookup')
+ assert(lines:find('Quest data incomplete',1,true),'incomplete index status missing')
+ assert(tooltip(9102):find('NEEDED',1,true),'verified use lost during incomplete indexing')
+ QuestDB[field]=original
+ ns.api.BuildQuestItemIndex()
+ drainIndex()
+ assert(ns.state.dbIndexReady and not ns.state.dbIndexFailed,'index did not recover after provider restoration')
+ assert(tooltip(9300):find('SAFE TO DELETE',1,true),'valid index did not restore deletion guidance')
+end
+local originalAccessor=QuestDB.startedBy
+QuestDB.startedBy=nil
+rebuildIndex()
+assert(not ns.state.dbIndexReady and ns.state.dbIndexFailed,'missing relation accessor must not establish readiness')
+noDelete('missing index accessor')
+QuestDB.startedBy=originalAccessor
+ns.api.BuildQuestItemIndex()
+drainIndex()
+assert(ns.state.dbIndexReady and not ns.state.dbIndexFailed,'missing accessor recovery failed')
+local originalIds=QuestDB.GetAllIds
+for _,bad in ipairs({function() return {} end,function() return {[1]=701,[3]=700} end,
+    function() return {701,false} end,function() error('simulated ID failure') end}) do
+ QuestDB.GetAllIds=bad
+ rebuildIndex()
+ assert(not ns.state.dbIndexReady and ns.state.dbIndexFailed,'invalid quest ID list must not establish readiness')
+ noDelete('invalid quest ID list')
+end
+QuestDB.GetAllIds=originalIds
+ns.api.BuildQuestItemIndex()
+drainIndex()
+assert(ns.state.dbIndexReady and not ns.state.dbIndexFailed,'ID-list recovery failed')
+assert(tooltip(9300):find('SAFE TO DELETE',1,true),'healthy guidance did not recover')
+print('PASS: objective and index fault injection, conservative advice, and recovery')
+-- Active item objectives may be the only evidence of a custom quest use.
+local originalName, originalInfo = C_Item.GetItemName, GetItemInfo
+local liveText = "Class quest item: 0/1"
+local liveType = "item"
+C_QuestLog.GetQuestObjectives = function(id)
+ if id == 6134 then return {{type=liveType,text=liveText,numFulfilled=0,numRequired=1}} end
+ return {}
+end
+assert(tooltip(9300):find('NEEDED',1,true),'resolved fallback did not identify active item use')
+C_Item.GetItemName = function(id) if id ~= 9300 then return originalName(id) end end
+GetItemInfo = function(id) if id ~= 9300 then return originalInfo(id) end end
+local missingName = noDelete('unresolved item name')
+assert(missingName:find('Active item objectives incomplete',1,true),'missing name warning absent')
+assert(not missingName:find('No remaining known quest uses',1,true),'uncertain name falsely ruled out active use')
+assert(tooltip(9102):find('NEEDED',1,true),'unrelated verified use lost')
+-- The synthetic display label must not be treated as an objective name.
+liveText = 'Item 9300: 0/1'
+assert(not noDelete('placeholder item name'):find('NEEDED',1,true),'placeholder matched a live objective')
+-- Uncached names alone do not disable deletion when only non-item objectives exist.
+liveType = 'monster'
+assert(tooltip(9300):find('SAFE TO DELETE',1,true),'non-item objective unnecessarily blocked deletion')
+C_Item.GetItemName, GetItemInfo = originalName, originalInfo
+liveType = 'item'
+for _,badText in ipairs({false, '', '   ', 123}) do
+ liveText = badText
+ local lines = noDelete('unreadable item objective text')
+ assert(lines:find('Active item objectives incomplete',1,true),'unreadable objective warning absent')
+ assert(not lines:find('No remaining known quest uses',1,true),'unreadable text falsely ruled out active use')
+end
+liveText = nil
+noDelete('missing item objective text')
+liveText = "Class quest item: 0/1"
+assert(tooltip(9300):find('NEEDED',1,true),'resolved objective did not recover active use')
+liveText = "Unrelated item: 0/1"
+assert(tooltip(9300):find('SAFE TO DELETE',1,true),'readable unrelated objective did not restore guidance')
+C_QuestLog.GetQuestObjectives = originalObjectives
+assert(tooltip(9300):find('SAFE TO DELETE',1,true),'empty objectives did not restore guidance')
+print('PASS: active objective name reliability, conservative advice, and recovery')
 print('CHARACTER ELIGIBILITY + PROVIDED-ITEM TESTS PASSED')

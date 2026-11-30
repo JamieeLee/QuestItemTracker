@@ -29,7 +29,7 @@ QITF requires the standalone **[QuestieDB](https://www.curseforge.com/wow/addons
 | **REVIEW** | A quest/event reference exists, but the item requirement is unconfirmed. |
 | **QUEST REWARD** | The item is associated with a quest reward; that alone does not mean it must be kept. |
 
-**SAFE TO DELETE is limited to known quest uses.** It does not guarantee that an item has no crafting, trading, collection, or server-specific purpose. If the quest index is still building or the quest log cannot be read reliably, QITF withholds deletion advice.
+**SAFE TO DELETE is limited to known quest uses.** It does not guarantee that an item has no crafting, trading, collection, or server-specific purpose. If the quest index is incomplete, the quest log cannot be read reliably, or active item objectives cannot be compared with a resolved item name, QITF withholds deletion advice.
 
 **Have/Need quantities** are displayed only when a valid live quest objective provides the required amount. QuestieDB item associations identify *which* quests use an item; they do not establish a numerical requirement by themselves.
 
@@ -91,7 +91,8 @@ The settings light reports **QuestieDB** readiness (green/red). Hover for depend
 - QITF depends on the coverage and accuracy of the installed QuestieDB and the APIs exposed by your Forever client. Server-specific quests or unusual item uses may not be fully represented.
 - A personal bank is scanned while open. Its last verified snapshot may be shown as **cached** after closing, reloading, or relogging; cached counts can become stale. Remote and account-wide storage are not included.
 - If bag or quest data is temporarily incomplete, QITF displays reduced or unavailable information rather than inventing exact values.
-- Older completed quests imported from the client may not have recoverable completion dates.
+- Older completed quests imported from the client may not have recoverable completion dates. Legacy account-wide history from older versions is assigned once to the first character that logs in after upgrading.
+- QITF is tested with the stock Forever UI and EllesmereUI. Other custom interfaces may behave differently; please report compatibility issues with the UI name, addon versions, and reproduction steps.
 - Known locations and closest-location hints are informational; missing or incomparable coordinates are not guessed.
 
 ## Project links

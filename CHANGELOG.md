@@ -2,6 +2,45 @@
 
 Release history for **Quest Item Tracker Forever (QIT)**, newest first.
 
+## [0.8.3] - 2026-11-29
+
+### Improvements
+- Strengthened item-retention safeguards. **SAFE TO DELETE** is withheld whenever the quest index, current quest log, or item objective information is incomplete. Confirmed quest uses remain visible.
+- Updated installation guidance, settings documentation, and command help to reflect current inventory display options, automatic character eligibility filtering, and quest-history synchronization.
+
+### Bug Fixes
+- Prevented premature deletion advice when an item name has not loaded or an active item objective has missing or unreadable text.
+- Prevented incomplete QuestieDB relationship reads from being treated as a complete item index.
+
+### Compatibility
+- Improved tooltip initialization and recovery after partial callback registration failures, avoiding duplicate callbacks while retaining supported stock and custom UI tooltip paths.
+- Strengthened Lua compatibility and release package validation.
+
+## [0.8.3-beta.3] - 2026-11-29
+
+### Improvements
+- Withhold **SAFE TO DELETE** when item names or active item objective text are unavailable, while preserving verified quest requirements.
+- Retain safeguards against incomplete quest-log data and QuestieDB indexing failures.
+- Update documentation and command help to reflect current inventory options and automatic character eligibility filtering.
+
+### Compatibility
+- Allow partially registered tooltip hooks to recover without duplicate callbacks.
+- Strengthen Lua compatibility and release artwork validation.
+
+## [0.8.3-beta.2] - 2026-11-29
+
+### Improvements
+- Withhold **SAFE TO DELETE** when active quest objectives cannot be read or the QuestieDB item index is incomplete. Verified quest uses remain visible.
+- Update the bundled documentation and command help to reflect current inventory options and automatic character eligibility filtering.
+
+### Compatibility
+- Improve tooltip initialization safeguards to prevent duplicate callbacks after partial hook registration failures.
+
+## [0.8.3-beta.1] - 2026-11-28
+
+- **Maintenance:** Clarify required character initialization, remove a redundant history assignment, and document automatic faction, race, and class filtering and the manual import command.
+- **Tooltip compatibility:** Make auxiliary tooltip hook registration idempotent across failed initialization attempts while retaining all existing item and spell hook paths.
+
 ## [0.8.2] - 2026-11-28
 
 - **Character-appropriate quests:** Automatically exclude future quests that explicitly require the opposing faction, another race, or another class. Keep unrestricted quests and quests already accepted by your character visible. Unavailable restriction data does not hide potentially valid quest uses.

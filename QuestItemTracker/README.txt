@@ -26,13 +26,15 @@ QUEST ITEMS AND RECOMMENDATIONS
   required source items, and items used by quest-related spells.
 - Uncertain event associations are marked REVIEW. Select quest rewards
   show their origin without being treated as required items.
-- Automatically excludes quests explicitly restricted to the opposing
-  faction. Neutral quests and quests already accepted remain visible.
+- Automatically excludes future quests explicitly restricted to another
+  faction, race, or class. Unrestricted quests and quests already accepted
+  remain visible. Missing restriction data does not hide quests.
 - NEEDED means a current quest uses the item; KEEP means a known future
   or repeatable quest can use it.
 - SAFE TO DELETE only applies when all known quests requiring the item
   are complete, the QuestieDB item index is ready, and the current quest
-  log is readable. It is NOT a guarantee of no other item uses.
+  log is readable, including the names needed to check active item
+  objectives. It is NOT a guarantee of no other item uses.
 - QuestieDB relationships do not specify a reliable required quantity
   by themselves. Have/Need appears only for verified live objectives.
 - Quest history and bank snapshots are saved separately for each character.
@@ -86,7 +88,7 @@ are required for normal use.
 Defaults:
   Show IDs                 OFF
   Show quest levels        ON
-  Show bag and bank counts ON
+  Inventory display        Bags + Bank (Bags only, Hide counts)
   Show turn-in locations   ON
   Show coordinates         OFF
 
@@ -102,13 +104,18 @@ addons' text or change their saved settings.
 
 One green/red indicator reports required QuestieDB readiness; hover it
 for diagnostics and optional TomTom status. TomTom is never required
-for normal tooltip information. Faction filtering is automatic.
+for normal tooltip information. Faction, race, and class filtering is automatic.
 
 LIMITATIONS
 QITF never sells, deletes, or moves items. SAFE TO DELETE refers only
 to known quest uses; crafting, collection, trading, custom server data,
 and other non-quest uses may not be covered. If uncertain, keep the item.
 Imported completed-quest history may lack original completion dates.
+Legacy account-wide history from older versions is assigned once to the
+first character that logs in after upgrading.
+QITF is tested with the stock Forever UI and EllesmereUI. Other custom
+interfaces may behave differently; report compatibility issues with UI
+name, addon versions, and reproduction steps.
 
 PROJECT / RELEASE HISTORY
 https://github.com/JamieeLee/QuestItemTracker

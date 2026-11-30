@@ -228,7 +228,7 @@ SlashCmdList.QUESTITEMTRACKER = function(message)
     elseif cmd == "options" or cmd == "settings" or cmd == "config" or cmd == "" then
         ToggleOptionsPanel()
     else
-        Print("Commands: /qit options | quests | completed [word] | history [word] | scan | items | pin | db")
+        Print("Commands: /qit options | quests | completed [word] | history [word] | scan | items | import | pin | db")
     end
 end
 

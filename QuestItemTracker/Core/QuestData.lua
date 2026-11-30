@@ -68,9 +68,25 @@ end
 -- Only item-bearing quest data is indexed; generic item relations and rewards
 -- aren't evidence that an item is required.
 local function VisitQuestItemRelations(questID, add)
+    local reliable = true
+    local function ReadRelationField(field)
+        -- A successful nil is a legitimate absent field. A missing accessor
+        -- or an exception cannot establish that a quest has no item uses.
+        local fn = QuestDB and QuestDB[field]
+        if type(fn) ~= "function" then
+            reliable = false
+            return nil
+        end
+        local ok, value = pcall(fn, questID)
+        if not ok then
+            reliable = false
+            return nil
+        end
+        return value
+    end
     -- QuestieDB item objectives are {itemID, text, iconID}, NOT quantities.
     -- Reliable quest quantities come from the live quest-log objective API.
-    local objectives = SafeCall(QuestDB and QuestDB.objectives, questID)
+    local objectives = ReadRelationField("objectives")
     if type(objectives) == "table" then
         local items = objectives[3]
         if type(items) == "table" then
@@ -91,16 +107,16 @@ local function VisitQuestItemRelations(questID, add)
         end
     end
 
-    local required = SafeCall(QuestDB and QuestDB.requiredSourceItems, questID)
+    local required = ReadRelationField("requiredSourceItems")
     if type(required) == "table" then
         for _, itemID in ipairs(required) do
             add(itemID, questID, "database source item")
         end
     end
-    add(SafeCall(QuestDB and QuestDB.sourceItemId, questID),
+    add(ReadRelationField("sourceItemId"),
         questID, "database provided item")
 
-    local starters = SafeCall(QuestDB and QuestDB.startedBy, questID)
+    local starters = ReadRelationField("startedBy")
     local starterItems = type(starters) == "table" and starters[3] or nil
     if type(starterItems) == "table" then
         for _, itemID in ipairs(starterItems) do
@@ -110,7 +126,7 @@ local function VisitQuestItemRelations(questID, add)
 
     -- Extra-objective references describe event links, not confirmed item
     -- requirements. Surface cautiously; do not claim NEEDED or SAFE.
-    local extras = SafeCall(QuestDB and QuestDB.extraObjectives, questID)
+    local extras = ReadRelationField("extraObjectives")
     if type(extras) == "table" then
         for _, row in ipairs(extras) do
             local refs = type(row) == "table" and row[5] or nil
@@ -123,6 +139,7 @@ local function VisitQuestItemRelations(questID, add)
             end
         end
     end
+    return reliable
 end
 
 local function BuildQuestItemIndex()
@@ -135,12 +152,37 @@ local function BuildQuestItemIndex()
 
     local ids = SafeCall(QuestDB.GetAllIds)
     if type(ids) ~= "table" then
+        S.dbIndexFailed = true
         Print("QuestieDB could not provide quest IDs; keeping live quest detection enabled.")
         return
+    end
+    -- The provider returns a dense list of quest IDs. Missing entries must
+    -- not silently become proof that the reverse index is complete.
+    local idCount = 0
+    for key, value in pairs(ids) do
+        local id = tonumber(value)
+        if type(key) ~= "number" or key < 1 or key ~= math.floor(key)
+            or not id or id <= 0 or id > 1000000000 or id ~= math.floor(id) then
+            S.dbIndexFailed = true
+            return
+        end
+        idCount = idCount + 1
+    end
+    if idCount == 0 or idCount ~= #ids then
+        S.dbIndexFailed = true
+        return
+    end
+
+    for i = 1, idCount do
+        if ids[i] == nil then
+            S.dbIndexFailed = true
+            return
+        end
     end
 
     S.dbIndexRunning = true
     S.dbIndexReady = false
+    S.dbIndexFailed = false
     S.dbIndexProcessed = 0
     S.dbIndexTotal = #ids
     S.itemQuestIndex = {}
@@ -152,8 +194,11 @@ local function BuildQuestItemIndex()
         local budget = 40
         while budget > 0 and cursor <= #ids do
             local questID = tonumber(ids[cursor])
-            if questID then
-                VisitQuestItemRelations(questID, IndexQuestItem)
+            local ok, reliable = pcall(VisitQuestItemRelations, questID, IndexQuestItem)
+            if not ok or not reliable then
+                -- Keep verified relationships and continue collecting useful
+                -- data, but never authorize deletion from an incomplete index.
+                S.dbIndexFailed = true
             end
             cursor = cursor + 1
             S.dbIndexProcessed = S.dbIndexProcessed + 1
@@ -164,8 +209,9 @@ local function BuildQuestItemIndex()
             self:SetScript("OnUpdate", nil)
             self:Hide()
             S.dbIndexRunning = false
-            S.dbIndexReady = true
-            -- Index is ready; no player action or chat notification is needed.
+            S.dbIndexReady = not S.dbIndexFailed
+            -- No chat spam on normal completion; incomplete data is reported
+            -- in item tooltips until the next successful index build.
         end
     end)
 end

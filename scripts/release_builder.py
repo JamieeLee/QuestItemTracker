@@ -104,18 +104,25 @@ def create_package(root: Path, output: Path, version: str):
             raise ValueError(f"Missing or invalid .toc Lua module: {relative}")
         module_paths.append(path)
     lua_source = "\n".join(path.read_text(encoding="utf-8") for path in module_paths)
-    if "QIT_BADGE_TEXTURE" in lua_source:
-        for name, size in (("QITForeverBadge.tga", 32), ("QITIcon.tga", 64),
-                           ("StatusCircle.tga", 32)):
-            art = addon_dir / "Media" / name
-            if not art.is_file():
-                raise ValueError(f"Required UI artwork missing: {art.relative_to(root)}")
-            data = art.read_bytes()
-            if len(data) < 18 + size * size * 4 or data[:3] != bytes([0, 0, 2]) or data[16] != 32 or (
-                int.from_bytes(data[12:14], "little") != size
-                or int.from_bytes(data[14:16], "little") != size
-            ):
-                raise ValueError(f"Invalid {size}x{size} BGRA UI artwork: {art.relative_to(root)}")
+    # Validate independent artwork references, including the TOC icon.
+    # Removing one UI component must not disable checks for the others.
+    artwork = (
+        ("QITForeverBadge.tga", 32, "QIT_BADGE_TEXTURE" in lua_source or "QITForeverBadge" in lua_source),
+        ("QITIcon.tga", 64, "QITIcon" in "\n".join(toc_lines) or "QITIcon" in lua_source),
+        ("StatusCircle.tga", 32, "QIT_STATUS_TEXTURE" in lua_source or "StatusCircle" in lua_source),
+    )
+    for name, size, required in artwork:
+        if not required:
+            continue
+        art = addon_dir / "Media" / name
+        if not art.is_file():
+            raise ValueError(f"Required UI artwork missing: {art.relative_to(root)}")
+        data = art.read_bytes()
+        if len(data) < 18 + size * size * 4 or data[:3] != bytes([0, 0, 2]) or data[16] != 32 or (
+            int.from_bytes(data[12:14], "little") != size
+            or int.from_bytes(data[14:16], "little") != size
+        ):
+            raise ValueError(f"Invalid {size}x{size} BGRA UI artwork: {art.relative_to(root)}")
 
     license_file = root / "LICENSE"
     if not license_file.is_file():

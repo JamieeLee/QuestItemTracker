@@ -11,12 +11,17 @@ local function GetItemIDFromLink(link)
     return id and tonumber(id) or nil
 end
 
+-- The display fallback is not a resolved name and must never be used
+-- as evidence that an active item objective does not match.
 local function GetItemName(itemID, tooltipName)
-    if type(tooltipName) == "string" and tooltipName ~= "" then return tooltipName end
+    if type(tooltipName) == "string" and string.find(tooltipName, "%S") then
+        return tooltipName, true
+    end
     local name = SafeCall(C_Item and C_Item.GetItemName, itemID)
-    if type(name) == "string" and name ~= "" then return name end
+    if type(name) == "string" and string.find(name, "%S") then return name, true end
     name = SafeCall(GetItemInfo, itemID)
-    return name or ("Item " .. tostring(itemID))
+    if type(name) == "string" and string.find(name, "%S") then return name, true end
+    return "Item " .. tostring(itemID), false
 end
 
 local function IsBankOpen()

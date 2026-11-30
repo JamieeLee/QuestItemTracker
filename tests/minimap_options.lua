@@ -66,6 +66,9 @@ _G.LibQuestieDB={
   end},
 }
 _G.QuestDB={
+  sourceItemId=function() return nil end,
+  startedBy=function() return nil end,
+  extraObjectives=function() return nil end,
   GetAllIds=function() return {821,822,823,700,701,901,902,1001,1002,1003,1004,1005} end,
   name=function(id)
     return ({[700]="Grey Forager",[701]="Grey Farmer",[901]="Repeatable Hunt",

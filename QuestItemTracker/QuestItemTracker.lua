@@ -4,7 +4,6 @@ assert(type(NS) == "table", "QIT requires WoW's addon namespace")
 local S = assert(NS.state, "QIT Core/History.lua must load first")
 local api = assert(NS.api)
 local AttachSavedVariables = assert(api.AttachSavedVariables, "QIT load order: AttachSavedVariables")
-local SafeCall = assert(api.SafeCall, "QIT load order: SafeCall")
 local InitializeCharacterData = assert(api.InitializeCharacterData, "QIT load order: InitializeCharacterData")
 local SyncQuestHistory = assert(api.SyncQuestHistory, "QIT load order: SyncQuestHistory")
 local QuestieDBReady = assert(api.QuestieDBReady, "QIT load order: QuestieDBReady")
@@ -56,6 +55,7 @@ local function QueueBankScan(bankOpening)
 end
 
 -- A broken optional subsystem must not hide the minimap button on login.
+-- Character initialization is required: do not proceed with unscoped history.
 local function ProtectedStartupCall(label, fn, ...)
     local ok, err = pcall(fn, ...)
     if not ok and DEFAULT_CHAT_FRAME and type(DEFAULT_CHAT_FRAME.AddMessage) == "function" then
