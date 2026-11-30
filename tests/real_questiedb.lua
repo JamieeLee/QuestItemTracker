@@ -361,19 +361,24 @@ assert(loadfile("../QuestItemTracker/Core/Settings.lua"))("QuestItemTracker",ns)
 local visible=ns.api.QuestMatchesPlayerEligibility
 local _, _, raceID=UnitRace("player")
 local _, classFile=UnitClass("player")
-local coveredClasses,coveredRaces={},{}
+local coveredClassBits={}
 for _,profile in pairs(personas) do
-    coveredClasses[profile.classFile]=true
-    coveredRaces[profile.raceId]=true
+    coveredClassBits[2^(profile.classId-1)]=true
 end
-for class in pairs(lib.Enum.classKeys) do
-    -- Only named class keys are relevant to the supported character classes.
-    if type(class)=="string" and class:match("^[A-Z]+$") then
-        assert(coveredClasses[class],"missing real-data class persona: "..class)
+for class,mask in pairs(lib.Enum.classKeys) do
+    -- Ignore NONE and aggregate masks; every individual class bit needs a persona.
+    if type(mask)=="number" and mask>0 then
+        local bit=1
+        while bit<mask do bit=bit*2 end
+        if bit==mask then
+            assert(coveredClassBits[mask],"missing real-data class persona: "..class)
+        end
     end
 end
 local raceMask=lib.Enum.raceMaskById[raceID]
-local classMask=lib.Enum.classKeys[classFile]
+-- WoW uses DEATHKNIGHT; QuestieDB spells its enum DEATH_KNIGHT.
+local classMask=lib.Enum.classKeys[classFile=="DEATHKNIGHT" and "DEATH_KNIGHT" or classFile]
+assert(classMask==2^(persona.classId-1),"real class enum disagrees with character class ID")
 assert(type(raceMask)=="number" and type(classMask)=="number",
     "QuestieDB did not expose the current player's exact race/class masks")
 -- Independent bit test for a single power-of-two mask (including >32-bit races).
