@@ -91,7 +91,8 @@ The settings light reports **QuestieDB** readiness (green/red). Hover for depend
 - QITF depends on the coverage and accuracy of the installed QuestieDB and the APIs exposed by your Forever client. Server-specific quests or unusual item uses may not be fully represented.
 - A personal bank is scanned while open. Its last verified snapshot may be shown as **cached** after closing, reloading, or relogging; cached counts can become stale. Remote and account-wide storage are not included.
 - If bag or quest data is temporarily incomplete, QITF displays reduced or unavailable information rather than inventing exact values.
-- Older completed quests imported from the client may not have recoverable completion dates.
+- Older completed quests imported from the client may not have recoverable completion dates. Legacy account-wide history from older versions is assigned once to the first character that logs in after upgrading.
+- QITF is tested with the stock Forever UI and EllesmereUI. Other custom interfaces may behave differently; please report compatibility issues with the UI name, addon versions, and reproduction steps.
 - Known locations and closest-location hints are informational; missing or incomparable coordinates are not guessed.
 
 ## Project links

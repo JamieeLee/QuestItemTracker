@@ -2,6 +2,20 @@
 
 Release history for **Quest Item Tracker Forever (QIT)**, newest first.
 
+## [0.8.3] - 2026-11-29
+
+### Improvements
+- Strengthened item-retention safeguards. **SAFE TO DELETE** is withheld whenever the quest index, current quest log, or item objective information is incomplete. Confirmed quest uses remain visible.
+- Updated installation guidance, settings documentation, and command help to reflect current inventory display options, automatic character eligibility filtering, and quest-history synchronization.
+
+### Bug Fixes
+- Prevented premature deletion advice when an item name has not loaded or an active item objective has missing or unreadable text.
+- Prevented incomplete QuestieDB relationship reads from being treated as a complete item index.
+
+### Compatibility
+- Improved tooltip initialization and recovery after partial callback registration failures, avoiding duplicate callbacks while retaining supported stock and custom UI tooltip paths.
+- Strengthened Lua compatibility and release package validation.
+
 ## [0.8.3-beta.3] - 2026-11-29
 
 ### Improvements

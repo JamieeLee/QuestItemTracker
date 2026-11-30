@@ -111,6 +111,11 @@ QITF never sells, deletes, or moves items. SAFE TO DELETE refers only
 to known quest uses; crafting, collection, trading, custom server data,
 and other non-quest uses may not be covered. If uncertain, keep the item.
 Imported completed-quest history may lack original completion dates.
+Legacy account-wide history from older versions is assigned once to the
+first character that logs in after upgrading.
+QITF is tested with the stock Forever UI and EllesmereUI. Other custom
+interfaces may behave differently; report compatibility issues with UI
+name, addon versions, and reproduction steps.
 
 PROJECT / RELEASE HISTORY
 https://github.com/JamieeLee/QuestItemTracker
