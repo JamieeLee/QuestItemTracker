@@ -248,4 +248,86 @@ assert(event:find('Event reference',1,true) and event:find('REVIEW',1,true) and 
 assert(tooltip(9106)=='','reward-only item should not be decorated')
 local repeatable=tooltip(9107)
 assert(repeatable:find('KEEP',1,true) and not repeatable:find('SAFE TO DELETE',1,true),'QuestieDB repeatable flag was ignored')
+-- Fault injection against the real tooltip renderer and indexing worker.
+-- A completed Warrior quest provides the baseline for the deletion gate.
+local function drainIndex()
+ local passes=0
+ while ns.state.dbIndexRunning do
+  passes=passes+1
+  assert(passes<20,'index worker did not terminate')
+  for _,f in ipairs(frames) do
+   if f~=main and f.scripts.OnUpdate then f.scripts.OnUpdate(f,0.016) end
+  end
+ end
+end
+local function noDelete(context)
+ local lines=tooltip(9300)
+ assert(not lines:find('SAFE TO DELETE',1,true),context..' must suppress deletion advice')
+ return lines
+end
+assert(tooltip(9300):find('SAFE TO DELETE',1,true),'healthy baseline missing')
+local originalObjectives=C_QuestLog.GetQuestObjectives
+local badObjectives={
+ function() error('simulated objective failure') end,
+ function() return nil end,
+ function() return false end,
+ function() return {false} end,
+ function() return {[2]={type='item',text='Other item'}} end,
+}
+for _,bad in ipairs(badObjectives) do
+ C_QuestLog.GetQuestObjectives=bad
+ local lines=noDelete('objective read failure')
+ assert(lines:find('Quest log unavailable',1,true),'objective failure status missing')
+ assert(tooltip(9102):find('NEEDED',1,true),'verified active use lost during objective failure')
+end
+C_QuestLog.GetQuestObjectives=nil
+noDelete('missing objective accessor')
+C_QuestLog.GetQuestObjectives=originalObjectives
+assert(tooltip(9300):find('SAFE TO DELETE',1,true),'valid empty objectives did not recover')
+local fields={'objectives','requiredSourceItems','sourceItemId','startedBy','extraObjectives'}
+local function rebuildIndex()
+ ns.state.dbIndexReady=false
+ ns.api.BuildQuestItemIndex()
+ drainIndex()
+end
+for _,field in ipairs(fields) do
+ local original=QuestDB[field]
+ QuestDB[field]=function(id)
+  if id==700 then error('simulated relation lookup failure') end
+  return original(id)
+ end
+ rebuildIndex()
+ assert(not ns.state.dbIndexReady and ns.state.dbIndexFailed,'failed index lookup must not establish readiness')
+ local lines=noDelete('failed index lookup')
+ assert(lines:find('Quest data incomplete',1,true),'incomplete index status missing')
+ assert(tooltip(9102):find('NEEDED',1,true),'verified use lost during incomplete indexing')
+ QuestDB[field]=original
+ ns.api.BuildQuestItemIndex()
+ drainIndex()
+ assert(ns.state.dbIndexReady and not ns.state.dbIndexFailed,'index did not recover after provider restoration')
+ assert(tooltip(9300):find('SAFE TO DELETE',1,true),'valid index did not restore deletion guidance')
+end
+local originalAccessor=QuestDB.startedBy
+QuestDB.startedBy=nil
+rebuildIndex()
+assert(not ns.state.dbIndexReady and ns.state.dbIndexFailed,'missing relation accessor must not establish readiness')
+noDelete('missing index accessor')
+QuestDB.startedBy=originalAccessor
+ns.api.BuildQuestItemIndex()
+drainIndex()
+assert(ns.state.dbIndexReady and not ns.state.dbIndexFailed,'missing accessor recovery failed')
+local originalIds=QuestDB.GetAllIds
+for _,bad in ipairs({function() return {} end,function() return {[1]=701,[3]=700} end,
+    function() return {701,false} end,function() error('simulated ID failure') end}) do
+ QuestDB.GetAllIds=bad
+ rebuildIndex()
+ assert(not ns.state.dbIndexReady and ns.state.dbIndexFailed,'invalid quest ID list must not establish readiness')
+ noDelete('invalid quest ID list')
+end
+QuestDB.GetAllIds=originalIds
+ns.api.BuildQuestItemIndex()
+drainIndex()
+assert(ns.state.dbIndexReady and not ns.state.dbIndexFailed,'ID-list recovery failed')
+assert(tooltip(9300):find('SAFE TO DELETE',1,true),'healthy guidance did not recover')
+print('PASS: objective and index fault injection, conservative advice, and recovery')
 print('CHARACTER ELIGIBILITY + PROVIDED-ITEM TESTS PASSED')

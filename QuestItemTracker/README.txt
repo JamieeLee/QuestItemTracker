@@ -87,7 +87,7 @@ are required for normal use.
 Defaults:
   Show IDs                 OFF
   Show quest levels        ON
-  Show bag and bank counts ON
+  Inventory display        Bags + Bank (Bags only, Hide counts)
   Show turn-in locations   ON
   Show coordinates         OFF
 

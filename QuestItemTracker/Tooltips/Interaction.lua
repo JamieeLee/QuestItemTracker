@@ -245,7 +245,6 @@ end
 
 api.ClearTurnInHover = ClearTurnInHover
 api.UpdateTurnInHover = UpdateTurnInHover
-api.ReleasePinnedItem = ReleasePinnedItem
 api.PinCurrentItem = PinCurrentItem
 api.PinDiagnostics = PinDiagnostics
 api.StartPinController = StartPinController

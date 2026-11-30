@@ -178,12 +178,26 @@ local function GetActiveQuestMap()
                     objectives = {},
                 }
                 local objectives = SafeCall(C_QuestLog.GetQuestObjectives, id)
-                if type(objectives) == "table" then
+                -- An empty list is valid; an unreadable or malformed list
+                -- is not evidence that an active quest needs no items.
+                if type(objectives) ~= "table" then
+                    reliable = false
+                else
+                    local objectiveCount = 0
+                    for key, objective in pairs(objectives) do
+                        if type(key) ~= "number" or key < 1 or key ~= math.floor(key)
+                            or type(objective) ~= "table" then
+                            reliable = false
+                        else
+                            objectiveCount = objectiveCount + 1
+                        end
+                    end
                     for _, objective in ipairs(objectives) do
                         if type(objective) == "table" then
                             entry.objectives[#entry.objectives + 1] = objective
                         end
                     end
+                    if objectiveCount ~= #entry.objectives then reliable = false end
                 end
                 result[id] = entry
             end

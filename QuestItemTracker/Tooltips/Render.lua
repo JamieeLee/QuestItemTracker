@@ -430,7 +430,9 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
         for _, row in ipairs(CompactQuestRows(lowLevelQuests)) do ShowQuestRow(row, "lowLevel") end
     end
 
-    if partial then
+    if partial and S.dbIndexFailed and not S.dbIndexRunning then
+        AddCapturedLine("Quest data incomplete; item advice limited.", 0.7, 0.8, 1, true)
+    elseif partial then
         AddCapturedLine("Checking remaining quests...", 0.7, 0.8, 1, true)
     elseif questLogReliable == false then
         AddCapturedLine("Quest log unavailable; item advice limited.", 0.7, 0.8, 1, true)

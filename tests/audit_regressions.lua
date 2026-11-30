@@ -42,6 +42,10 @@ SlashCmdList={}
 LibQuestieDB={RequireContract=function() return true end,
     Enum={factionRaceMasks={Alliance=2,Horde=1}}}
 QuestDB={
+  requiredSourceItems=function() return nil end,
+  sourceItemId=function() return nil end,
+  startedBy=function() return nil end,
+  extraObjectives=function() return nil end,
     GetAllIds=function() return {1001,1003} end,
     objectives=function(id) if id==1001 then return {[3]={{777,'',132111}}} end;return {} end,
     name=function(id) return qnames[id] end,

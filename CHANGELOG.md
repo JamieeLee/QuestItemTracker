@@ -2,6 +2,15 @@
 
 Release history for **Quest Item Tracker Forever (QIT)**, newest first.
 
+## [0.8.3-beta.2] - 2026-11-29
+
+### Improvements
+- Withhold **SAFE TO DELETE** when active quest objectives cannot be read or the QuestieDB item index is incomplete. Verified quest uses remain visible.
+- Update the bundled documentation and command help to reflect current inventory options and automatic character eligibility filtering.
+
+### Compatibility
+- Improve tooltip initialization safeguards to prevent duplicate callbacks after partial hook registration failures.
+
 ## [0.8.3-beta.1] - 2026-11-28
 
 - **Maintenance:** Clarify required character initialization, remove a redundant history assignment, and document automatic faction, race, and class filtering and the manual import command.

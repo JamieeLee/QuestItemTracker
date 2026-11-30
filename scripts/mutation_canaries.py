@@ -125,6 +125,22 @@ CASES = [
         "unreadable quest log must suppress SAFE TO DELETE",
     ),
     Canary(
+        "unreadable objectives claimed reliable",
+        "QuestItemTracker/Core/History.lua",
+        'if type(objectives) ~= "table" then\n                    reliable = false',
+        'if type(objectives) ~= "table" then\n                    reliable = true',
+        "tests/faction_and_source_items.lua",
+        "objective read failure must suppress deletion advice",
+    ),
+    Canary(
+        "failed relation lookup claimed complete",
+        "QuestItemTracker/Core/QuestData.lua",
+        "S.dbIndexReady = not S.dbIndexFailed",
+        "S.dbIndexReady = true",
+        "tests/faction_and_source_items.lua",
+        "failed index lookup must not establish readiness",
+    ),
+    Canary(
         "failed bank read silently treated as empty slot",
         "QuestItemTracker/Core/Inventory.lua",
         "local ok, rawID = pcall(C_Container.GetContainerItemID, bag, slot)\n            if not ok then return false end",
