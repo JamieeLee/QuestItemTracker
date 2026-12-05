@@ -79,7 +79,7 @@ class ReleaseBuilderTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             package = rb.create_package(self.root, Path(folder), "0.7-beta.1")
             self.assertEqual(package.name, "QITForeverV0.7-beta.1.zip")
-        self.assertEqual(rb.make_curseforge_metadata("0.7-beta.1", "- Test")["releaseType"], "beta")
+        self.assertEqual(rb.make_curseforge_metadata("0.7-beta.1", rb.current_public_notes(self.root, "0.7-beta.1"))["releaseType"], "beta")
         rb.check_tag("0.7-beta.1", "v0.7-beta.1")
 
     def test_tag_mismatch_fails(self):
@@ -206,7 +206,7 @@ class ReleaseBuilderTests(unittest.TestCase):
             rb.create_package(self.root, self.root, "0.2")
 
     def test_curseforge_dependency_relation(self):
-        metadata = rb.make_curseforge_metadata("0.2", "- Update")
+        metadata = rb.make_curseforge_metadata("0.2", rb.current_public_notes(self.root, "0.2"))
         self.assertIn({"slug": "questiedb", "type": "requiredDependency"}, metadata["relations"]["projects"])
         self.assertEqual(metadata["releaseType"], "release")
         self.assertEqual(metadata["gameVersions"], [17053])  # Forever 1.60.1 only
@@ -216,7 +216,7 @@ class ReleaseBuilderTests(unittest.TestCase):
         import os
         from unittest.mock import patch
         with patch.dict(os.environ, {"CF_GAME_VERSION_IDS": "999999"}):
-            metadata = rb.make_curseforge_metadata("0.4", "- New release")
+            metadata = rb.make_curseforge_metadata("0.4", "# Quest Item Tracker Forever — v0.4\n\n- New release.\n")
         self.assertEqual(metadata["gameVersions"], [17053])
         self.assertEqual(metadata["displayName"], "QITF-v0.4 (WoW Forever)")
 
