@@ -21,6 +21,10 @@ class ReleaseBuilderTests(unittest.TestCase):
         (addon / "README.txt").write_text("Installation\n")
         (self.root / "LICENSE").write_text("GPL-3.0\n")
         (self.root / "CHANGELOG.md").write_text("# Changelog\n\n## [0.2] - 2026-11-11\n\n- Improved faction filtering.\n\n## [0.1] - 2026-11-11\n\n- Initial release.\n")
+        (self.root / "RELEASE_NOTES.md").write_text(
+            "# Quest Item Tracker Forever — v0.2\n\n### What's New\n"
+            "- Improved faction filtering.\n"
+        )
 
     def tearDown(self):
         self.temp.cleanup()
@@ -39,20 +43,25 @@ class ReleaseBuilderTests(unittest.TestCase):
             self.assertFalse(any(n.endswith(".zip") for n in names))
         self.assertTrue((out / "staging/QuestItemTracker/QuestItemTracker.toc").is_file())
 
-    def test_release_notes_always_contain_dependency(self):
+    def test_public_notes_are_short_and_separate_from_changelog(self):
         changes = rb.current_changes(self.root, "0.2")
-        body = rb.release_notes("0.2", changes)
-        self.assertIn("QuestieDB is REQUIRED", body)
-        self.assertIn("Full Questie is NOT required", body)
-        self.assertIn("QITForeverV0.2.zip", body)
+        public = rb.current_public_notes(self.root, "0.2")
+        body = rb.release_notes("0.2", public)
+        self.assertIn("Improved faction filtering.", body)
         self.assertNotIn("Initial release.", body)
-        self.assertIn("Quest Item Tracker Forever (QITF)", body)
-        self.assertIn("CurseForge should install QuestieDB automatically", body)
-        self.assertIn("**Manual ZIP:**", body)
-        self.assertIn("**CurseForge app:**", body)
-        self.assertNotIn("Assets section below", body)
-        self.assertNotIn("BigWigs", body)
-        self.assertNotIn("LibDBIcon", body)
+        self.assertNotIn("Installation and updates", body)
+        self.assertNotIn("QuestieDB is REQUIRED", body)
+        self.assertEqual(body, public)
+        self.assertEqual(rb.current_changes(self.root, "0.2"), changes)
+        self.assertEqual(rb.make_curseforge_metadata("0.2", public)["changelog"], body)
+
+    def test_stale_public_notes_are_rejected(self):
+        (self.root / "RELEASE_NOTES.md").write_text(
+            "# Quest Item Tracker Forever — v0.1\n\n- Outdated notes.\n"
+        )
+        with self.assertRaisesRegex(ValueError, "current addon version"):
+            rb.current_public_notes(self.root, "0.2")
+
 
     def test_beta_version_from_toc_and_test_zip(self):
         (self.root / "QuestItemTracker/QuestItemTracker.toc").write_text(
@@ -63,10 +72,14 @@ class ReleaseBuilderTests(unittest.TestCase):
         )
         self.assertEqual(rb.project_version(self.root), "0.7-beta.1")
         self.assertEqual(rb.current_changes(self.root, "0.7-beta.1"), "- Test turn-ins.")
+        (self.root / "RELEASE_NOTES.md").write_text(
+            "# Quest Item Tracker Forever — v0.7-beta.1\n\n- Test turn-ins.\n"
+        )
+        self.assertIn("Test turn-ins", rb.current_public_notes(self.root, "0.7-beta.1"))
         with tempfile.TemporaryDirectory() as folder:
             package = rb.create_package(self.root, Path(folder), "0.7-beta.1")
             self.assertEqual(package.name, "QITForeverV0.7-beta.1.zip")
-        self.assertEqual(rb.make_curseforge_metadata("0.7-beta.1", "- Test")["releaseType"], "beta")
+        self.assertEqual(rb.make_curseforge_metadata("0.7-beta.1", rb.current_public_notes(self.root, "0.7-beta.1"))["releaseType"], "beta")
         rb.check_tag("0.7-beta.1", "v0.7-beta.1")
 
     def test_tag_mismatch_fails(self):
@@ -193,7 +206,7 @@ class ReleaseBuilderTests(unittest.TestCase):
             rb.create_package(self.root, self.root, "0.2")
 
     def test_curseforge_dependency_relation(self):
-        metadata = rb.make_curseforge_metadata("0.2", "- Update")
+        metadata = rb.make_curseforge_metadata("0.2", rb.current_public_notes(self.root, "0.2"))
         self.assertIn({"slug": "questiedb", "type": "requiredDependency"}, metadata["relations"]["projects"])
         self.assertEqual(metadata["releaseType"], "release")
         self.assertEqual(metadata["gameVersions"], [17053])  # Forever 1.60.1 only
@@ -203,7 +216,7 @@ class ReleaseBuilderTests(unittest.TestCase):
         import os
         from unittest.mock import patch
         with patch.dict(os.environ, {"CF_GAME_VERSION_IDS": "999999"}):
-            metadata = rb.make_curseforge_metadata("0.4", "- New release")
+            metadata = rb.make_curseforge_metadata("0.4", "# Quest Item Tracker Forever — v0.4\n\n- New release.\n")
         self.assertEqual(metadata["gameVersions"], [17053])
         self.assertEqual(metadata["displayName"], "QITF-v0.4 (WoW Forever)")
 

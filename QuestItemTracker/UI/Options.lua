@@ -16,6 +16,7 @@ local DEFAULT_SETTINGS = assert(NS.defaults)
 local optionsPanel
 S.minimapButton = nil 
 local questieDBStatusLight
+local diagnosticsPanel
 local QIT_STATUS_TEXTURE = "Interface\\AddOns\\QuestItemTracker\\Media\\StatusCircle"
 
 local function SetSolidColor(texture, r, g, b, a)
@@ -183,6 +184,121 @@ local function UpdateQuestieDBStatusLight()
     )
 end
 
+-- Advanced tools stay separate from the ordinary settings layout. Each
+-- button invokes the existing /qit handler rather than duplicating logic.
+-- The panel is created only when a player clicks the dependency light.
+local function CreateDiagnosticsPanel(parent)
+    if diagnosticsPanel then return diagnosticsPanel end
+    if not UIParent or type(CreateFrame) ~= "function" then return nil end
+
+    local panel = CreateFrame("Frame", "QITDiagnosticsPanel", parent)
+    panel:SetSize(340, 350)
+    panel:SetPoint("LEFT", parent, "RIGHT", 12, 0)
+    panel:SetFrameStrata("DIALOG")
+    panel:SetClampedToScreen(true)
+    panel:EnableMouse(true)
+
+    local border = panel:CreateTexture(nil, "BACKGROUND")
+    border:SetAllPoints()
+    SetSolidColor(border, 0.42, 0.33, 0.20, 0.98)
+    local background = panel:CreateTexture(nil, "BORDER")
+    background:SetPoint("TOPLEFT", panel, "TOPLEFT", 2, -2)
+    background:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -2, 2)
+    SetSolidColor(background, 0.055, 0.052, 0.047, 0.98)
+    local band = panel:CreateTexture(nil, "ARTWORK")
+    band:SetPoint("TOPLEFT", panel, "TOPLEFT", 3, -3)
+    band:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -3, -3)
+    band:SetHeight(43)
+    SetSolidColor(band, 0.125, 0.101, 0.072, 0.96)
+
+    local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    title:SetPoint("TOPLEFT", panel, "TOPLEFT", 16, -15)
+    title:SetText("Advanced Diagnostics")
+    if type(title.SetTextColor) == "function" then
+        title:SetTextColor(1, 0.82, 0.41, 1)
+    end
+
+    local close = CreateFrame("Button", nil, panel, "UIPanelCloseButton")
+    close:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -5, -5)
+    close:SetScript("OnClick", function() panel:Hide() end)
+
+    local questStatus = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    questStatus:SetPoint("TOPLEFT", panel, "TOPLEFT", 18, -62)
+    local indexStatus = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    indexStatus:SetPoint("TOPLEFT", panel, "TOPLEFT", 18, -83)
+    local tomTomStatus = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    tomTomStatus:SetPoint("TOPLEFT", panel, "TOPLEFT", 18, -104)
+
+    local description = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    description:SetPoint("TOPLEFT", panel, "TOPLEFT", 18, -139)
+    description:SetText("Select a tool to print its results in chat.")
+    if type(description.SetTextColor) == "function" then
+        description:SetTextColor(0.79, 0.75, 0.67, 1)
+    end
+
+    local actions = {
+        {label = "Database / APIs", command = "db"},
+        {label = "Active quests", command = "quests"},
+        {label = "Completed quests", command = "completed"},
+        {label = "Quest history", command = "history"},
+        {label = "Tracked items", command = "items"},
+        {label = "Scan bags", command = "scan"},
+        {label = "Pin status", command = "pin"},
+        {label = "Refresh history", command = "import"},
+    }
+    for i, action in ipairs(actions) do
+        local button = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+        button:SetSize(148, 27)
+        local col = (i - 1) % 2
+        local row = math.floor((i - 1) / 2)
+        button:SetPoint("TOPLEFT", panel, "TOPLEFT", 18 + col * 156, -171 - row * 36)
+        button:SetText(action.label)
+        button.diagnosticCommand = action.command
+        button:SetScript("OnClick", function()
+            local handler = SlashCmdList and SlashCmdList.QUESTITEMTRACKER
+            if type(handler) == "function" then handler(action.command) end
+        end)
+    end
+
+    local footer = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    footer:SetPoint("BOTTOM", panel, "BOTTOM", 0, 13)
+    footer:SetText("Slash commands remain available with /qit.")
+    if type(footer.SetTextColor) == "function" then
+        footer:SetTextColor(0.63, 0.60, 0.54, 1)
+    end
+
+    panel:SetScript("OnShow", function()
+        local ready = QuestieDBStatus()
+        questStatus:SetText("QuestieDB: " .. (ready and "Ready" or "Needs attention"))
+        if type(questStatus.SetTextColor) == "function" then
+            questStatus:SetTextColor(ready and 0.36 or 1,
+                ready and 0.88 or 0.48, ready and 0.51 or 0.43, 1)
+        end
+        local indexText = S.dbIndexReady and "Ready"
+            or (S.dbIndexRunning and
+                ("Building (" .. tostring(S.dbIndexProcessed or 0)
+                .. "/" .. tostring(S.dbIndexTotal or 0) .. ")") or "Not started")
+        indexStatus:SetText("Quest index: " .. indexText)
+        local optionalStatus = TomTomStatus()
+        tomTomStatus:SetText("TomTom (optional): " .. optionalStatus)
+    end)
+    panel:Hide()
+    diagnosticsPanel = panel
+    return panel
+end
+
+local function ToggleDiagnosticsPanel(parent)
+    local panel = CreateDiagnosticsPanel(parent)
+    if not panel then return end
+    if panel:IsShown() then
+        panel:Hide()
+        Print("Advanced diagnostics closed.")
+    else
+        panel:Show()
+        Print("Advanced diagnostics opened.")
+    end
+end
+
 local function CreateOptionsPanel()
     if optionsPanel then return optionsPanel end
     if not UIParent or type(CreateFrame) ~= "function" then return nil end
@@ -276,6 +392,7 @@ local function CreateOptionsPanel()
             tomTomReady and 0.86 or 0.74,
             tomTomReady and 0.85 or 0.74, true)
         GameTooltip:AddLine(tomTomHelp, 0.76, 0.76, 0.76, true)
+        GameTooltip:AddLine("Click for advanced diagnostics.", 0.92, 0.77, 0.49, true)
         GameTooltip:Show()
     end)
     statusLight:SetScript("OnLeave", function(self)
@@ -283,6 +400,11 @@ local function CreateOptionsPanel()
             and GameTooltip:GetOwner() == self then
             GameTooltip:Hide()
         end
+    end)
+    statusLight:SetScript("OnClick", function(self)
+        if GameTooltip and type(GameTooltip.GetOwner) == "function"
+            and GameTooltip:GetOwner() == self then GameTooltip:Hide() end
+        ToggleDiagnosticsPanel(panel)
     end)
     UpdateQuestieDBStatusLight()
 
@@ -551,6 +673,9 @@ local function CreateOptionsPanel()
         RefreshIDControl()
         RefreshReloadControl()
         RefreshInventoryControls()
+    end)
+    panel:SetScript("OnHide", function()
+        if diagnosticsPanel then diagnosticsPanel:Hide() end
     end)
     panel:Hide()
     optionsPanel = panel

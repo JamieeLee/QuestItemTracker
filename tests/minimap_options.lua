@@ -163,7 +163,7 @@ local function MockFrame(kind,name,parent)
   function f:GetScript(event) return self.scripts[event] end
   function f:GetName() return self.name end
   function f:Show() self.shown=true; if self.scripts.OnShow then self.scripts.OnShow(self) end end
-  function f:Hide() self.shown=false end
+  function f:Hide() self.shown=false; if self.scripts.OnHide then self.scripts.OnHide(self) end end
   function f:IsShown() return self.shown end
   function f:SetChecked(v) self.checked=v end
   function f:GetChecked() return self.checked end
@@ -531,6 +531,70 @@ _G.TomTom=nil
 tomTomInstalled,tomTomEnabled,tomTomLoaded=false,false,false
 testStatusHover('Quest Item Tracker Forever is ready','TomTom (optional): Not installed')
 
+-- Clicking the dependency light exposes the existing diagnostic commands,
+-- without adding controls to the main settings panel or invoking them on hover.
+assert(statusLight.scripts.OnClick, 'dependency status must be clickable')
+assert(not _G.QITDiagnosticsPanel, 'diagnostics must be created on demand')
+local diagnosticChatMessages = {}
+local originalChatPrint = DEFAULT_CHAT_FRAME.AddMessage
+DEFAULT_CHAT_FRAME.AddMessage = function(self, message)
+  diagnosticChatMessages[#diagnosticChatMessages+1] = message
+  return originalChatPrint(self, message)
+end
+local function expectDiagnosticChat(text)
+  local message = diagnosticChatMessages[#diagnosticChatMessages]
+  assert(message and message:find(text, 1, true),
+    'diagnostics status click should print: '..text)
+end
+statusLight.scripts.OnClick(statusLight, 'LeftButton')
+expectDiagnosticChat('QIT:')
+expectDiagnosticChat('Advanced diagnostics opened.')
+local diagnostics
+for _,f in ipairs(frames) do
+  if f.name=='QITDiagnosticsPanel' then diagnostics=f end
+end
+assert(diagnostics and diagnostics.parent==panel and diagnostics:IsShown(),
+  'clicking the status light must open the advanced diagnostics panel')
+assert(diagnostics.w==340 and diagnostics.h==350,
+  'diagnostics must use a compact, separate window')
+local function diagnosticLabel(needle)
+  for _,f in ipairs(frames) do
+    if f.parent==diagnostics and f.kind=='FontString' and f.text
+      and f.text:find(needle,1,true) then return f end
+  end
+end
+assert(diagnosticLabel('QuestieDB: Ready'), 'diagnostics must report database status')
+assert(diagnosticLabel('Quest index: Ready'), 'diagnostics must report index status')
+assert(diagnosticLabel('TomTom (optional):'), 'diagnostics must identify optional TomTom')
+assert(diagnosticLabel('print its results in chat'),
+  'diagnostics must explain where command output appears')
+local oldSlash=SlashCmdList.QUESTITEMTRACKER
+local issued={}
+SlashCmdList.QUESTITEMTRACKER=function(command) issued[#issued+1]=command end
+for _,command in ipairs({'db','quests','completed','history',
+                         'items','scan','pin','import'}) do
+  local found
+  for _,f in ipairs(frames) do
+    if f.parent==diagnostics and f.diagnosticCommand==command then
+      assert(not found, 'duplicate diagnostic button: '..command)
+      found=f
+    end
+  end
+  assert(found and found.scripts.OnClick, 'missing diagnostic button: '..command)
+  found.scripts.OnClick(found, 'LeftButton')
+  assert(issued[#issued]==command, 'diagnostic button must delegate to /qit '..command)
+end
+SlashCmdList.QUESTITEMTRACKER=oldSlash
+assert(#issued==8, 'only explicit diagnostic clicks should dispatch commands')
+statusLight.scripts.OnClick(statusLight, 'LeftButton')
+assert(not diagnostics:IsShown(), 'clicking status again must close diagnostics')
+expectDiagnosticChat('Advanced diagnostics closed.')
+statusLight.scripts.OnClick(statusLight, 'LeftButton')
+expectDiagnosticChat('Advanced diagnostics opened.')
+panel:Hide()
+assert(not diagnostics:IsShown(), 'closing settings must close diagnostics too')
+panel:Show()
+
 local previousLib,previousQuestDB=LibQuestieDB,QuestDB
 
 -- The user disabled QuestieDB in WoW, so QIT loads without a database.
@@ -540,6 +604,12 @@ panel:Hide();panel:Show()
 assert(statusLight.dot.vertexColor[1]>0.9 and statusLight.dot.vertexColor[2]<0.5,
   'disabled QuestieDB must show a red status light')
 testStatusHover('Quest Item Tracker Forever needs attention','QuestieDB: Installed but disabled')
+statusLight.scripts.OnClick(statusLight, 'LeftButton')
+assert(diagnosticLabel('QuestieDB: Needs attention'),
+  'diagnostics must remain usable even when QuestieDB is disabled')
+statusLight.scripts.OnClick(statusLight, 'LeftButton')
+expectDiagnosticChat('Advanced diagnostics closed.')
+DEFAULT_CHAT_FRAME.AddMessage = originalChatPrint
 
 -- The raw GitHub ZIP was installed without reading QuestieDB requirements.
 questieInstalled=false
