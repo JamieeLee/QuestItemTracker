@@ -42,14 +42,15 @@ jobs:
           VERSION=$(sed -n 's/^## Version: //p' QuestItemTracker/QuestItemTracker.toc)
           test -n "$VERSION"
           test -f CHANGELOG.md
+          test -f RELEASE_NOTES.md
           COUNT=$(grep -Fc "## [${VERSION}] - " CHANGELOG.md || true)
           if [ "$COUNT" -ne 1 ]; then
             echo "CHANGELOG.md must contain exactly one '## [${VERSION}] - DATE' entry for the current addon version"
             exit 1
           fi
-          EXTRA=$(find . -type f \( -iname '*changelog*.md' -o -iname '*release*notes*.md' -o -iname '*release*log*.md' -o -iname 'v[0-9]*.md' \) ! -path './CHANGELOG.md' -print)
+          EXTRA=$(find . -type f \( -iname '*changelog*.md' -o -iname '*release*notes*.md' -o -iname '*release*log*.md' -o -iname 'v[0-9]*.md' \) ! -path './CHANGELOG.md' ! -path './RELEASE_NOTES.md' -print)
           if [ -n "$EXTRA" ]; then
-            echo "All release history belongs in CHANGELOG.md; remove duplicate release Markdown:"
+            echo "All release history belongs in CHANGELOG.md; only RELEASE_NOTES.md holds the current public summary:"
             echo "$EXTRA"
             exit 1
           fi
@@ -169,7 +170,7 @@ jobs:
             echo "publish_cf=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build single installable ZIP and required-QuestieDB release notes
+      - name: Build single installable ZIP and concise release notes
         if: steps.release.outputs.publish_gh == 'true' || steps.release.outputs.publish_cf == 'true'
         shell: bash
         env:
@@ -179,7 +180,7 @@ jobs:
           set -euo pipefail
           python3 scripts/release_builder.py build --tag "$TAG" --output dist
           unzip -t "dist/QITForeverV${VERSION}.zip"
-          grep -Fq 'QuestieDB is REQUIRED' dist/release-notes.md
+          cmp dist/release-notes.md RELEASE_NOTES.md
 
       - name: Create version tag and publish GitHub release
         if: steps.release.outputs.publish_gh == 'true'

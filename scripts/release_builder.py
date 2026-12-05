@@ -49,33 +49,24 @@ def current_changes(root: Path, version: str) -> str:
     return changes
 
 
-def release_notes(version: str, changes: str) -> str:
-    # This exact player-facing body is used on GitHub and CurseForge.
-    # Keep installation guidance valid on BOTH platforms.
-    return (f"# Quest Item Tracker Forever (QITF) — v{version}\n\n"
-            "Quest Item Tracker Forever adds quest information, item counts, and "
-            "NEEDED / KEEP / SAFE TO DELETE guidance to item tooltips.\n\n"
-            "## Required dependency: QuestieDB\n\n"
-            "**QuestieDB is REQUIRED.** The separate "
-            f"[QuestieDB addon]({DEPENDENCY_URL}) must be installed and enabled.\n\n"
-            "CurseForge should install QuestieDB automatically when you install QITF through "
-            "its app. If installing the GitHub ZIP manually, install QuestieDB separately.\n\n"
-            "**Full Questie is NOT required.** Only QuestieDB is needed.\n\n"
-            "## What's new in this version\n\n"
-            f"{changes}\n\n"
-            "## Installation and updates\n\n"
-            "**CurseForge app:** Install or update Quest Item Tracker Forever. "
-            "Verify that QuestieDB is enabled in WoW's AddOns menu.\n\n"
-            f"**Manual ZIP:** Download `{PREFIX}{version}.zip` from this version's GitHub release, "
-            "extract the `QuestItemTracker` folder into WoW Forever's "
-            "`Interface/AddOns` directory, and install QuestieDB separately.\n\n"
-            "You should have `Interface/AddOns/QuestItemTracker/QuestItemTracker.toc`. "
-            "Log in and open settings using `/qit options`.\n\n"
-            "## Important\n\n"
-            "QITF never deletes, sells, or moves your items. Its guidance depends on "
-            "available QuestieDB and game-client information and may not cover "
-            "custom server quests or unrelated item uses. When unsure, keep the item.\n\n"
-            "**Author:** JamieeLee · **License:** GPL-3.0\n")
+def current_public_notes(root: Path, version: str) -> str:
+    """Read the current short, player-facing notes; keep CHANGELOG.md as full history."""
+    raw = (root / "RELEASE_NOTES.md").read_text(encoding="utf-8")
+    body = raw.strip()
+    heading = f"# Quest Item Tracker Forever — v{version}"
+    if not body.startswith(heading + "\n") or body.count("# Quest Item Tracker Forever — v") != 1:
+        raise ValueError(f"RELEASE_NOTES.md must target the current addon version v{version}")
+    if not body[len(heading):].strip():
+        raise ValueError("RELEASE_NOTES.md must have player-facing changes")
+    return body + "\n"
+
+
+def release_notes(version: str, public_notes: str) -> str:
+    """One concise, reviewed release description for GitHub and CurseForge."""
+    heading = f"# Quest Item Tracker Forever — v{version}"
+    if not public_notes.startswith(heading + "\n"):
+        raise ValueError("Public release notes do not match the addon version")
+    return public_notes.rstrip() + "\n"
 
 
 def check_tag(version: str, tag: str | None):
@@ -193,13 +184,14 @@ def main(argv=None):
     root = args.root.resolve()
     version = project_version(root)
     check_tag(version, args.tag)
-    changes = current_changes(root, version)
+    current_changes(root, version)  # Validate complete historical changelog.
+    public_notes = current_public_notes(root, version)
     if args.command == "build":
         output = args.output.resolve()
         output.mkdir(parents=True, exist_ok=True)
         package = create_package(root, output, version)
-        (output / "release-notes.md").write_text(release_notes(version, changes), encoding="utf-8")
-        (output / "curseforge-metadata.json").write_text(json.dumps(make_curseforge_metadata(version, changes), indent=2) + "\n", encoding="utf-8")
+        (output / "release-notes.md").write_text(release_notes(version, public_notes), encoding="utf-8")
+        (output / "curseforge-metadata.json").write_text(json.dumps(make_curseforge_metadata(version, public_notes), indent=2) + "\n", encoding="utf-8")
         print(f"PACKAGE={package}")
         print(f"VERSION={version}")
     else:

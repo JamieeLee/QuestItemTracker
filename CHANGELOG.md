@@ -2,6 +2,20 @@
 
 Release history for **Quest Item Tracker Forever (QIT)**, newest first.
 
+## [0.8.4] - 2026-12-05
+
+### Improvements
+- Added a separate Advanced Diagnostics panel, opened by clicking the existing QuestieDB status indicator. The main settings layout is unchanged.
+- Added quick access to the existing database/API, active and completed quest, history, item, bag scan, pin and manual refresh diagnostics. Results continue to appear in chat; the original slash commands remain available.
+- Added brief QITF chat confirmations when the diagnostics panel opens or closes.
+
+### Compatibility
+- Retained the dependency-status hover tooltip, including QuestieDB and optional TomTom information.
+- The diagnostics panel remains accessible if QuestieDB is missing or disabled; closing settings also closes diagnostics.
+
+### Validation
+- Added regression tests for opening, closing, button routing, missing database behavior, and chat notifications.
+
 ## [0.8.4-beta.1] - 2026-12-04
 
 ### Improvements
