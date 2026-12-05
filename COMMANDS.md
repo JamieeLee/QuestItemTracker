@@ -2,7 +2,7 @@
 
 **You don't need commands to use Quest Item Tracker Forever.** Install QITF and the standalone QuestieDB addon, then hover quest items to see their information. Open settings with the movable minimap book icon.
 
-These commands exist for troubleshooting, checking recorded quest data, and advanced use. They print information in the WoW chat window; they do not sell, delete, or move items.
+These commands exist for troubleshooting, checking recorded quest data, and advanced use. They print information in the WoW chat window; they do not sell, delete, or move items. You can also click the green/red QuestieDB status light in settings to open a panel with buttons for these tools.
 
 ## Command reference
 

@@ -2,6 +2,15 @@
 
 Release history for **Quest Item Tracker Forever (QIT)**, newest first.
 
+## [0.8.4-beta.1] - 2026-12-04
+
+### Improvements
+- Added a clickable dependency-status light that opens advanced diagnostic tools without changing the settings layout.
+- Added direct access to existing quest, inventory, history, and troubleshooting commands from a separate panel. Slash commands remain available.
+
+### Compatibility
+- Preserved existing QuestieDB and optional TomTom status reporting, including when the required database is unavailable.
+
 ## [0.8.3] - 2026-11-29
 
 ### Improvements

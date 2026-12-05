@@ -84,7 +84,7 @@ On stock WoW, **Show IDs** adds QITF-owned item, spell, and relevant quest IDs. 
 
 A **Reload UI** button is available on the stock UI. When the recognized EllesmereUI handler owns that control, QITF disables its duplicate and points to that UI; `/reload` remains available.
 
-The settings light reports **QuestieDB** readiness (green/red). Hover for dependency details and optional **TomTom** status. Missing TomTom does not prevent ordinary item tooltips or turn-in location listings. Faction, race, and class filtering are automatic and have no separate checkbox.
+The settings light reports **QuestieDB** readiness (green/red). Hover for dependency details and optional **TomTom** status. Click the light to open advanced diagnostics; its tools print results in chat and do not replace the existing slash commands. Missing TomTom does not prevent ordinary item tooltips or turn-in location listings. Faction, race, and class filtering are automatic and have no separate checkbox.
 
 ## Limitations
 
