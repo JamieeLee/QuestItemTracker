@@ -535,7 +535,20 @@ testStatusHover('Quest Item Tracker Forever is ready','TomTom (optional): Not in
 -- without adding controls to the main settings panel or invoking them on hover.
 assert(statusLight.scripts.OnClick, 'dependency status must be clickable')
 assert(not _G.QITDiagnosticsPanel, 'diagnostics must be created on demand')
+local diagnosticChatMessages = {}
+local originalChatPrint = DEFAULT_CHAT_FRAME.AddMessage
+DEFAULT_CHAT_FRAME.AddMessage = function(self, message)
+  diagnosticChatMessages[#diagnosticChatMessages+1] = message
+  return originalChatPrint(self, message)
+end
+local function expectDiagnosticChat(text)
+  local message = diagnosticChatMessages[#diagnosticChatMessages]
+  assert(message and message:find(text, 1, true),
+    'diagnostics status click should print: '..text)
+end
 statusLight.scripts.OnClick(statusLight, 'LeftButton')
+expectDiagnosticChat('QIT:')
+expectDiagnosticChat('Advanced diagnostics opened.')
 local diagnostics
 for _,f in ipairs(frames) do
   if f.name=='QITDiagnosticsPanel' then diagnostics=f end
@@ -575,7 +588,9 @@ SlashCmdList.QUESTITEMTRACKER=oldSlash
 assert(#issued==8, 'only explicit diagnostic clicks should dispatch commands')
 statusLight.scripts.OnClick(statusLight, 'LeftButton')
 assert(not diagnostics:IsShown(), 'clicking status again must close diagnostics')
+expectDiagnosticChat('Advanced diagnostics closed.')
 statusLight.scripts.OnClick(statusLight, 'LeftButton')
+expectDiagnosticChat('Advanced diagnostics opened.')
 panel:Hide()
 assert(not diagnostics:IsShown(), 'closing settings must close diagnostics too')
 panel:Show()
@@ -593,6 +608,8 @@ statusLight.scripts.OnClick(statusLight, 'LeftButton')
 assert(diagnosticLabel('QuestieDB: Needs attention'),
   'diagnostics must remain usable even when QuestieDB is disabled')
 statusLight.scripts.OnClick(statusLight, 'LeftButton')
+expectDiagnosticChat('Advanced diagnostics closed.')
+DEFAULT_CHAT_FRAME.AddMessage = originalChatPrint
 
 -- The raw GitHub ZIP was installed without reading QuestieDB requirements.
 questieInstalled=false

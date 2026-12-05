@@ -290,7 +290,13 @@ end
 local function ToggleDiagnosticsPanel(parent)
     local panel = CreateDiagnosticsPanel(parent)
     if not panel then return end
-    if panel:IsShown() then panel:Hide() else panel:Show() end
+    if panel:IsShown() then
+        panel:Hide()
+        Print("Advanced diagnostics closed.")
+    else
+        panel:Show()
+        Print("Advanced diagnostics opened.")
+    end
 end
 
 local function CreateOptionsPanel()
