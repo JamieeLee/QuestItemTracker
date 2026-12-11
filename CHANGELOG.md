@@ -2,6 +2,15 @@
 
 Release history for **Quest Item Tracker Forever (QIT)**, newest first.
 
+## [0.8.5-beta.2] - 2026-12-11
+
+### Bug Fixes
+- Suppress the broad "Active item objectives incomplete" warning when QITF has positively established that the hovered item is NEEDED or should be KEPT. Another active quest's incomplete objective must not clutter unrelated tooltips.
+- Preserve the strict requirement for complete objective evidence before declaring an item SAFE TO DELETE; ambiguous items continue showing the warning.
+
+### Validation
+- Added regression coverage for confirmed NEEDED, confirmed KEEP, ambiguous references, blocked deletion, and recovery when objective data becomes readable.
+
 ## [0.8.5-beta.1] - 2026-12-11
 
 ### Compatibility
