@@ -2,6 +2,19 @@
 
 Release history for **Quest Item Tracker Forever (QIT)**, newest first.
 
+## [0.8.5] - 2026-12-11
+
+### Compatibility
+- Adopt QuestieDB's named contract-6 API and stop using deprecated global quest, item, NPC, and object database shortcuts.
+- Keep compatibility with older QuestieDB releases; a successful named contract request no longer needs the deprecated RequireContract method.
+
+### Bug Fixes
+- Avoid the broad incomplete-objectives warning on independently verified NEEDED or KEEP items. Continue blocking SAFE TO DELETE and warning on ambiguous items when quest data is incomplete.
+
+### Validation
+- Full Lua 5.1/5.3, mock, stress, mutation, and package checks.
+- Regressions and real QuestieDB integration across all 16 character profiles on both the older pinned library and published QuestieDB 1.1.13; direct contract-6 smoke test without deprecated globals.
+
 ## [0.8.5-beta.3] - 2026-12-11
 
 ### Compatibility
