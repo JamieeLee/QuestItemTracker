@@ -146,7 +146,7 @@ CASES = [
         "if (partial or questLogReliable == false or not objectiveNamesReliable) and recommendation",
         "if (partial or questLogReliable == false) and recommendation",
         "tests/faction_and_source_items.lua",
-        "unresolved item name must suppress deletion advice",
+        "missing objective text must continue blocking SAFE TO DELETE",
     ),
     Canary(
         "partial primary registration prevents retry",
