@@ -80,6 +80,17 @@ local itemNames={}
 for id=15001,15022 do itemNames[id]='Item'..id end
 itemNames[15011]='Quest Claw';itemNames[15848]='Crate of Ghost Magnets'; itemNames[6948]='Hearthstone'
 itemNames[271745]='Bloody Map';itemNames[15101]='Alliance quest reward'
+-- Exercise the named contract with all legacy database shortcuts absent.
+local contractedLib=LibQuestieDB
+contractedLib.Quest=QuestDB
+contractedLib.Item=ItemDB
+local accessorCalls=0
+_G.GetLibQuestieDB=function(contract,addon)
+ accessorCalls=accessorCalls+1
+ assert(contract==6 and addon=='QuestItemTracker','wrong QuestieDB contract request')
+ return contractedLib
+end
+_G.LibQuestieDB,_G.QuestDB,_G.ItemDB=nil,nil,nil
 _G.C_Item={GetItemName=function(id)return itemNames[id] end}
 _G.GetItemInfo=function(id)return itemNames[id] end
 _G.C_QuestLog={
@@ -168,6 +179,7 @@ function GameTooltip:SetOwner()end
 function GameTooltip:ClearLines()self.lines={} end
 _G.hooksecurefunc=function(obj,k,hook)local old=obj[k];obj[k]=function(self,...)local val=old(self,...);hook(self,...);return val end end
 dofile('tests/load_addon.lua')()
+assert(accessorCalls==1,'QITF must request the named contract exactly once')
 local main
 for _,f in ipairs(frames) do if f.events.PLAYER_LOGIN then main=f end end
 assert(main)

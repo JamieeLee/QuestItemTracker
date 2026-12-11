@@ -293,7 +293,10 @@ _G.hooksecurefunc=function(t,method,hook)
   local fn=t[method]
   t[method]=function(self,...) local r=fn(self,...);hook(self,...);return r end
 end
-local loadQIT = dofile('tests/load_addon.lua'); loadQIT()
+LibQuestieDB.Quest=QuestDB
+LibQuestieDB.Item=ItemDB
+LibQuestieDB.Npc=NpcDB
+local loadQIT = dofile('tests/load_addon.lua'); local qitNS=loadQIT()
 local main
 for _, f in ipairs(frames) do if f.events.PLAYER_LOGIN then main=f;break end end
 assert(main,'main event frame absent')
@@ -595,11 +598,11 @@ panel:Hide()
 assert(not diagnostics:IsShown(), 'closing settings must close diagnostics too')
 panel:Show()
 
-local previousLib,previousQuestDB=LibQuestieDB,QuestDB
+local previousLib=qitNS.LibQuestieDB
 
 -- The user disabled QuestieDB in WoW, so QIT loads without a database.
 questieEnabled,questieLoaded=false,false
-LibQuestieDB=nil
+qitNS.LibQuestieDB=nil
 panel:Hide();panel:Show()
 assert(statusLight.dot.vertexColor[1]>0.9 and statusLight.dot.vertexColor[2]<0.5,
   'disabled QuestieDB must show a red status light')
@@ -624,12 +627,12 @@ testStatusHover('Quest Item Tracker Forever needs attention','QuestieDB: Install
 
 -- A mismatched QuestieDB contract has a different, actionable explanation.
 questieLoaded=true
-LibQuestieDB={RequireContract=function() return false, 'mismatched database' end}
+qitNS.LibQuestieDB={RequireContract=function() return false, 'mismatched database' end}
 panel:Hide();panel:Show()
 testStatusHover('Quest Item Tracker Forever needs attention','compatible version')
 
 -- Once QuestieDB loads correctly, QIT returns to green without a reload.
-LibQuestieDB,QuestDB=previousLib,previousQuestDB
+qitNS.LibQuestieDB=previousLib
 main.scripts.OnEvent(main,'ADDON_LOADED','QuestieDB')
 assert(statusLight.dot.vertexColor[2]>0.8,'light did not turn green when QuestieDB loaded')
 testStatusHover('Quest Item Tracker Forever is ready','QuestieDB (required): Ready')

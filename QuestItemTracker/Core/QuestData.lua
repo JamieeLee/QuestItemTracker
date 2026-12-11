@@ -2,6 +2,9 @@
 local addonName, NS = ...
 assert(type(NS) == "table", "QIT requires WoW's addon namespace")
 local S = assert(NS.state, "QIT Core/History.lua must load first")
+local LibQuestieDB = NS.LibQuestieDB
+local QuestDB = LibQuestieDB and LibQuestieDB.Quest
+local ItemDB = LibQuestieDB and LibQuestieDB.Item
 local api = assert(NS.api)
 local Print = assert(api.Print, "QIT load order: Print")
 local SafeCall = assert(api.SafeCall, "QIT load order: SafeCall")
@@ -49,15 +52,19 @@ local function IndexQuestItem(itemID, questID, source, required)
 end
 
 local function QuestieDBReady()
-    if type(LibQuestieDB) ~= "table" or type(LibQuestieDB.RequireContract) ~= "function" then
+    -- Check the selected library, not a global shortcut. Keep diagnostics
+    -- responsive to availability changes even when the panel is already built.
+    local lib = NS.LibQuestieDB
+    if type(lib) ~= "table" or type(lib.RequireContract) ~= "function" then
         return false, "QuestieDB data addon is not loaded"
     end
-    local ok, message = SafeCall(LibQuestieDB.RequireContract, REQUIRED_DB_CONTRACT)
+    local ok, message = SafeCall(lib.RequireContract, REQUIRED_DB_CONTRACT)
     if ok ~= true then
         return false, message or "QuestieDB contract mismatch"
     end
-    if type(QuestDB) ~= "table" or type(QuestDB.GetAllIds) ~= "function"
-        or type(QuestDB.objectives) ~= "function" then
+    local quest = lib.Quest
+    if type(quest) ~= "table" or type(quest.GetAllIds) ~= "function"
+        or type(quest.objectives) ~= "function" then
         return false, "QuestieDB quest API is unavailable"
     end
     return true

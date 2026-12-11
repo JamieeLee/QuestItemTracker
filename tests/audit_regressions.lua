@@ -90,6 +90,8 @@ ItemRefTooltip=nil
 Minimap=nil
 UIParent=nil
 
+LibQuestieDB.Quest=QuestDB
+LibQuestieDB.Item=ItemDB
 dofile('tests/load_addon.lua')()
 assert(eventFrame and eventFrame.scripts.OnEvent,'addon event handler missing')
 local onEvent=eventFrame.scripts.OnEvent

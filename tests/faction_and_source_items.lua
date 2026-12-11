@@ -54,6 +54,8 @@ _G.ItemDB={relatedQuests=function(id)
  -- Item 15848 has no reverse relation: the active-quest fallback must work.
  return nil
  end, startQuest=function(id)return id==9104 and 603 or 0 end, questRewards=function(id)return id==9106 and {605} end}
+LibQuestieDB.Quest=QuestDB
+LibQuestieDB.Item=ItemDB
 _G.C_Item={GetItemName=function(id)return ({[9001]='Mixed Item',[9003]='Neutral Item',[9004]='Skyborne Item',[15848]='Crate of Ghost Magnets',[6948]='Hearthstone',[9101]='Spell tool',[9102]='Required source',[9103]='Quest starter',[9104]='Item starter via itemDB',[9105]='Event item',[9106]='Reward-only',[9107]='Repeat item',[9300]='Class quest item'})[id] end}
 _G.GetItemInfo=function(id)return C_Item.GetItemName(id) end
 local completed={[100]=true,[606]=true,[701]=true}

@@ -2,6 +2,16 @@
 
 Release history for **Quest Item Tracker Forever (QIT)**, newest first.
 
+## [0.8.5-beta.1] - 2026-12-11
+
+### Compatibility
+- Request QuestieDB contract 6 once by addon name when `GetLibQuestieDB` is available, retaining the legacy library fallback for pre-1.1.12 installations.
+- Read quest, item, NPC, and object data through the contracted library rather than global database shortcuts.
+- Keep conservative missing-database behavior and the existing contract validation.
+
+### Validation
+- Extend mock tests for both old and new library access, with legacy global database shortcuts explicitly absent in the modern fixture.
+
 ## [0.8.4] - 2026-12-05
 
 ### Improvements

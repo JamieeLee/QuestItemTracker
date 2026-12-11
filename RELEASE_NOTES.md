@@ -1,9 +1,7 @@
-# Quest Item Tracker Forever — v0.8.4
+# Quest Item Tracker Forever — v0.8.5-beta.1
 
-### What's New
-- Added a clickable status light that opens Advanced Diagnostics.
-- Added quick-access buttons for quest, inventory, and troubleshooting tools.
-- Added QuestieDB, quest-index, and TomTom status information.
-- Added chat notifications when opening or closing diagnostics.
+### Compatibility
+- Updated QuestieDB integration for the named contract-6 API.
+- Preserved compatibility with older QuestieDB releases.
 
-All existing `/qit` commands remain available.
+No change to quest-item advice or tooltip layout.

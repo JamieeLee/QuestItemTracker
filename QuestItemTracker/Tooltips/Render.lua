@@ -1,6 +1,7 @@
 -- QITF / Tooltips/Render.lua: owns tooltips responsibilities.
 local addonName, NS = ...
 assert(type(NS) == "table", "QIT requires WoW's addon namespace")
+local ItemDB = NS.LibQuestieDB and NS.LibQuestieDB.Item
 local S = assert(NS.state, "QIT Core/History.lua must load first")
 local api = assert(NS.api)
 local SafeCall = assert(api.SafeCall, "QIT load order: SafeCall")

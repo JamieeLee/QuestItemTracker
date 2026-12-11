@@ -1,6 +1,14 @@
 -- QITF / Core/History.lua: saved variables, character history, quest sync.
 local addonName, NS = ...
 assert(type(NS) == "table", "QIT requires WoW's addon namespace")
+-- Request the named QuestieDB contract once, without falling back to globals
+-- if the new accessor explicitly refuses the contract.
+if type(GetLibQuestieDB) == "function" then
+    NS.LibQuestieDB = GetLibQuestieDB(6, addonName)
+else
+    NS.LibQuestieDB = _G.LibQuestieDB -- QuestieDB releases before 1.1.12
+end
+local QuestDB = NS.LibQuestieDB and NS.LibQuestieDB.Quest
 NS.state = NS.state or {}
 NS.api = NS.api or {}
 NS.constants = NS.constants or {}
