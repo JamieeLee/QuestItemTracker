@@ -1,6 +1,7 @@
 -- QITF / Tooltips/Render.lua: owns tooltips responsibilities.
 local addonName, NS = ...
 assert(type(NS) == "table", "QIT requires WoW's addon namespace")
+local ItemDB = NS.LibQuestieDB and NS.LibQuestieDB.Item
 local S = assert(NS.state, "QIT Core/History.lua must load first")
 local api = assert(NS.api)
 local SafeCall = assert(api.SafeCall, "QIT load order: SafeCall")
@@ -447,7 +448,10 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
         AddCapturedLine("Checking remaining quests...", 0.7, 0.8, 1, true)
     elseif questLogReliable == false then
         AddCapturedLine("Quest log unavailable; item advice limited.", 0.7, 0.8, 1, true)
-    elseif not objectiveNamesReliable then
+    elseif not objectiveNamesReliable
+        and retentionKind ~= "needed" and retentionKind ~= "keep" then
+        -- Unreadable objectives elsewhere in the quest log prevent a safe
+        -- deletion verdict, but do not undermine a confirmed KEEP or NEEDED.
         AddCapturedLine("Active item objectives incomplete; item advice limited.", 0.7, 0.8, 1, true)
     elseif activeCount == 0 and futureCount == 0 and completedCount > 0 then
         AddCapturedLine("No remaining known quest uses.", 0.65, 0.85, 1, true)

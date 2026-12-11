@@ -46,6 +46,8 @@ _G.QuestDB={
   requiredRaces=function()return requiredRace end,
   requiredClasses=function()return requiredClass end,
 }
+ns.LibQuestieDB=LibQuestieDB
+ns.LibQuestieDB.Quest=QuestDB
 assert(loadfile("QuestItemTracker/Core/Settings.lua"))("QuestItemTracker",ns)
 local visible=assert(ns.api.QuestMatchesPlayerEligibility)
 -- Independent arithmetic oracle for exactly one player race/class bit.

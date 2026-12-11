@@ -39,6 +39,10 @@ local ns={state={},api={
  end,
  SettingEnabled=function(key)return key=='showTurnInDetails'end,
 }}
+ns.LibQuestieDB=LibQuestieDB
+ns.LibQuestieDB.Quest=QuestDB
+ns.LibQuestieDB.Npc=NpcDB
+ns.LibQuestieDB.Object=ObjectDB
 assert(loadfile('QuestItemTracker/TurnIns/Locations.lua'))('QuestItemTracker',ns)
 local nearest=ns.api.ClosestFactionTurnIn
 local row={ids={1001,1002}}

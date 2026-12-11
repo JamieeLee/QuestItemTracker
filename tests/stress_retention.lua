@@ -24,6 +24,7 @@ local ns={
         IsRepeatableQuest=function(q) return q and q.repeatable==true end,
     },
 }
+ns.LibQuestieDB={Quest=QuestDB}
 assert(loadfile("QuestItemTracker/Core/QuestData.lua"))("QuestItemTracker",ns)
 local assess=assert(ns.api.AssessItemRetention)
 local sources={"database objective","database quest starter","database event item reference",

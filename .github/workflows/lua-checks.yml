@@ -19,6 +19,15 @@ jobs:
           ref: 0288caa3f15f8639540d5d90ffe90db25d350033
           path: QuestieDB
           persist-credentials: false
+      # Audit against the current published contract-6 release as well as
+      # the older pinned contract-4 provider used by the complete regression suite.
+      - name: Checkout QuestieDB 1.1.13 (named contract 6)
+        uses: actions/checkout@v4
+        with:
+          repository: Questie/QuestieDB
+          ref: fd2269f554a8a27947ac252c1de539eca3b07946
+          path: QuestieDBCurrent
+          persist-credentials: false
       - name: Install Lua 5.1 + Lua 5.3
         run: |
           sudo apt-get update -qq
@@ -29,6 +38,12 @@ jobs:
         run: QIT_TEST_PASSES=3 bash scripts/check_lua.sh tests
       - name: Real Forever QuestieDB integration (all supported classes)
         run: bash scripts/check_lua.sh real
+      - name: Verify current QuestieDB named API + full Forever data matrix
+        run: |
+          cd QuestieDBCurrent
+          lua5.1 ../tests/real_questiedb_contract6.lua
+          cd ..
+          QIT_QUESTIEDB_DIR=QuestieDBCurrent bash scripts/check_lua.sh real
       - name: Mutation canaries (verify regressions catch known bugs)
         run: python3 scripts/mutation_canaries.py
       - name: Test ZIP and release notes builder

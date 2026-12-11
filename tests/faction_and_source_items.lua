@@ -54,6 +54,8 @@ _G.ItemDB={relatedQuests=function(id)
  -- Item 15848 has no reverse relation: the active-quest fallback must work.
  return nil
  end, startQuest=function(id)return id==9104 and 603 or 0 end, questRewards=function(id)return id==9106 and {605} end}
+LibQuestieDB.Quest=QuestDB
+LibQuestieDB.Item=ItemDB
 _G.C_Item={GetItemName=function(id)return ({[9001]='Mixed Item',[9003]='Neutral Item',[9004]='Skyborne Item',[15848]='Crate of Ghost Magnets',[6948]='Hearthstone',[9101]='Spell tool',[9102]='Required source',[9103]='Quest starter',[9104]='Item starter via itemDB',[9105]='Event item',[9106]='Reward-only',[9107]='Repeat item',[9300]='Class quest item'})[id] end}
 _G.GetItemInfo=function(id)return C_Item.GetItemName(id) end
 local completed={[100]=true,[606]=true,[701]=true}
@@ -248,6 +250,33 @@ assert(event:find('Event reference',1,true) and event:find('REVIEW',1,true) and 
 assert(tooltip(9106)=='','reward-only item should not be decorated')
 local repeatable=tooltip(9107)
 assert(repeatable:find('KEEP',1,true) and not repeatable:find('SAFE TO DELETE',1,true),'QuestieDB repeatable flag was ignored')
+-- A different active quest with a blank item objective must not clutter a
+-- positively identified quest-item tooltip. However, uncertainty still
+-- blocks deletion recommendations and remains visible for ambiguous items.
+local originalSharedObjectives=C_QuestLog.GetQuestObjectives
+C_QuestLog.GetQuestObjectives=function(id)
+ if id==6134 then return {{type='item',text=' '}} end
+ return originalSharedObjectives(id)
+end
+local confirmedNeeded=tooltip(9102)
+assert(confirmedNeeded:find('NEEDED',1,true)
+    and not confirmedNeeded:find('Active item objectives incomplete',1,true),
+    'unrelated blank objective incorrectly warned on verified NEEDED item')
+local confirmedKeep=tooltip(9107)
+assert(confirmedKeep:find('KEEP',1,true)
+    and not confirmedKeep:find('Active item objectives incomplete',1,true),
+    'unrelated blank objective incorrectly warned on verified KEEP item')
+local ambiguous=tooltip(9105)
+assert(ambiguous:find('REVIEW',1,true)
+    and ambiguous:find('Active item objectives incomplete',1,true),
+    'unverified item must retain incomplete objective warning')
+local unsafeDelete=tooltip(9300)
+assert(not unsafeDelete:find('SAFE TO DELETE',1,true)
+    and unsafeDelete:find('Active item objectives incomplete',1,true),
+    'missing objective text must continue blocking SAFE TO DELETE')
+C_QuestLog.GetQuestObjectives=originalSharedObjectives
+assert(tooltip(9300):find('SAFE TO DELETE',1,true),
+    'safe deletion verdict should recover once objective evidence is restored')
 -- Fault injection against the real tooltip renderer and indexing worker.
 -- A completed Warrior quest provides the baseline for the deletion gate.
 local function drainIndex()
