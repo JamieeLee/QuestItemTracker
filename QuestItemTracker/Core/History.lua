@@ -3,7 +3,8 @@ local addonName, NS = ...
 assert(type(NS) == "table", "QIT requires WoW's addon namespace")
 -- Request the named QuestieDB contract once, without falling back to globals
 -- if the new accessor explicitly refuses the contract.
-if type(GetLibQuestieDB) == "function" then
+NS.questieDBNamedContract = type(GetLibQuestieDB) == "function"
+if NS.questieDBNamedContract then
     NS.LibQuestieDB = GetLibQuestieDB(6, addonName)
 else
     NS.LibQuestieDB = _G.LibQuestieDB -- QuestieDB releases before 1.1.12

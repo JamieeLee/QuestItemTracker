@@ -55,12 +55,19 @@ local function QuestieDBReady()
     -- Check the selected library, not a global shortcut. Keep diagnostics
     -- responsive to availability changes even when the panel is already built.
     local lib = NS.LibQuestieDB
-    if type(lib) ~= "table" or type(lib.RequireContract) ~= "function" then
+    if type(lib) ~= "table" then
         return false, "QuestieDB data addon is not loaded"
     end
-    local ok, message = SafeCall(lib.RequireContract, REQUIRED_DB_CONTRACT)
-    if ok ~= true then
-        return false, message or "QuestieDB contract mismatch"
+    -- GetLibQuestieDB already validated contract 6 when it returned this
+    -- library. RequireContract is legacy and may disappear in a future DB.
+    if not NS.questieDBNamedContract then
+        if type(lib.RequireContract) ~= "function" then
+            return false, "QuestieDB legacy contract API is unavailable"
+        end
+        local ok, message = SafeCall(lib.RequireContract, REQUIRED_DB_CONTRACT)
+        if ok ~= true then
+            return false, message or "QuestieDB contract mismatch"
+        end
     end
     local quest = lib.Quest
     if type(quest) ~= "table" or type(quest.GetAllIds) ~= "function"

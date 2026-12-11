@@ -1,8 +1,8 @@
-# Quest Item Tracker Forever — v0.8.5-beta.2
+# Quest Item Tracker Forever — v0.8.5-beta.3
 
 ### Compatibility
 - Updated QuestieDB integration for the named contract-6 API.
-- Preserved compatibility with older QuestieDB releases.
+- Preserved compatibility with older QuestieDB releases and future named-contract libraries.
 
 ### Tooltip clarity
 - Removed the blanket incomplete-objectives warning from verified NEEDED and KEEP items.

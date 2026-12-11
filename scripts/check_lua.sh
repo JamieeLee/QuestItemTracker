@@ -28,14 +28,14 @@ case "$mode" in
       for test in tests/*.lua; do
         case "$test" in
           tests/load_addon.lua) continue ;; # Helper, not a standalone test.
-        tests/real_questiedb.lua) continue ;; # Dedicated QuestieDB working-directory integration
+        tests/real_questiedb.lua|tests/real_questiedb_contract6.lua) continue ;; # Dedicated QuestieDB integrations
         esac
         lua5.3 "$test"
       done
     done
     ;;
   real)
-    cd QuestieDB
+    cd "${QIT_QUESTIEDB_DIR:-QuestieDB}"
     personas="$(lua5.1 ../tests/real_questiedb.lua --list-personas)"
     test -n "$personas"
     while IFS= read -r persona; do

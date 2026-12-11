@@ -2,6 +2,16 @@
 
 Release history for **Quest Item Tracker Forever (QIT)**, newest first.
 
+## [0.8.5-beta.3] - 2026-12-11
+
+### Compatibility
+- Named contract-6 libraries are validated by the successful accessor request; no longer require the legacy `RequireContract` method on the modern path.
+- Continue checking `RequireContract(4)` on pre-1.1.12 QuestieDB installations.
+
+### Validation
+- Added an explicit modern-library fixture without legacy contract methods or database globals.
+- Run an additional smoke test against the pinned QuestieDB 1.1.13 API, alongside the existing full legacy real-database matrix.
+
 ## [0.8.5-beta.2] - 2026-12-11
 
 ### Bug Fixes
