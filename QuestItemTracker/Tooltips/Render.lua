@@ -44,14 +44,10 @@ local function AddLocationDetailLine(addLine, indent, label, place, inlinePlace)
     local npc = split and string.sub(place, 1, split - 1)
     local zone = split and string.sub(place, split + #" — ")
     if inlinePlace and npc and zone then
-        local liveText = indent .. "|cffabb1b7" .. label .. ": |r|cffdecfb9"
-            .. npc .. ", " .. zone .. "|r"
-        -- The regular tooltip keeps the compact comma-separated location.
-        -- The pinned panel gets the city on its own line beneath the NPC name.
-        local capturedIndent = string.rep(" ", #indent + #label + 2)
-        local capturedText = indent .. "|cffabb1b7" .. label .. ": |r|cffdecfb9"
-            .. npc .. "|r\n" .. capturedIndent .. "|cffdecfb9" .. zone .. "|r"
-        addLine(liveText, 0.8, 0.8, 0.8, true, nil, capturedText)
+        -- Keep the same comma-separated NPC and city line in both the live
+        -- tooltip and the independent Shift-pinned panel.
+        addLine(indent .. "|cffabb1b7" .. label .. ": |r|cffdecfb9"
+            .. npc .. ", " .. zone .. "|r", 0.8, 0.8, 0.8, true)
     elseif npc and zone and (#npc + #zone + #label + 2) >= 36 then
         addLine(indent .. "|cffabb1b7" .. label .. ": |r|cffdecfb9"
             .. npc .. "|r", 0.8, 0.8, 0.8, true)
