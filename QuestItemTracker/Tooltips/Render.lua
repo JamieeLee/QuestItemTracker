@@ -67,7 +67,10 @@ local function CenterLocationZone(tooltip, firstLineIndex, zoneLineIndex, prefix
     if not prefixWidth then return end
 
     local nameWidth = math.max(1, fullWidth - prefixWidth)
-    local point, relativeTo, relativePoint, x, y = SafeCall(zoneLine.GetPoint, zoneLine, 1)
+    local point, relativeTo, relativePoint, x, y
+    local ok
+    ok, point, relativeTo, relativePoint, x, y = pcall(zoneLine.GetPoint, zoneLine, 1)
+    if not ok then return end
     SafeCall(zoneLine.ClearAllPoints, zoneLine)
     SafeCall(zoneLine.SetWidth, zoneLine, nameWidth)
     SafeCall(zoneLine.SetJustifyH, zoneLine, "CENTER")
