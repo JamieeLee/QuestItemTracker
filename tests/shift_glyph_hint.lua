@@ -65,8 +65,8 @@ assert(api.ShowShiftPinHint(tooltip, 7), "hint should render after widening the 
 assert(tooltip.minimumWidth == 380, "eligible row must widen the tooltip to 380px")
 assert(#tooltip.created == 1, "one eligible row should create one overlay glyph")
 local glyph = tooltip.created[1]
-assert(glyph.font == FONT_PATH and glyph.size == 11 and glyph.flags == "OUTLINE",
-    "Shift glyph must use the bundled subset font one point smaller than the row")
+assert(glyph.font == FONT_PATH and glyph.size == 11 and glyph.flags == "THICKOUTLINE",
+    "Shift glyph must use the bundled subset font one point smaller than the row with a heavier outline")
 assert(glyph.text == SHIFT_GLYPH and glyph.shown,
     "the visible cue must contain only U+21E7")
 assert(glyph.points[1][1] == "LEFT" and glyph.points[1][2] == sourceLine
