@@ -157,13 +157,15 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
     -- Capture QITF-authored lines as they are rendered, not by scraping
     -- GameTooltip's recycled native fontstrings after the fact.
     local capture = { itemID = itemID, lines = {}, hoverRows = {} }
-    local function AddCapturedLine(text, red, green, blue, wrap, withoutIDs)
+    local function AddCapturedLine(text, red, green, blue, wrap, withoutIDs, capturedText)
         tooltip:AddLine(text, red, green, blue, wrap)
         -- Keep a semantic ID-free alternative for the separate pinned view.
         -- false means this line consists entirely of technical identifiers;
         -- a string preserves the non-ID status portion of a combined line.
+        -- capturedText lets a live-only compact cue leave the pinned panel's
+        -- original, carefully spaced quest row untouched.
         capture.lines[#capture.lines + 1] = {
-            text = text, r = red, g = green, b = blue, wrap = wrap,
+            text = capturedText or text, r = red, g = green, b = blue, wrap = wrap,
             withoutIDs = withoutIDs,
         }
     end
@@ -327,13 +329,23 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
         local nameIndent = grouped and "  " or ""
         local nameLine = nameIndent .. QuestNameColor(row.level)
             .. (row.rewardOrigin and "Reward from: " or "") .. row.name .. "|r"
+        local pinnedNameLine = nameLine
+        local hasShiftHint = IsShiftPinHintEligible(grouped, #row.ids)
         if showLevels then
-            nameLine = nameLine .. " (" .. (row.level and ("Level " .. row.level) or "Level unknown") .. ")"
+            local levelText = "  (" .. (row.level and ("Level " .. row.level) or "Level unknown") .. ")"
+            nameLine = nameLine .. levelText
+            pinnedNameLine = pinnedNameLine .. levelText
         end
         if #row.ids > 1 then
-            nameLine = nameLine .. " |cff95a9b8(" .. #row.ids .. " quests)|r"
+            local questCountText = "|cff95a9b8(" .. #row.ids .. " quests)|r"
+            -- Keep the normal two-space rhythm everywhere except the one live
+            -- row that needs room for the Shift glyph. The pinned panel keeps
+            -- the original spacing regardless of this tooltip-only adjustment.
+            nameLine = nameLine .. (hasShiftHint and " " or "  ") .. questCountText
+            pinnedNameLine = pinnedNameLine .. "  " .. questCountText
         end
-        AddCapturedLine(nameLine)
+        AddCapturedLine(nameLine, nil, nil, nil, nil, nil,
+            hasShiftHint and pinnedNameLine or nil)
         -- Capture the actual quest row before optional closest-location lines
         -- are appended. Native and pinned hover targets must agree.
         local questLine = SafeCall(tooltip.NumLines, tooltip)

@@ -6,8 +6,8 @@ local SafeCall = assert(api.SafeCall, "QIT load order: SafeCall")
 
 local FONT_PATH = "Interface\\AddOns\\QuestItemTracker\\Media\\QITF-Shift.ttf"
 local SHIFT_GLYPH = string.char(226, 135, 167) -- U+21E7: ⇧
-local HINT_GAP = 3
-local RIGHT_PADDING = 6
+local HINT_GAP = 1
+local RIGHT_PADDING = 4
 local hintsByTooltip = setmetatable({}, { __mode = "k" })
 local usedByTooltip = setmetatable({}, { __mode = "k" })
 
@@ -33,7 +33,7 @@ local function NewFontString(tooltip)
 end
 
 -- Overlay FontStrings do not contribute to GameTooltip's auto-sized width.
--- Only draw the cue when the measured text, glyph, and small border inset fit
+-- Only draw the cue when the measured text, glyph, and compact border inset fit
 -- inside the existing tooltip. Never enlarge or draw beyond the frame bounds.
 local function HasRoom(tooltip, sourceLine, textWidth, glyphWidth)
     local left = tonumber(SafeCall(sourceLine.GetLeft, sourceLine))
@@ -70,7 +70,7 @@ local function ShowHint(tooltip, lineIndex)
         hints[index] = hint
     end
 
-    local ok = pcall(hint.SetFont, hint, FONT_PATH, nativeSize, "OUTLINE")
+    local ok = pcall(hint.SetFont, hint, FONT_PATH, math.max(9, nativeSize - 1), "OUTLINE")
     if not ok then
         SafeCall(hint.Hide, hint)
         return false

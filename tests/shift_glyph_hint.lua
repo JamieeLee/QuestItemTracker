@@ -19,7 +19,7 @@ local function NewFontString()
     end
     function fs:SetText(value) self.text = value end
     function fs:SetTextColor(r, g, b, a) self.color = { r, g, b, a } end
-    function fs:GetStringWidth() return 8 end
+    function fs:GetStringWidth() return 7 end
     function fs:ClearAllPoints() self.points = {} end
     function fs:SetPoint(...) self.points[#self.points + 1] = { ... } end
     function fs:Show() self.shown = true end
@@ -46,7 +46,7 @@ _G.GameTooltipTextLeft7 = sourceLine
 _G.GameTooltipTextLeft8 = secondSourceLine
 _G.GameTooltipTextLeft9 = edgeSourceLine
 
-local tooltip = { created = {}, right = 400 }
+local tooltip = { created = {}, right = 296 }
 function tooltip:GetName() return "GameTooltip" end
 function tooltip:GetRight() return self.right end
 function tooltip:CreateFontString()
@@ -61,29 +61,29 @@ assert(api.IsShiftPinHintEligible("faction", 5) == true, "five grouped faction q
 assert(api.IsShiftPinHintEligible("ordinary", 5) == false, "ordinary quest rows must not get the hint")
 assert(api.IsShiftPinHintEligible("repeatable", 9) == false, "repeatable rows must not get the hint")
 
-assert(api.ShowShiftPinHint(tooltip, 7), "hint should render after the native quest text")
+assert(api.ShowShiftPinHint(tooltip, 7), "hint should render with the compact 4px right inset")
 assert(#tooltip.created == 1, "one eligible row should create one overlay glyph")
 local glyph = tooltip.created[1]
-assert(glyph.font == FONT_PATH and glyph.size == 12 and glyph.flags == "OUTLINE",
-    "Shift glyph must use the bundled subset font at the native row size")
+assert(glyph.font == FONT_PATH and glyph.size == 11 and glyph.flags == "OUTLINE",
+    "Shift glyph must use the bundled subset font one point smaller than the row")
 assert(glyph.text == SHIFT_GLYPH and glyph.shown,
     "the visible cue must contain only U+21E7")
 assert(glyph.points[1][1] == "LEFT" and glyph.points[1][2] == sourceLine
-    and glyph.points[1][4] == 187,
-    "glyph must sit three pixels after the measured quest text")
+    and glyph.points[1][4] == 185,
+    "glyph must sit one pixel after the measured quest text")
 
--- The available space is just enough for the compact gap, glyph, and inset.
-tooltip.right = 405
+-- The available space is exactly enough for the compact gap, glyph, and inset.
+tooltip.right = 396
 assert(api.ShowShiftPinHint(tooltip, 8), "a second eligible row should fit beside its text")
 local glyph2 = tooltip.created[2]
-assert(glyph2.points[1][2] == secondSourceLine and glyph2.points[1][4] == 187,
+assert(glyph2.points[1][2] == secondSourceLine and glyph2.points[1][4] == 185,
     "second glyph must remain close to its own quest text")
 assert(glyph2.shown, "second glyph should be visible")
 
 -- A row that cannot preserve the inset is not allowed to draw outside the box.
-tooltip.right = 595
+tooltip.right = 594
 assert(not api.ShowShiftPinHint(tooltip, 9),
-    "a glyph that cannot fit inside the right inset must not be shown")
+    "a glyph that cannot preserve the right inset must not be shown")
 local glyph3 = tooltip.created[3]
 assert(not glyph3.shown and #glyph3.points == 0,
     "an overhanging glyph must remain hidden")
@@ -98,4 +98,4 @@ assert(#tooltip.created == 3 and glyph.shown,
 _G.GameTooltipTextLeft7 = nil
 _G.GameTooltipTextLeft8 = nil
 _G.GameTooltipTextLeft9 = nil
-print("PASS: Shift glyph stays three pixels after quest text, preserves a six-pixel inset, respects the 5-quest threshold, and never overhangs")
+print("PASS: Shift glyph stays one pixel after quest text, preserves a four-pixel inset, respects the 5-quest threshold, and never overhangs")
