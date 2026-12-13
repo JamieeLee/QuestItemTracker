@@ -12,6 +12,7 @@ local PinCurrentItem = assert(api.PinCurrentItem, "QIT load order: PinCurrentIte
 local AddTooltipLines = assert(api.AddTooltipLines, "QIT load order: AddTooltipLines")
 local GetTooltipItem = assert(api.GetTooltipItem, "QIT load order: GetTooltipItem")
 local SettingEnabled = assert(api.SettingEnabled, "QIT load order: SettingEnabled")
+local ClearShiftPinHints = assert(api.ClearShiftPinHints, "QIT load order: ClearShiftPinHints")
 
 -- On stock Forever, Show IDs means ordinary item/spell IDs as well as IDs
 -- from QITF's quest list. These are our own lines, appended with the native
@@ -73,6 +74,7 @@ local function ClearTooltipState(tooltip)
     nativeIDRows[tooltip] = nil
     S.decoratedTooltips[tooltip] = nil
     S.qitCaptures[tooltip] = nil
+    SafeCall(ClearShiftPinHints, tooltip)
     ClearTurnInHover(tooltip)
 end
 

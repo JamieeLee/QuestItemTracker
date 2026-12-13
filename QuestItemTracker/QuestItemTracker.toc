@@ -2,7 +2,7 @@
 ## Title: Quest Item Tracker Forever
 ## Notes: Requires QuestieDB. Track quest items; click the minimap button to customize tooltips.
 ## Author: JamieeLee
-## Version: 0.8.5
+## Version: 0.8.6-beta.1
 ## OptionalDeps: QuestieDB
 ## IconTexture: Interface\AddOns\QuestItemTracker\Media\QITIcon
 ## LoadSavedVariablesFirst: 1
@@ -17,6 +17,7 @@ UI/Minimap.lua
 TurnIns/Locations.lua
 Tooltips/Panel.lua
 Tooltips/Interaction.lua
+Tooltips/ShiftGlyph.lua
 Tooltips/Render.lua
 Tooltips/Hooks.lua
 Core/Commands.lua

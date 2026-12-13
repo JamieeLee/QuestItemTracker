@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.6-beta.1] - 2026-12-13
+
+### Improvements
+- Add a compact Shift-key pin cue beside grouped faction turn-ins containing five or more quests, without adding a tooltip row.
+
+### Validation
+- Add regression coverage for the subset-font glyph, inline placement, five-quest threshold, and tooltip reuse.
+
 Release history for **Quest Item Tracker Forever (QIT)**, newest first.
 
 ## [0.8.5] - 2026-12-11

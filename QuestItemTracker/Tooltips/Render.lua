@@ -33,6 +33,9 @@ local QuestMatchesPlayerEligibility = assert(api.QuestMatchesPlayerEligibility, 
 local QuestTurnInDetails = assert(api.QuestTurnInDetails, "QIT load order: QuestTurnInDetails")
 local ClosestFactionTurnIn = assert(api.ClosestFactionTurnIn, "QIT load order: ClosestFactionTurnIn")
 local ClearTurnInHover = assert(api.ClearTurnInHover, "QIT load order: ClearTurnInHover")
+local ClearShiftPinHints = assert(api.ClearShiftPinHints, "QIT load order: ClearShiftPinHints")
+local ShowShiftPinHint = assert(api.ShowShiftPinHint, "QIT load order: ShowShiftPinHint")
+local IsShiftPinHintEligible = assert(api.IsShiftPinHintEligible, "QIT load order: IsShiftPinHintEligible")
 
 -- Reuse the same compact, full-text formatting for regular turn-ins and
 -- optional nearest hints. WoW's native tooltip may truncate a long colored
@@ -54,6 +57,7 @@ end
 
 local function AddTooltipLines(tooltip, data, explicitItemID)
     if not tooltip or type(tooltip.AddLine) ~= "function" then return false end
+    SafeCall(ClearShiftPinHints, tooltip)
     local itemID, itemName = GetTooltipItem(tooltip, data, explicitItemID)
     if not itemID then return false end
     if S.decoratedTooltips[tooltip] == itemID then return true end
@@ -328,6 +332,9 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
         -- Capture the actual quest row before optional closest-location lines
         -- are appended. Native and pinned hover targets must agree.
         local questLine = SafeCall(tooltip.NumLines, tooltip)
+        if questLine and IsShiftPinHintEligible(grouped, #row.ids) then
+            SafeCall(ShowShiftPinHint, tooltip, questLine)
+        end
         local questCaptureLine = #capture.lines
         if grouped == "faction" and #row.ids >= 2 then
             local nearest = ClosestFactionTurnIn(row)

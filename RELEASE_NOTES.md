@@ -1,10 +1,7 @@
-# Quest Item Tracker Forever — v0.8.5
+# Quest Item Tracker Forever — v0.8.6-beta.1
 
-### Compatibility
-- Updated for QuestieDB's new contract-6 interface, while preserving support for older QuestieDB versions.
+### Improvements
+- Added a compact Shift-key pin cue beside grouped faction turn-ins containing five or more quests, without adding another tooltip row.
 
-### Tooltip fix
-- Removed the repetitive incomplete-objectives warning from quest items already verified as NEEDED or KEEP.
-- Retained cautious warnings and deletion safeguards whenever quest information is incomplete.
-
-No new features or changes to quest-item retention rules.
+### Testing
+- Test build only. Quest matching, item advice, turn-in data, and retention safeguards are unchanged.
