@@ -36,7 +36,6 @@ local ClearTurnInHover = assert(api.ClearTurnInHover, "QIT load order: ClearTurn
 local ClearShiftPinHints = assert(api.ClearShiftPinHints, "QIT load order: ClearShiftPinHints")
 local ShowShiftPinHint = assert(api.ShowShiftPinHint, "QIT load order: ShowShiftPinHint")
 local IsShiftPinHintEligible = assert(api.IsShiftPinHintEligible, "QIT load order: IsShiftPinHintEligible")
-local SHIFT_GLYPH = string.char(226, 135, 167) -- U+21E7: ⇧
 
 -- Reuse the same compact, full-text formatting for regular turn-ins and
 -- optional nearest hints. WoW's native tooltip may truncate a long colored
@@ -64,7 +63,7 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
         return false
     end
     -- Typed and legacy hooks can both fire for the same item. Preserve the
-    -- existing right-column Shift glyph when the tooltip is already decorated.
+    -- existing inline Shift glyph when the tooltip is already decorated.
     if S.decoratedTooltips[tooltip] == itemID then return true end
     SafeCall(ClearShiftPinHints, tooltip)
 
@@ -167,12 +166,6 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
             text = text, r = red, g = green, b = blue, wrap = wrap,
             withoutIDs = withoutIDs,
         }
-    end
-    local function AddCapturedDoubleLine(text, rightText)
-        tooltip:AddDoubleLine(text, rightText, 1, 1, 1, 0.58, 0.66, 0.74)
-        -- The pinned view keeps the same left-side content; the Shift glyph
-        -- is only a visual cue on the live tooltip's right-hand text column.
-        capture.lines[#capture.lines + 1] = { text = text }
     end
     -- Native item text already has its own spacing. Adding a blank line here
     -- creates an exaggerated gap under the item name and on the pinned copy.
@@ -340,19 +333,11 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
         if #row.ids > 1 then
             nameLine = nameLine .. "  |cff95a9b8(" .. #row.ids .. " quests)|r"
         end
-        local showShiftHint = IsShiftPinHintEligible(grouped, #row.ids)
-            and type(tooltip.AddDoubleLine) == "function"
-        if showShiftHint then
-            -- AddDoubleLine gives the glyph the tooltip's normal right-column
-            -- inset and includes it in the frame's measured width.
-            AddCapturedDoubleLine(nameLine, SHIFT_GLYPH)
-        else
-            AddCapturedLine(nameLine)
-        end
+        AddCapturedLine(nameLine)
         -- Capture the actual quest row before optional closest-location lines
         -- are appended. Native and pinned hover targets must agree.
         local questLine = SafeCall(tooltip.NumLines, tooltip)
-        if questLine and showShiftHint then
+        if questLine and IsShiftPinHintEligible(grouped, #row.ids) then
             SafeCall(ShowShiftPinHint, tooltip, questLine)
         end
         local questCaptureLine = #capture.lines
