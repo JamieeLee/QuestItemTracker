@@ -37,18 +37,61 @@ local ClearShiftPinHints = assert(api.ClearShiftPinHints, "QIT load order: Clear
 local ShowShiftPinHint = assert(api.ShowShiftPinHint, "QIT load order: ShowShiftPinHint")
 local IsShiftPinHintEligible = assert(api.IsShiftPinHintEligible, "QIT load order: IsShiftPinHintEligible")
 
--- Reuse the same compact, full-text formatting for regular turn-ins and
--- optional nearest hints. WoW's native tooltip may truncate a long colored
--- AddLine even with wrapText=true, especially near narrow bag windows.
-local function AddLocationDetailLine(addLine, indent, label, place)
+-- Center a wrapped location's zone beneath the NPC name, not beneath
+-- the "Closest (continent):" label. Measure the colored first-line prefix
+-- with the same font as the rendered line so proportional fonts align cleanly.
+local locationMeasurers = setmetatable({}, { __mode = "k" })
+
+local function CenterLocationZone(tooltip, firstLineIndex, zoneLineIndex, prefix)
+    if type(_G) ~= "table" then return end
+    local tooltipName = SafeCall(tooltip.GetName, tooltip)
+    if type(tooltipName) ~= "string" or tooltipName == "" then return end
+    local firstLine = _G[tooltipName .. "TextLeft" .. tostring(firstLineIndex)]
+    local zoneLine = _G[tooltipName .. "TextLeft" .. tostring(zoneLineIndex)]
+    if not firstLine or not zoneLine then return end
+
+    local fullWidth = tonumber(SafeCall(firstLine.GetStringWidth, firstLine))
+    local font, size, flags = SafeCall(firstLine.GetFont, firstLine)
+    if not fullWidth or not font then return end
+
+    local measurer = locationMeasurers[tooltip]
+    if not measurer and type(tooltip.CreateFontString) == "function" then
+        measurer = SafeCall(tooltip.CreateFontString, tooltip, nil, "OVERLAY")
+        if measurer then locationMeasurers[tooltip] = measurer end
+    end
+    if not measurer then return end
+    SafeCall(measurer.SetFont, measurer, font, size, flags)
+    SafeCall(measurer.SetText, measurer, prefix)
+    local prefixWidth = tonumber(SafeCall(measurer.GetStringWidth, measurer))
+    SafeCall(measurer.Hide, measurer)
+    if not prefixWidth then return end
+
+    local nameWidth = math.max(1, fullWidth - prefixWidth)
+    local point, relativeTo, relativePoint, x, y = SafeCall(zoneLine.GetPoint, zoneLine, 1)
+    SafeCall(zoneLine.ClearAllPoints, zoneLine)
+    SafeCall(zoneLine.SetWidth, zoneLine, nameWidth)
+    SafeCall(zoneLine.SetJustifyH, zoneLine, "CENTER")
+    SafeCall(zoneLine.SetPoint, zoneLine, point or "TOPLEFT",
+        relativeTo or tooltip, relativePoint or "TOPLEFT",
+        (tonumber(x) or 0) + prefixWidth, tonumber(y) or 0)
+end
+
+-- Keep long NPC names intact. The zone gets its own line and is centered
+-- directly beneath the NPC name, while preserving the regular turn-in layout.
+local function AddLocationDetailLine(tooltip, addLine, indent, label, place, centerZone)
     local split = string.find(place, " — ", 1, true)
     local npc = split and string.sub(place, 1, split - 1)
     local zone = split and string.sub(place, split + #" — ")
     if npc and zone and (#npc + #zone + #label + 2) >= 36 then
-        addLine(indent .. "|cffabb1b7" .. label .. ": |r|cffdecfb9"
+        local prefix = indent .. label .. ": "
+        local firstLineIndex = addLine(indent .. "|cffabb1b7" .. label .. ": |r|cffdecfb9"
             .. npc .. "|r", 0.8, 0.8, 0.8, true)
-        addLine(indent .. "         |cffdecfb9"
-            .. zone .. "|r", 0.8, 0.8, 0.8, true)
+        local zoneText = centerZone and zone or (indent .. "         " .. zone)
+        local zoneLineIndex = addLine("|cffdecfb9" .. zoneText .. "|r",
+            0.8, 0.8, 0.8, true)
+        if centerZone and firstLineIndex and zoneLineIndex then
+            CenterLocationZone(tooltip, firstLineIndex, zoneLineIndex, prefix)
+        end
     else
         addLine(indent .. "|cffabb1b7" .. label .. ": |r|cffdecfb9"
             .. place .. "|r", 0.8, 0.8, 0.8, true)
@@ -168,6 +211,7 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
             text = capturedText or text, r = red, g = green, b = blue, wrap = wrap,
             withoutIDs = withoutIDs,
         }
+        return SafeCall(tooltip.NumLines, tooltip)
     end
     -- Native item text already has its own spacing. Adding a blank line here
     -- creates an exaggerated gap under the item name and on the pinned copy.
@@ -356,7 +400,8 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
         if grouped == "faction" and #row.ids >= 2 then
             local nearest = ClosestFactionTurnIn(row)
             if nearest then
-                AddLocationDetailLine(AddCapturedLine, indent, "Closest (continent)", nearest)
+                AddLocationDetailLine(tooltip, AddCapturedLine, indent,
+                    "Closest (continent)", nearest, true)
             end
         end
         if row.turnIns and #row.turnIns > 0 then
@@ -375,7 +420,7 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
                 elseif #row.turnIns > 2 then
                     place = place .. " (+" .. (#row.turnIns - 1) .. " other locations)"
                 end
-                AddLocationDetailLine(AddCapturedLine, indent, "Turn in", place)
+                AddLocationDetailLine(tooltip, AddCapturedLine, indent, "Turn in", place)
             end
         end
 
