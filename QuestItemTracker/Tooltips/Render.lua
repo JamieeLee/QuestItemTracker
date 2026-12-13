@@ -169,7 +169,7 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
         }
     end
     local function AddCapturedDoubleLine(text, rightText)
-        tooltip:AddDoubleLine(text, rightText, nil, nil, nil, 0.58, 0.66, 0.74)
+        tooltip:AddDoubleLine(text, rightText, 1, 1, 1, 0.58, 0.66, 0.74)
         -- The pinned view keeps the same left-side content; the Shift glyph
         -- is only a visual cue on the live tooltip's right-hand text column.
         capture.lines[#capture.lines + 1] = { text = text }
