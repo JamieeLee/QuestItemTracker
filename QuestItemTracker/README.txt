@@ -61,6 +61,8 @@ TOOLTIPS AND TURN-IN LOCATIONS
   destinations in the separate details bubble.
 - A single quest with multiple possible finishers also offers the full
   destination list in that details bubble.
+- A small ⇧ cue marks grouped faction turn-in rows with five or more quests,
+  reminding players that Shift-pinning is available.
 - Hold Shift over an item to open a separate interactive Pinned panel;
   hover its quest rows for destinations and release Shift to close it.
 - The pinned panel has an aged-gold border; its smaller details panel
