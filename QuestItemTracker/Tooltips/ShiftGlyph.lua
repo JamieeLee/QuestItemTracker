@@ -69,7 +69,9 @@ local function ShowHint(tooltip, lineIndex)
         return false
     end
     if nativeFont and type(hint.label.SetFont) == "function" then
-        pcall(hint.label.SetFont, hint.label, nativeFont, nativeSize, nativeFlags)
+        -- Keep the inline cue compact enough to fit the tooltip's existing
+        -- measured row width; overlay FontStrings do not affect auto-sizing.
+        pcall(hint.label.SetFont, hint.label, nativeFont, math.max(8, nativeSize - 2), nativeFlags)
     elseif GameTooltipText ~= nil and type(hint.label.SetFontObject) == "function" then
         pcall(hint.label.SetFontObject, hint.label, GameTooltipText)
     end
