@@ -57,10 +57,15 @@ end
 
 local function AddTooltipLines(tooltip, data, explicitItemID)
     if not tooltip or type(tooltip.AddLine) ~= "function" then return false end
-    SafeCall(ClearShiftPinHints, tooltip)
     local itemID, itemName = GetTooltipItem(tooltip, data, explicitItemID)
-    if not itemID then return false end
+    if not itemID then
+        SafeCall(ClearShiftPinHints, tooltip)
+        return false
+    end
+    -- Typed and legacy hooks can both fire for the same item. Preserve the
+    -- existing overlay when the tooltip is already decorated.
     if S.decoratedTooltips[tooltip] == itemID then return true end
+    SafeCall(ClearShiftPinHints, tooltip)
 
     -- Merge verified quest uses from the index, fast candidates, and native
     -- active quest data before evaluating KEEP/DELETE. A missing reverse link
