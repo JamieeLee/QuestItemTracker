@@ -6,8 +6,8 @@ local SafeCall = assert(api.SafeCall, "QIT load order: SafeCall")
 
 local FONT_PATH = "Interface\\AddOns\\QuestItemTracker\\Media\\QITF-Shift.ttf"
 local SHIFT_GLYPH = string.char(226, 135, 167) -- U+21E7: ⇧
-local HINT_GAP = 1
-local RIGHT_PADDING = 4
+local HINT_GAP = 3
+local MIN_TOOLTIP_WIDTH = 380
 local hintsByTooltip = setmetatable({}, { __mode = "k" })
 local usedByTooltip = setmetatable({}, { __mode = "k" })
 
@@ -33,16 +33,10 @@ local function NewFontString(tooltip)
 end
 
 -- Overlay FontStrings do not contribute to GameTooltip's auto-sized width.
--- Only draw the cue when the measured text, glyph, and compact border inset fit
--- inside the existing tooltip. Never enlarge or draw beyond the frame bounds.
-local function HasRoom(tooltip, sourceLine, textWidth, glyphWidth)
-    local left = tonumber(SafeCall(sourceLine.GetLeft, sourceLine))
-    local right = tonumber(SafeCall(tooltip.GetRight, tooltip))
-    if not left or not right then return false end
-
-    local required = HINT_GAP + glyphWidth + RIGHT_PADDING
-    local available = right - (left + textWidth)
-    return available >= required
+-- Give this grouped row a predictable minimum width, then place the cue directly
+-- after its measured text instead of silently hiding it when the original box is narrow.
+local function EnsureHintWidth(tooltip)
+    SafeCall(tooltip.SetMinimumWidth, tooltip, MIN_TOOLTIP_WIDTH)
 end
 
 local function ShowHint(tooltip, lineIndex)
@@ -77,11 +71,7 @@ local function ShowHint(tooltip, lineIndex)
     end
     SafeCall(hint.SetText, hint, SHIFT_GLYPH)
     SafeCall(hint.SetTextColor, hint, 0.58, 0.66, 0.74, 1)
-    local glyphWidth = tonumber(SafeCall(hint.GetStringWidth, hint)) or nativeSize
-    if not HasRoom(tooltip, sourceLine, textWidth, glyphWidth) then
-        SafeCall(hint.Hide, hint)
-        return false
-    end
+    EnsureHintWidth(tooltip)
 
     SafeCall(hint.ClearAllPoints, hint)
     SafeCall(hint.SetPoint, hint, "LEFT", sourceLine, "LEFT", textWidth + HINT_GAP, 0)
