@@ -64,7 +64,7 @@ local function ShowHint(tooltip, lineIndex)
         hints[index] = hint
     end
 
-    local ok = pcall(hint.SetFont, hint, FONT_PATH, math.max(9, nativeSize - 1), "OUTLINE")
+    local ok = pcall(hint.SetFont, hint, FONT_PATH, math.max(9, nativeSize - 1), "THICKOUTLINE")
     if not ok then
         SafeCall(hint.Hide, hint)
         return false
