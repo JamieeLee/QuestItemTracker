@@ -15,7 +15,7 @@ QITF requires the standalone **[QuestieDB](https://www.curseforge.com/wow/addons
 - **Automatic quest history:** Maintains character-specific active/completed quest records and repeatable-quest context without manual imports.
 - **Inventory display:** Choose **Bags + Bank** (default), **Bags only**, or **Hide counts**. Personal-bank snapshots continue to update in all modes; cached bank values include a last-checked time when visible.
 - **Turn-in locations:** Shows known NPC/object finishers and zones. Groups related faction turn-ins without losing their distinct destinations.
-- **Shift-pinned details:** Hold **Shift** while hovering a quest item to keep its information open in a separate interactive panel. Hover a quest row to inspect additional turn-in locations.
+- **Shift-pinned details:** Hold **Shift** while hovering a quest item to keep its information open in a separate interactive panel. A compact **⇧** indicator marks grouped faction turn-ins with five or more quests. Hover a quest row to inspect additional turn-in locations.
 - **Optional TomTom integration:** When TomTom is enabled and compatible position data is available, QITF can show a read-only **Closest (continent)** turn-in hint for grouped faction quests. It never changes navigation waypoints.
 - **Minimal settings:** Four checkboxes and a compact three-choice inventory selector, a movable minimap button, and a small required-dependency status light. Unrelated items are left alone. No slash commands are required for normal use.
 
@@ -56,7 +56,7 @@ QITF adds a compact section beneath the item's normal tooltip without replacing 
 
 Known finishers are shown inline for smaller quest groups. For crowded groups, hover the quest name to see their turn-in locations in a separate details box. A single quest with several possible finishers can also expose the additional locations this way.
 
-While hovering an item, hold **Shift** to open its separate **Pinned** panel. The pinned quest rows remain interactive even when the original item tooltip disappears. Release Shift to close the panel. The pinned panel and its smaller turn-in details box have matching aged-gold outlines.
+A small **⇧** glyph appears beside grouped faction turn-in rows containing five or more quests as a visual reminder of the Shift-pinning feature. While hovering an item, hold **Shift** to open its separate **Pinned** panel. The pinned quest rows remain interactive even when the original item tooltip disappears. Release Shift to close the panel. The pinned panel and its smaller turn-in details box have matching aged-gold outlines.
 
 ## Optional TomTom integration
 
