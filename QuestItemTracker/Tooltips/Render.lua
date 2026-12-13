@@ -90,8 +90,12 @@ local function AddLocationDetailLine(tooltip, addLine, indent, label, place, cen
         local firstLineIndex = addLine(indent .. "|cffabb1b7" .. label .. ": |r|cffdecfb9"
             .. npc .. "|r", 0.8, 0.8, 0.8, true)
         local zoneText = centerZone and zone or (indent .. "         " .. zone)
+        -- The live tooltip centers the city under the NPC; the separate
+        -- pinned capture retains the original indented location layout.
+        local capturedZoneText = centerZone
+            and (indent .. "         |cffdecfb9" .. zone .. "|r") or nil
         local zoneLineIndex = addLine("|cffdecfb9" .. zoneText .. "|r",
-            0.8, 0.8, 0.8, true)
+            0.8, 0.8, 0.8, true, nil, capturedZoneText)
         if centerZone and firstLineIndex and zoneLineIndex then
             CenterLocationZone(tooltip, firstLineIndex, zoneLineIndex, prefix)
         end
