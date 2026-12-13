@@ -328,10 +328,10 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
         local nameLine = nameIndent .. QuestNameColor(row.level)
             .. (row.rewardOrigin and "Reward from: " or "") .. row.name .. "|r"
         if showLevels then
-            nameLine = nameLine .. "  (" .. (row.level and ("Level " .. row.level) or "Level unknown") .. ")"
+            nameLine = nameLine .. " (" .. (row.level and ("Level " .. row.level) or "Level unknown") .. ")"
         end
         if #row.ids > 1 then
-            nameLine = nameLine .. "  |cff95a9b8(" .. #row.ids .. " quests)|r"
+            nameLine = nameLine .. " |cff95a9b8(" .. #row.ids .. " quests)|r"
         end
         AddCapturedLine(nameLine)
         -- Capture the actual quest row before optional closest-location lines

@@ -6,8 +6,8 @@ local SafeCall = assert(api.SafeCall, "QIT load order: SafeCall")
 
 local FONT_PATH = "Interface\\AddOns\\QuestItemTracker\\Media\\QITF-Shift.ttf"
 local SHIFT_GLYPH = string.char(226, 135, 167) -- U+21E7: ⇧
-local HINT_GAP = 6
-local RIGHT_PADDING = 10
+local HINT_GAP = 3
+local RIGHT_PADDING = 6
 local hintsByTooltip = setmetatable({}, { __mode = "k" })
 local usedByTooltip = setmetatable({}, { __mode = "k" })
 
@@ -33,26 +33,16 @@ local function NewFontString(tooltip)
 end
 
 -- Overlay FontStrings do not contribute to GameTooltip's auto-sized width.
--- If the row nearly reaches the frame edge, widen only by the missing amount
--- so the glyph keeps a deliberate inset rather than touching the border.
+-- Only draw the cue when the measured text, glyph, and small border inset fit
+-- inside the existing tooltip. Never enlarge or draw beyond the frame bounds.
 local function HasRoom(tooltip, sourceLine, textWidth, glyphWidth)
     local left = tonumber(SafeCall(sourceLine.GetLeft, sourceLine))
     local right = tonumber(SafeCall(tooltip.GetRight, tooltip))
-    if not left or not right then return true end
+    if not left or not right then return false end
 
     local required = HINT_GAP + glyphWidth + RIGHT_PADDING
     local available = right - (left + textWidth)
-    if available < required then
-        local currentWidth = tonumber(SafeCall(tooltip.GetWidth, tooltip))
-        if currentWidth and type(tooltip.SetWidth) == "function" then
-            local extra = required - available
-            pcall(tooltip.SetWidth, tooltip, currentWidth + extra)
-            left = tonumber(SafeCall(sourceLine.GetLeft, sourceLine)) or left
-            right = tonumber(SafeCall(tooltip.GetRight, tooltip)) or right
-            available = right - (left + textWidth)
-        end
-    end
-    return available >= required - 1
+    return available >= required
 end
 
 local function ShowHint(tooltip, lineIndex)
@@ -80,7 +70,7 @@ local function ShowHint(tooltip, lineIndex)
         hints[index] = hint
     end
 
-    local ok = pcall(hint.SetFont, hint, FONT_PATH, nativeSize + 1, "OUTLINE")
+    local ok = pcall(hint.SetFont, hint, FONT_PATH, nativeSize, "OUTLINE")
     if not ok then
         SafeCall(hint.Hide, hint)
         return false
