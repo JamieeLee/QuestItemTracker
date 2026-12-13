@@ -53,8 +53,8 @@ local glyph, pin = tooltip.created[1], tooltip.created[2]
 assert(glyph.font == "Interface\\AddOns\\QuestItemTracker\\Media\\QITF-Shift.ttf",
     "Shift glyph must use the bundled subset font")
 assert(glyph.text == string.char(226, 135, 167), "glyph must be U+21E7")
-assert(pin.text == "Pin" and pin.font == "Fonts\\FRIZQT__.TTF",
-    "Pin label must retain the game's native tooltip font")
+assert(pin.text == "Pin" and pin.font == "Fonts\\FRIZQT__.TTF" and pin.size == 10,
+    "Pin label must retain the native tooltip font at a compact size")
 assert(glyph.points[1][1] == "LEFT" and glyph.points[1][2] == sourceLine
     and glyph.points[1][4] == 187, "glyph must sit inline after the quest row")
 assert(pin.points[1][1] == "LEFT" and pin.points[1][2] == glyph,
