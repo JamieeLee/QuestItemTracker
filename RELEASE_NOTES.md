@@ -1,7 +1,9 @@
 # Quest Item Tracker Forever — v0.8.6-beta.1
 
 ### Improvements
-- Added a compact Shift-key pin cue beside grouped faction turn-ins containing five or more quests, without adding another tooltip row.
+- Add a compact Shift-key cue beside grouped faction turn-ins containing five or more quests, without adding another tooltip row.
+- Improve turn-in location alignment and consistency between regular and pinned tooltips.
 
-### Testing
-- Test build only. Quest matching, item advice, turn-in data, and retention safeguards are unchanged.
+### Compatibility
+- Inherit supported EllesmereUI background and border styling for the pinned information, turn-in details, settings and diagnostics panels while preserving QITF's text and layout.
+- Retain the original QITF appearance when EllesmereUI is unavailable.

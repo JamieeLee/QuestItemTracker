@@ -1,4 +1,4 @@
--- Verify the Shift glyph sits close to the quest text and never crosses the tooltip edge.
+-- Verify the approved filled Shift glyph, measured anchoring and overlay reuse.
 local api = {
     SafeCall = function(fn, ...)
         if type(fn) ~= "function" then return nil end
@@ -10,7 +10,7 @@ local api = {
 local NS = { api = api }
 local addonName = "QuestItemTracker"
 local FONT_PATH = "Interface\\AddOns\\QuestItemTracker\\Media\\QITF-Shift.ttf"
-local SHIFT_GLYPH = string.char(226, 135, 167)
+local SHIFT_GLYPH = string.char(226, 172, 134)
 
 local function NewFontString()
     local fs = { shown = false, points = {} }
@@ -65,10 +65,10 @@ assert(api.ShowShiftPinHint(tooltip, 7), "hint should render after widening the 
 assert(tooltip.minimumWidth == 380, "eligible row must widen the tooltip to 380px")
 assert(#tooltip.created == 1, "one eligible row should create one overlay glyph")
 local glyph = tooltip.created[1]
-assert(glyph.font == FONT_PATH and glyph.size == 11 and glyph.flags == "THICKOUTLINE",
-    "Shift glyph must use the bundled subset font one point smaller than the row with a heavier outline")
+assert(glyph.font == FONT_PATH and glyph.size == 14 and glyph.flags == "OUTLINE",
+    "Shift glyph must use the bundled filled-arrow subset font at the approved size and outline")
 assert(glyph.text == SHIFT_GLYPH and glyph.shown,
-    "the visible cue must contain only U+21E7")
+    "the visible cue must contain only U+2B06")
 assert(glyph.points[1][1] == "LEFT" and glyph.points[1][2] == sourceLine
     and glyph.points[1][4] == 187,
     "glyph must sit three pixels after the measured quest text")

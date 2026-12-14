@@ -853,11 +853,11 @@ assert(withNavigation:find('Closest (continent):',1,true),
   'TomTom with usable world coordinates should show a nearest hint')
 assert(withNavigation:find('Quartermaster 2',1,true)
   and withNavigation:find('Orgrimmar',1,true),
-  'nearest hint must retain the closest NPC and city when the line wraps')
+  'nearest hint must retain the closest NPC and city')
 assert(not withNavigation:find('Turn in:',1,true),
   'nearest hint must not expand the busy tooltip')
 
--- Adding a closest hint (and its wrapped city) must not move the clickable
+-- Adding a closest hint must not move the clickable
 -- target away from the '(5 quests)' row. Reproduce the live mis-targeting.
 local navQuestLine, navCityLine
 for index, line in ipairs(GameTooltip.lines) do
@@ -869,7 +869,9 @@ for index, line in ipairs(GameTooltip.lines) do
   end
 end
 assert(navQuestLine and navCityLine and navCityLine>navQuestLine,
-  'test must contain a five-quest row followed by a wrapped location')
+  'test must contain a five-quest row followed by its location')
+assert(GameTooltip.lines[navCityLine]:find('Quartermaster 2, Orgrimmar',1,true),
+  'closest NPC and city must share a comma-separated line')
 cursorX,cursorY=300,593-(navQuestLine-1)*16
 GameTooltip.scripts.OnUpdate(GameTooltip,0.2)
 assert(bubble.shown,
@@ -882,7 +884,7 @@ end
 cursorY=593-(navCityLine-1)*16
 GameTooltip.scripts.OnUpdate(GameTooltip,0.2)
 assert(not bubble.shown,
-  'wrapped city line must not be the clickable quest target')
+  'closest location line must not be the clickable quest target')
 cursorX,cursorY=100,500
 _G.TomTom.GetCurrentPlayerPosition=nil
 assert(tooltip(4894):find('Closest (continent):',1,true),

@@ -49,6 +49,7 @@ api.AddonVersion=function() return "0.8-beta.10" end
 api.QuestieDBReady=function() return true end
 api.GetItemIDFromLink=function() return nil end
 assert(loadfile('QuestItemTracker/Core/Settings.lua'))('QuestItemTracker',NS)
+assert(loadfile('QuestItemTracker/UI/Theme.lua'))('QuestItemTracker',NS)
 assert(loadfile('QuestItemTracker/UI/Options.lua'))('QuestItemTracker',NS)
 api.ToggleOptionsPanel()
 local reload
