@@ -12,6 +12,7 @@ Core/History.lua
 Core/Inventory.lua
 Core/QuestData.lua
 Core/Settings.lua
+UI/Theme.lua
 UI/Options.lua
 UI/Minimap.lua
 TurnIns/Locations.lua

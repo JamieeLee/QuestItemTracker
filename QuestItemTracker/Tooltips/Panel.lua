@@ -4,6 +4,7 @@ local _, NS = ...
 assert(NS.state)
 local api = assert(NS.api)
 local SafeCall = assert(api.SafeCall)
+local NewThemeRefresh = assert(api.NewThemeRefresh)
 
 local function Solid(texture, r, g, b, a)
     if type(texture.SetColorTexture) == "function" then
@@ -26,6 +27,7 @@ local function NewPanel(name, width, interactive)
         frame:SetClampedToScreen(true)
     end
 
+    local stockTextures = {}
     local backdropOk = false
     if type(frame.SetBackdrop) == "function" then
         backdropOk = pcall(frame.SetBackdrop, frame, {
@@ -46,6 +48,7 @@ local function NewPanel(name, width, interactive)
         local texture = frame:CreateTexture(nil, "BACKGROUND")
         texture:SetAllPoints(frame)
         Solid(texture, 0.04, 0.04, 0.04, 0.96)
+        stockTextures[#stockTextures + 1] = texture
     end
 
     -- Both QITF panels use the same aged-gold outline. Keep the turn-in
@@ -60,6 +63,7 @@ local function NewPanel(name, width, interactive)
             edge:SetPoint(endPoint, frame, endPoint, x2, y2)
             if horizontal then edge:SetHeight(thickness) else edge:SetWidth(thickness) end
             Solid(edge, 0.63, 0.47, 0.26, 0.9)
+            stockTextures[#stockTextures + 1] = edge
         end
         BorderEdge("TOPLEFT", "TOPRIGHT", 2, -2, -2, -2, true)
         BorderEdge("BOTTOMLEFT", "BOTTOMRIGHT", 2, 2, -2, 2, true)
@@ -68,6 +72,15 @@ local function NewPanel(name, width, interactive)
     end
 
     local panel = { frame = frame, width = width, labels = {}, hitFrames = {} }
+    panel.RefreshTheme = NewThemeRefresh(frame, function(visible)
+        if backdropOk then
+            SafeCall(frame.SetBackdropColor, frame, 0.04, 0.04, 0.04, visible and 0.97 or 0)
+            SafeCall(frame.SetBackdropBorderColor, frame, 0.65, 0.55, 0.38, visible and 0.92 or 0)
+        end
+        for _, texture in ipairs(stockTextures) do
+            if visible then texture:Show() else texture:Hide() end
+        end
+    end)
     function panel:Render(lines, interactiveRows, onEnter, onLeave)
         local widest = self.width - 24
         local offsets = {}
