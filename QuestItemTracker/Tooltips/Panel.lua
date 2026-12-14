@@ -26,8 +26,11 @@ local function NewPanel(name, width, interactive)
         frame:SetClampedToScreen(true)
     end
 
+    local eui = _G and _G.EllesmereUI
+    local themed = eui and type(eui.MakeTooltipLook) == "function" and type(eui.PaintTooltipLook) == "function"
+    if themed then themed = pcall(eui.MakeTooltipLook, frame) end
     local backdropOk = false
-    if type(frame.SetBackdrop) == "function" then
+    if not themed and type(frame.SetBackdrop) == "function" then
         backdropOk = pcall(frame.SetBackdrop, frame, {
             bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
             edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
@@ -42,7 +45,7 @@ local function NewPanel(name, width, interactive)
         if type(frame.SetBackdropBorderColor) == "function" then
             frame:SetBackdropBorderColor(0.65, 0.55, 0.38, 0.92)
         end
-    else
+    elseif not themed then
         local texture = frame:CreateTexture(nil, "BACKGROUND")
         texture:SetAllPoints(frame)
         Solid(texture, 0.04, 0.04, 0.04, 0.96)
@@ -52,7 +55,7 @@ local function NewPanel(name, width, interactive)
     -- details bubble thinner than the Shift-pinned parent panel, so the
     -- subordinate box visually belongs to it without competing for focus.
     -- These ARTWORK textures receive no mouse input or tooltip skin hooks.
-    do
+    if not themed then
         local thickness = interactive and 2 or 1
         local function BorderEdge(startPoint, endPoint, x1, y1, x2, y2, horizontal)
             local edge = frame:CreateTexture(nil, "ARTWORK")
@@ -69,6 +72,22 @@ local function NewPanel(name, width, interactive)
 
     local panel = { frame = frame, width = width, labels = {}, hitFrames = {} }
     function panel:Render(lines, interactiveRows, onEnter, onLeave)
+        local widest = width - 24
+        for i, line in ipairs(lines) do
+            local label = self.labels[i] or frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+            self.labels[i] = label
+            local native = _G and _G.GameTooltipTextLeft2
+            if native and native.GetFont and label.SetFont then
+                local font, size, flags = native:GetFont()
+                if font and size then SafeCall(label.SetFont, label, font, size, flags) end
+            end
+            label:SetWidth(0)
+            label:SetText(line.text or "")
+            widest = math.max(widest, tonumber(SafeCall(label.GetStringWidth, label)) or 0)
+        end
+        local width = math.max(self.width, widest + 24)
+        local screen = UIParent and tonumber(SafeCall(UIParent.GetWidth, UIParent))
+        if screen and screen > 48 then width = math.min(width, screen - 32) end
         local y = 12
         frame.qitLines = {}
         for i, line in ipairs(lines) do
@@ -117,6 +136,7 @@ local function NewPanel(name, width, interactive)
             if self.hitFrames[i] then self.hitFrames[i]:Hide() end
         end
         frame:SetSize(width, y + 11)
+        if themed then SafeCall(eui.PaintTooltipLook, frame) end
     end
     frame:Hide()
     return panel
