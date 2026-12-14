@@ -51,8 +51,8 @@ local function AddLocationDetailLine(addLine, indent, label, place, inlinePlace)
     elseif npc and zone and (#npc + #zone + #label + 2) >= 36 then
         addLine(indent .. "|cffabb1b7" .. label .. ": |r|cffdecfb9"
             .. npc .. "|r", 0.8, 0.8, 0.8, true)
-        addLine(indent .. "         |cffdecfb9" .. zone .. "|r",
-            0.8, 0.8, 0.8, true)
+        addLine("|cffdecfb9" .. zone .. "|r",
+            0.8, 0.8, 0.8, true, nil, nil, indent .. label .. ": ")
     else
         addLine(indent .. "|cffabb1b7" .. label .. ": |r|cffdecfb9"
             .. place .. "|r", 0.8, 0.8, 0.8, true)
@@ -161,8 +161,37 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
     -- Capture QITF-authored lines as they are rendered, not by scraping
     -- GameTooltip's recycled native fontstrings after the fact.
     local capture = { itemID = itemID, lines = {}, hoverRows = {} }
-    local function AddCapturedLine(text, red, green, blue, wrap, withoutIDs, capturedText)
-        tooltip:AddLine(text, red, green, blue, wrap)
+    local function AddCapturedLine(text, red, green, blue, wrap, withoutIDs, capturedText, alignPrefix)
+        local liveText = text
+        if alignPrefix then
+            local padding = string.rep(" ", #alignPrefix)
+            local name = SafeCall(tooltip.GetName, tooltip)
+            local previous = SafeCall(tooltip.NumLines, tooltip)
+            local native = name and previous and _G[name .. "TextLeft" .. previous]
+            if native and native.GetFont and tooltip.CreateFontString then
+                local measure = tooltip.qitLocationMeasure
+                if not measure then
+                    measure = tooltip:CreateFontString(nil, "OVERLAY", "GameTooltipText")
+                    measure:Hide()
+                    tooltip.qitLocationMeasure = measure
+                end
+                local font, size, flags = native:GetFont()
+                if font and size then
+                    measure:SetFont(font, size, flags)
+                    measure:SetText(alignPrefix .. "M")
+                    local target = measure:GetStringWidth() + 3
+                    local bestError = math.huge
+                    for n = 0, 40 do
+                        local candidate = string.rep(" ", n)
+                        measure:SetText(candidate .. "M")
+                        local err = math.abs(measure:GetStringWidth() - target)
+                        if err < bestError then padding, bestError = candidate, err end
+                    end
+                end
+            end
+            liveText = padding .. text
+        end
+        tooltip:AddLine(liveText, red, green, blue, wrap)
         -- Keep a semantic ID-free alternative for the separate pinned view.
         -- false means this line consists entirely of technical identifiers;
         -- a string preserves the non-ID status portion of a combined line.
@@ -170,7 +199,7 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
         -- original, carefully spaced quest row untouched.
         capture.lines[#capture.lines + 1] = {
             text = capturedText or text, r = red, g = green, b = blue, wrap = wrap,
-            withoutIDs = withoutIDs,
+            withoutIDs = withoutIDs, alignPrefix = alignPrefix,
         }
         return SafeCall(tooltip.NumLines, tooltip)
     end

@@ -5,7 +5,7 @@ local api = assert(NS.api)
 local SafeCall = assert(api.SafeCall, "QIT load order: SafeCall")
 
 local FONT_PATH = "Interface\\AddOns\\QuestItemTracker\\Media\\QITF-Shift.ttf"
-local SHIFT_GLYPH = string.char(226, 135, 167) -- U+21E7: ⇧
+local SHIFT_GLYPH = string.char(226, 172, 134) -- U+2B06: ⬆
 local HINT_GAP = 3
 local MIN_TOOLTIP_WIDTH = 380
 local hintsByTooltip = setmetatable({}, { __mode = "k" })
@@ -64,7 +64,7 @@ local function ShowHint(tooltip, lineIndex)
         hints[index] = hint
     end
 
-    local ok = pcall(hint.SetFont, hint, FONT_PATH, math.max(9, nativeSize - 1), "THICKOUTLINE")
+    local ok = pcall(hint.SetFont, hint, FONT_PATH, math.max(14, nativeSize + 2), "OUTLINE")
     if not ok then
         SafeCall(hint.Hide, hint)
         return false

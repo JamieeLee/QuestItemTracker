@@ -140,7 +140,7 @@ local function PinCurrentItem(tooltip)
         if text then
             -- Do not modify the captured tooltip text or its saved geometry.
             content[#content + 1] = {
-                text = text, r = line.r, g = line.g, b = line.b, wrap = line.wrap,
+                text = text, r = line.r, g = line.g, b = line.b, wrap = line.wrap, alignPrefix = line.alignPrefix,
             }
             displayedLine[index] = #content
         end
