@@ -1,4 +1,4 @@
-# Quest Item Tracker Forever — v0.8.6-beta.1
+# Quest Item Tracker Forever — v0.8.6
 
 ### Improvements
 - Add a compact Shift-key cue beside grouped faction turn-ins containing five or more quests, without adding another tooltip row.
