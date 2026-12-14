@@ -61,10 +61,14 @@ TOOLTIPS AND TURN-IN LOCATIONS
   destinations in the separate details bubble.
 - A single quest with multiple possible finishers also offers the full
   destination list in that details bubble.
+- A small ⬆ cue marks grouped faction turn-in rows with five or more quests,
+  reminding players that Shift-pinning is available.
 - Hold Shift over an item to open a separate interactive Pinned panel;
   hover its quest rows for destinations and release Shift to close it.
-- The pinned panel has an aged-gold border; its smaller details panel
-  uses a thinner matching outline.
+- On the stock UI the pinned panel has an aged-gold border; its smaller
+  details panel uses a thinner matching outline. With compatible EllesmereUI
+  styling, both panels, settings and diagnostics inherit backgrounds and
+  borders; QITF's text and layout remain unchanged.
 - Known coordinates are optional (OFF by default).
 - Known turn-in locations and coordinates do not require TomTom.
 
@@ -72,7 +76,7 @@ OPTIONAL TOMTOM INTEGRATION
 - Install and enable TomTom alongside QITF if you want optional nearest
   turn-in hints; there is no extra QITF setup.
 - With TomTom active and compatible HereBeDragons or C_Map world-position
-  data, grouped faction turn-ins may show Closest (continent): NPC - Zone.
+  data, grouped faction turn-ins may show Closest (continent): NPC, Zone.
 - The hint uses verified QuestieDB finisher positions on the player's
   current continent. Missing or incomparable locations suppress it.
 - This is NOT a TomTom arrow or waypoint. QITF never creates, moves,

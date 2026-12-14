@@ -12,6 +12,7 @@ local InventoryDisplayMode = assert(api.InventoryDisplayMode, "QIT load order: I
 local ExternalIDOwner = assert(api.ExternalIDOwner, "QIT load order: ExternalIDOwner")
 local ExternalReloadOwner = assert(api.ExternalReloadOwner, "QIT load order: ExternalReloadOwner")
 local DEFAULT_SETTINGS = assert(NS.defaults)
+local NewThemeRefresh = assert(api.NewThemeRefresh)
 
 local optionsPanel
 S.minimapButton = nil 
@@ -210,6 +211,11 @@ local function CreateDiagnosticsPanel(parent)
     band:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -3, -3)
     band:SetHeight(43)
     SetSolidColor(band, 0.125, 0.101, 0.072, 0.96)
+    local RefreshTheme = NewThemeRefresh(panel, function(visible)
+        for _, texture in ipairs({ border, background, band }) do
+            if visible then texture:Show() else texture:Hide() end
+        end
+    end)
 
     local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", panel, "TOPLEFT", 16, -15)
@@ -268,6 +274,7 @@ local function CreateDiagnosticsPanel(parent)
     end
 
     panel:SetScript("OnShow", function()
+        RefreshTheme()
         local ready = QuestieDBStatus()
         questStatus:SetText("QuestieDB: " .. (ready and "Ready" or "Needs attention"))
         if type(questStatus.SetTextColor) == "function" then
@@ -333,6 +340,11 @@ local function CreateOptionsPanel()
     headerBand:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -3, -3)
     headerBand:SetHeight(43)
     SetSolidColor(headerBand, 0.125, 0.101, 0.072, 0.96)
+    local RefreshTheme = NewThemeRefresh(panel, function(visible)
+        for _, texture in ipairs({ border, background, headerBand }) do
+            if visible then texture:Show() else texture:Hide() end
+        end
+    end)
 
     local stripe = panel:CreateTexture(nil, "ARTWORK")
     stripe:SetHeight(2)
@@ -666,6 +678,7 @@ local function CreateOptionsPanel()
     RefreshReloadControl()
 
     panel:SetScript("OnShow", function()
+        RefreshTheme()
         UpdateQuestieDBStatusLight()
         for _, row in ipairs(checkboxes) do
             row.frame:SetChecked(SettingEnabled(row.key))

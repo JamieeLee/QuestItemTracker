@@ -67,6 +67,7 @@ local function ShowTurnInBubble(owner, row)
     end
     turnInBubbleOwner, turnInBubbleRow = owner, row
     bubble:Show()
+    turnInBubble.RefreshTheme()
 end
 
 local function UpdateTurnInHover(tooltip)
@@ -140,7 +141,7 @@ local function PinCurrentItem(tooltip)
         if text then
             -- Do not modify the captured tooltip text or its saved geometry.
             content[#content + 1] = {
-                text = text, r = line.r, g = line.g, b = line.b, wrap = line.wrap,
+                text = text, r = line.r, g = line.g, b = line.b, wrap = line.wrap, alignPrefix = line.alignPrefix,
             }
             displayedLine[index] = #content
         end
@@ -180,6 +181,7 @@ local function PinCurrentItem(tooltip)
     end
     S.pinnedInfo = { frame = frame, itemID = capture.itemID }
     frame:Show()
+    pinnedPanel.RefreshTheme()
     local shown = type(frame.IsShown) ~= "function" or frame:IsShown()
     pinSuccesses = pinSuccesses + 1
     lastPinResult = "Pinned item " .. tostring(capture.itemID)

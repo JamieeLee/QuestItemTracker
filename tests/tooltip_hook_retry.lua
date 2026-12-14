@@ -17,7 +17,7 @@ hooksecurefunc = function(frame, method, callback)
 end
 local ns = { state = { hookStats = { setters = 0 } }, api = {} }
 for _, name in ipairs({"Print", "SafeCall", "GetItemIDFromLink", "ClearTurnInHover",
-    "UpdateTurnInHover", "PinCurrentItem", "AddTooltipLines", "GetTooltipItem", "SettingEnabled"}) do
+    "ClearShiftPinHints", "UpdateTurnInHover", "PinCurrentItem", "AddTooltipLines", "GetTooltipItem", "SettingEnabled"}) do
     ns.api[name] = function() end
 end
 assert(loadfile("QuestItemTracker/Tooltips/Hooks.lua"))("QuestItemTracker", ns)

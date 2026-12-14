@@ -33,19 +33,26 @@ local QuestMatchesPlayerEligibility = assert(api.QuestMatchesPlayerEligibility, 
 local QuestTurnInDetails = assert(api.QuestTurnInDetails, "QIT load order: QuestTurnInDetails")
 local ClosestFactionTurnIn = assert(api.ClosestFactionTurnIn, "QIT load order: ClosestFactionTurnIn")
 local ClearTurnInHover = assert(api.ClearTurnInHover, "QIT load order: ClearTurnInHover")
+local ClearShiftPinHints = assert(api.ClearShiftPinHints, "QIT load order: ClearShiftPinHints")
+local ShowShiftPinHint = assert(api.ShowShiftPinHint, "QIT load order: ShowShiftPinHint")
+local IsShiftPinHintEligible = assert(api.IsShiftPinHintEligible, "QIT load order: IsShiftPinHintEligible")
 
--- Reuse the same compact, full-text formatting for regular turn-ins and
--- optional nearest hints. WoW's native tooltip may truncate a long colored
--- AddLine even with wrapText=true, especially near narrow bag windows.
-local function AddLocationDetailLine(addLine, indent, label, place)
+-- Keep the closest faction NPC and zone together on one readable line.
+-- Other long turn-in details retain their existing two-line layout.
+local function AddLocationDetailLine(addLine, indent, label, place, inlinePlace)
     local split = string.find(place, " — ", 1, true)
     local npc = split and string.sub(place, 1, split - 1)
     local zone = split and string.sub(place, split + #" — ")
-    if npc and zone and (#npc + #zone + #label + 2) >= 36 then
+    if inlinePlace and npc and zone then
+        -- Keep the same comma-separated NPC and city line in both the live
+        -- tooltip and the independent Shift-pinned panel.
+        addLine(indent .. "|cffabb1b7" .. label .. ": |r|cffdecfb9"
+            .. npc .. ", " .. zone .. "|r", 0.8, 0.8, 0.8, true)
+    elseif npc and zone and (#npc + #zone + #label + 2) >= 36 then
         addLine(indent .. "|cffabb1b7" .. label .. ": |r|cffdecfb9"
             .. npc .. "|r", 0.8, 0.8, 0.8, true)
-        addLine(indent .. "         |cffdecfb9"
-            .. zone .. "|r", 0.8, 0.8, 0.8, true)
+        addLine("|cffdecfb9" .. zone .. "|r",
+            0.8, 0.8, 0.8, true, nil, nil, indent .. label .. ": ")
     else
         addLine(indent .. "|cffabb1b7" .. label .. ": |r|cffdecfb9"
             .. place .. "|r", 0.8, 0.8, 0.8, true)
@@ -55,8 +62,14 @@ end
 local function AddTooltipLines(tooltip, data, explicitItemID)
     if not tooltip or type(tooltip.AddLine) ~= "function" then return false end
     local itemID, itemName = GetTooltipItem(tooltip, data, explicitItemID)
-    if not itemID then return false end
+    if not itemID then
+        SafeCall(ClearShiftPinHints, tooltip)
+        return false
+    end
+    -- Typed and legacy hooks can both fire for the same item. Preserve the
+    -- existing inline Shift glyph when the tooltip is already decorated.
     if S.decoratedTooltips[tooltip] == itemID then return true end
+    SafeCall(ClearShiftPinHints, tooltip)
 
     -- Merge verified quest uses from the index, fast candidates, and native
     -- active quest data before evaluating KEEP/DELETE. A missing reverse link
@@ -148,15 +161,47 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
     -- Capture QITF-authored lines as they are rendered, not by scraping
     -- GameTooltip's recycled native fontstrings after the fact.
     local capture = { itemID = itemID, lines = {}, hoverRows = {} }
-    local function AddCapturedLine(text, red, green, blue, wrap, withoutIDs)
-        tooltip:AddLine(text, red, green, blue, wrap)
+    local function AddCapturedLine(text, red, green, blue, wrap, withoutIDs, capturedText, alignPrefix)
+        local liveText = text
+        if alignPrefix then
+            local padding = string.rep(" ", #alignPrefix)
+            local name = SafeCall(tooltip.GetName, tooltip)
+            local previous = SafeCall(tooltip.NumLines, tooltip)
+            local native = name and previous and _G[name .. "TextLeft" .. previous]
+            if native and native.GetFont and tooltip.CreateFontString then
+                local measure = tooltip.qitLocationMeasure
+                if not measure then
+                    measure = tooltip:CreateFontString(nil, "OVERLAY", "GameTooltipText")
+                    measure:Hide()
+                    tooltip.qitLocationMeasure = measure
+                end
+                local font, size, flags = native:GetFont()
+                if font and size then
+                    measure:SetFont(font, size, flags)
+                    measure:SetText(alignPrefix .. "M")
+                    local target = measure:GetStringWidth() + 3
+                    local bestError = math.huge
+                    for n = 0, 40 do
+                        local candidate = string.rep(" ", n)
+                        measure:SetText(candidate .. "M")
+                        local err = math.abs(measure:GetStringWidth() - target)
+                        if err < bestError then padding, bestError = candidate, err end
+                    end
+                end
+            end
+            liveText = padding .. text
+        end
+        tooltip:AddLine(liveText, red, green, blue, wrap)
         -- Keep a semantic ID-free alternative for the separate pinned view.
         -- false means this line consists entirely of technical identifiers;
         -- a string preserves the non-ID status portion of a combined line.
+        -- capturedText lets a live-only compact cue leave the pinned panel's
+        -- original, carefully spaced quest row untouched.
         capture.lines[#capture.lines + 1] = {
-            text = text, r = red, g = green, b = blue, wrap = wrap,
-            withoutIDs = withoutIDs,
+            text = capturedText or text, r = red, g = green, b = blue, wrap = wrap,
+            withoutIDs = withoutIDs, alignPrefix = alignPrefix,
         }
+        return SafeCall(tooltip.NumLines, tooltip)
     end
     -- Native item text already has its own spacing. Adding a blank line here
     -- creates an exaggerated gap under the item name and on the pinned copy.
@@ -318,21 +363,35 @@ local function AddTooltipLines(tooltip, data, explicitItemID)
         local nameIndent = grouped and "  " or ""
         local nameLine = nameIndent .. QuestNameColor(row.level)
             .. (row.rewardOrigin and "Reward from: " or "") .. row.name .. "|r"
+        local pinnedNameLine = nameLine
+        local hasShiftHint = IsShiftPinHintEligible(grouped, #row.ids)
         if showLevels then
-            nameLine = nameLine .. "  (" .. (row.level and ("Level " .. row.level) or "Level unknown") .. ")"
+            local levelText = "  (" .. (row.level and ("Level " .. row.level) or "Level unknown") .. ")"
+            nameLine = nameLine .. levelText
+            pinnedNameLine = pinnedNameLine .. levelText
         end
         if #row.ids > 1 then
-            nameLine = nameLine .. "  |cff95a9b8(" .. #row.ids .. " quests)|r"
+            local questCountText = "|cff95a9b8(" .. #row.ids .. " quests)|r"
+            -- Keep the normal two-space rhythm everywhere except the one live
+            -- row that needs room for the Shift glyph. The pinned panel keeps
+            -- the original spacing regardless of this tooltip-only adjustment.
+            nameLine = nameLine .. (hasShiftHint and " " or "  ") .. questCountText
+            pinnedNameLine = pinnedNameLine .. "  " .. questCountText
         end
-        AddCapturedLine(nameLine)
+        AddCapturedLine(nameLine, nil, nil, nil, nil, nil,
+            hasShiftHint and pinnedNameLine or nil)
         -- Capture the actual quest row before optional closest-location lines
         -- are appended. Native and pinned hover targets must agree.
         local questLine = SafeCall(tooltip.NumLines, tooltip)
+        if questLine and IsShiftPinHintEligible(grouped, #row.ids) then
+            SafeCall(ShowShiftPinHint, tooltip, questLine)
+        end
         local questCaptureLine = #capture.lines
         if grouped == "faction" and #row.ids >= 2 then
             local nearest = ClosestFactionTurnIn(row)
             if nearest then
-                AddLocationDetailLine(AddCapturedLine, indent, "Closest (continent)", nearest)
+                AddLocationDetailLine(AddCapturedLine, indent,
+                    "Closest (continent)", nearest, true)
             end
         end
         if row.turnIns and #row.turnIns > 0 then
