@@ -1,9 +1,6 @@
-# Quest Item Tracker Forever — v0.8.6
-
-### Improvements
-- Add a compact Shift-key cue beside grouped faction turn-ins containing five or more quests, without adding another tooltip row.
-- Improve turn-in location alignment and consistency between regular and pinned tooltips.
+# Quest Item Tracker Forever — v0.8.7
 
 ### Compatibility
-- Inherit supported EllesmereUI background and border styling for the pinned information, turn-in details, settings and diagnostics panels while preserving QITF's text and layout.
-- Retain the original QITF appearance when EllesmereUI is unavailable.
+- Support QuestieDB 1.1.16 live database corrections. Quest-item data refreshes automatically when relevant quest or item records change.
+- Keep deletion advice conservative during a database refresh and close pinned details when their information becomes outdated.
+- Retain compatibility with older QuestieDB versions.

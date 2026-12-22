@@ -56,6 +56,18 @@ _G.ItemDB={relatedQuests=function(id)
  end, startQuest=function(id)return id==9104 and 603 or 0 end, questRewards=function(id)return id==9106 and {605} end}
 LibQuestieDB.Quest=QuestDB
 LibQuestieDB.Item=ItemDB
+-- The named contract-6 view may expose the optional contract-7 listener.
+local correctionsChanged, subscriptionCount
+subscriptionCount=0
+_G.GetLibQuestieDB=function(contract,addon)
+ assert(contract==6 and addon=='QuestItemTracker')
+ return LibQuestieDB
+end
+LibQuestieDB.RegisterCorrectionsChangedCallback=function(addon,callback)
+ assert(addon=='QuestItemTracker' and type(callback)=='function')
+ subscriptionCount=subscriptionCount+1
+ correctionsChanged=callback
+end
 _G.C_Item={GetItemName=function(id)return ({[9001]='Mixed Item',[9003]='Neutral Item',[9004]='Skyborne Item',[15848]='Crate of Ghost Magnets',[6948]='Hearthstone',[9101]='Spell tool',[9102]='Required source',[9103]='Quest starter',[9104]='Item starter via itemDB',[9105]='Event item',[9106]='Reward-only',[9107]='Repeat item',[9300]='Class quest item'})[id] end}
 _G.GetItemInfo=function(id)return C_Item.GetItemName(id) end
 local completed={[100]=true,[606]=true,[701]=true}
@@ -295,6 +307,43 @@ local function noDelete(context)
  return lines
 end
 assert(tooltip(9300):find('SAFE TO DELETE',1,true),'healthy baseline missing')
+-- A live correction may add a future item use not present in the old reverse
+-- link. Immediately block deletion, then rebuild from the corrected quest data.
+assert(subscriptionCount==1 and correctionsChanged,'correction listener not registered once')
+local correctionObjectives=QuestDB.objectives
+local correctionIds=QuestDB.GetAllIds
+local idReads=0
+QuestDB.GetAllIds=function()
+ idReads=idReads+1
+ return correctionIds()
+end
+QuestDB.objectives=function(id)
+ if id==300 then return {[3]={{9003,'Neutral item',2},{9300,'Class quest item',1}}} end
+ return correctionObjectives(id)
+end
+local pinnedHidden=false
+assert(ns.state.qitCaptures[GameTooltip],'expected tooltip capture')
+ns.state.pinnedInfo={itemID=9300,frame={Hide=function() pinnedHidden=true end}}
+correctionsChanged({Npc=true,Object=true})
+assert(pinnedHidden and not ns.state.pinnedInfo and not ns.state.qitCaptures[GameTooltip],
+ 'database corrections must discard stale pin snapshots')
+assert(ns.state.dbIndexReady and idReads==0,'location correction must not rebuild item index')
+correctionsChanged({Quest=true})
+correctionsChanged({Item=true})
+assert(not ns.state.dbIndexReady and ns.state.dbIndexRunning,'old index stayed authoritative')
+assert(next(ns.state.itemQuestIndex)==nil,'stale reverse relations survived invalidation')
+assert(idReads==0,'correction delivery performed an immediate index scan')
+noDelete('queued correction rebuild')
+drainIndex()
+assert(idReads==1 and subscriptionCount==1,'correction batch must rebuild exactly once')
+assert(tooltip(9300):find('KEEP',1,true),'new future quest use did not prevent deletion')
+-- Withdrawal removes stale associations too.
+QuestDB.objectives=correctionObjectives
+correctionsChanged({Quest=true})
+drainIndex()
+assert(tooltip(9300):find('SAFE TO DELETE',1,true),'withdrawn relation stayed in the index')
+QuestDB.GetAllIds=correctionIds
+
 local originalObjectives=C_QuestLog.GetQuestObjectives
 local badObjectives={
  function() error('simulated objective failure') end,

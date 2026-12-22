@@ -156,7 +156,57 @@ local function VisitQuestItemRelations(questID, add)
     return reliable
 end
 
-local function BuildQuestItemIndex()
+local indexWorker
+local rebuildQueued = false
+local correctionSubscriptionAttempted = false
+local BuildQuestItemIndex
+
+local function GetIndexWorker()
+    if not indexWorker then indexWorker = CreateFrame("Frame") end
+    return indexWorker
+end
+
+local function QueueQuestItemIndexRebuild()
+    -- The old index is no longer authoritative, even before the deferred
+    -- rebuild starts. Partial lookups can still confirm known current uses.
+    S.itemQuestIndex = {}
+    S.dbIndexReady = false
+    S.dbIndexRunning = true
+    S.dbIndexFailed = false
+    S.dbIndexProcessed = 0
+    S.dbIndexTotal = 0
+    if rebuildQueued then return end
+    rebuildQueued = true
+    -- Replace an in-flight worker instead of letting mixed old/new records
+    -- finish as complete. Several publications in one frame coalesce.
+    local worker = GetIndexWorker()
+    worker:SetScript("OnUpdate", function(self)
+        self:SetScript("OnUpdate", nil)
+        self:Hide()
+        rebuildQueued = false
+        S.dbIndexRunning = false
+        BuildQuestItemIndex()
+    end)
+    worker:Show()
+end
+
+local function SubscribeToCorrections()
+    if correctionSubscriptionAttempted then return end
+    correctionSubscriptionAttempted = true
+    local register = LibQuestieDB and LibQuestieDB.RegisterCorrectionsChangedCallback
+    -- Contract 7 exposes this optional capability even on the contract-6
+    -- compatibility view. Older installations keep their normal startup index.
+    if type(register) ~= "function" then return end
+    local ok, err = pcall(register, addonName, function(changed)
+        if changed.Quest or changed.Item then QueueQuestItemIndexRebuild() end
+        if changed.Quest or changed.Item or changed.Npc or changed.Object then
+            SafeCall(api.InvalidateQuestieDBPanels)
+        end
+    end)
+    if not ok then Print("QuestieDB correction subscription unavailable: " .. tostring(err)) end
+end
+
+BuildQuestItemIndex = function()
     if S.dbIndexRunning or S.dbIndexReady then return end
     local ready, reason = QuestieDBReady()
     if not ready then
@@ -164,6 +214,7 @@ local function BuildQuestItemIndex()
         return
     end
 
+    SubscribeToCorrections()
     local ids = SafeCall(QuestDB.GetAllIds)
     if type(ids) ~= "table" then
         S.dbIndexFailed = true
@@ -202,8 +253,7 @@ local function BuildQuestItemIndex()
     S.itemQuestIndex = {}
 
     local cursor = 1
-    local worker = CreateFrame("Frame")
-    worker:Show()
+    local worker = GetIndexWorker()
     worker:SetScript("OnUpdate", function(self)
         local budget = 40
         while budget > 0 and cursor <= #ids do
@@ -228,6 +278,7 @@ local function BuildQuestItemIndex()
             -- in item tooltips until the next successful index build.
         end
     end)
+    worker:Show()
 end
 
 -- A fast, per-item lookup while the full reverse index is still warming up.

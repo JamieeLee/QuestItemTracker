@@ -108,6 +108,16 @@ local function ReleasePinnedItem(reason)
     pinned.frame:Hide()
 end
 
+-- Captured text is a snapshot. Drop stale QITF-owned detail panels after
+-- corrections without rewriting another addon's native tooltip. A fresh
+-- hover captures the corrected data.
+local function InvalidateQuestieDBPanels()
+    ReleasePinnedItem("QuestieDB corrections changed")
+    HideTurnInBubble()
+    S.qitCaptures = setmetatable({}, { __mode = "k" })
+    S.turnInHoverRows = setmetatable({}, { __mode = "k" })
+end
+
 local function PinCurrentItem(tooltip)
     if S.pinnedInfo or not ShiftHeld() then return end
     local capture = tooltip and S.qitCaptures[tooltip]
@@ -245,6 +255,7 @@ local function PinDiagnostics()
         .. " | released=" .. lastRelease
 end
 
+api.InvalidateQuestieDBPanels = InvalidateQuestieDBPanels
 api.ClearTurnInHover = ClearTurnInHover
 api.UpdateTurnInHover = UpdateTurnInHover
 api.PinCurrentItem = PinCurrentItem

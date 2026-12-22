@@ -21,6 +21,22 @@ class Canary:
 
 CASES = [
     Canary(
+        "live QuestieDB correction ignored",
+        "QuestItemTracker/Core/QuestData.lua",
+        "if changed.Quest or changed.Item then QueueQuestItemIndexRebuild() end",
+        "if false then QueueQuestItemIndexRebuild() end",
+        "tests/faction_and_source_items.lua",
+        "old index stayed authoritative",
+    ),
+    Canary(
+        "stale quest-item relations retained during refresh",
+        "QuestItemTracker/Core/QuestData.lua",
+        "S.itemQuestIndex = {}\n    S.dbIndexReady = false",
+        "S.dbIndexReady = false",
+        "tests/faction_and_source_items.lua",
+        "stale reverse relations survived invalidation",
+    ),
+    Canary(
         "hidden inventory leaks carrying summary",
         "QuestItemTracker/Tooltips/Render.lua",
         'elseif InventoryDisplayMode() == "bags" then',
