@@ -2,6 +2,13 @@
 
 Release history for **Quest Item Tracker Forever (QIT)**, newest first.
 
+## [0.8.7] - 2026-12-22
+
+### Compatibility
+- Support QuestieDB 1.1.16 live database corrections. Quest-item data refreshes automatically when relevant quest or item records change.
+- Keep deletion advice conservative during a database refresh and close pinned details when their information becomes outdated.
+- Retain compatibility with older QuestieDB versions.
+
 ## [0.8.7-beta.1] - 2026-12-22
 
 ### Compatibility
